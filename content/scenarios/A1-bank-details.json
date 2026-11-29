@@ -1,0 +1,158 @@
+{
+  "id": "A1",
+  "module": "awareness",
+  "title": "New bank details from a regular supplier",
+  "summary": "A familiar supplier asks you to pay an overdue invoice into a new account, today.",
+  "roles": ["manager"],
+  "zoneType": "office",
+  "estimatedMinutes": 4,
+  "requires": { "zoneTypes": ["office"], "supplierKinds": ["materialsSupplier"], "roles": ["manager"] },
+  "learningAidRefs": ["AW-02"],
+  "affects": [{ "zoneType": "office", "categories": ["IT"] }],
+  "startStepId": "s1",
+  "steps": [
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "email",
+      "from": "accounts@{{supplier:materialsSupplier.slug}}-payments.example",
+      "subject": "URGENT: updated bank details – overdue invoice",
+      "body": "Hi, our bank has changed following an audit. Please pay invoice RS-4471 into the new account below today, or we will have to pause deliveries to your site. Our phones are down during the office move, so please reply by email only and keep this between us until the change is announced. Thanks, Accounts Team, {{supplier:materialsSupplier.name}}",
+      "redFlags": [
+        { "id": "f1", "quote": "our bank has changed", "category": "unusual", "explanation": "Changed bank details are a classic sign of invoice fraud." },
+        { "id": "f2", "quote": "today, or we will have to pause deliveries", "category": "urgent", "explanation": "Pressure to act now so you skip your normal checks." },
+        { "id": "f3", "quote": "please reply by email only", "category": "secret", "explanation": "Discouraging a phone call stops you verifying through a channel you trust." },
+        { "id": "f4", "quote": "keep this between us", "category": "secret", "explanation": "Asking for secrecy is a way to bypass approval." }
+      ],
+      "next": "d1",
+      "fx": [
+        {
+          "type": "flow",
+          "packet": "email",
+          "from": "supplier:materialsSupplier",
+          "to": "asset:office:IT",
+          "label": "An email that looks like it's from {{supplier:materialsSupplier.name}} travels in from the site edge to the finance computer."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "You are responsible for supplier payments. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Call {{supplier:materialsSupplier.name}} on the number already in our supplier records, and report the email through our reporting route",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Verifying through a channel you already trust exposes the fraud before any money moves, and reporting it protects colleagues who got the same email.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            { "type": "block", "packet": "money", "from": "asset:office:IT", "to": "internet", "label": "The payment is stopped before it leaves the site." },
+            { "type": "flow", "packet": "alert", "from": "asset:office:IT", "to": "people:office", "label": "A warning about the fake email goes out to colleagues." }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Put the payment on hold and ask a colleague whether the email looks genuine",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": { "production": 5 },
+          "feedback": "Holding the payment stops the loss, but a colleague's opinion isn't verification. Check with the supplier using details you already hold, and report it.",
+          "learningAidRef": "AW-02",
+          "fx": [{ "type": "block", "packet": "money", "from": "asset:office:IT", "to": "internet", "label": "The payment is held before it leaves the site." }]
+        },
+        {
+          "id": "c3",
+          "label": "Reply to the email and ask them to confirm the new details",
+          "next": "s2",
+          "verdict": "risky",
+          "effects": { "information": 10 },
+          "feedback": "Replying goes straight back to whoever sent it. If it's a fraudster, they will happily 'confirm'.",
+          "learningAidRef": "AW-02",
+          "fx": [{ "type": "flow", "packet": "email", "from": "asset:office:IT", "to": "internet", "label": "Your reply goes out across the internet to the fraudster, not to the supplier." }]
+        },
+        {
+          "id": "c4",
+          "label": "Pay it now so deliveries don't stop",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": { "production": 20, "reputation": 15, "information": 10 },
+          "feedback": "Urgency is the pressure tactic. Money sent to a fraudster's account is usually unrecoverable.",
+          "learningAidRef": "AW-02",
+          "fx": [{ "type": "flow", "packet": "money", "from": "asset:office:IT", "to": "internet", "label": "The payment leaves the site for the fraudster's account." }]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "type": "message",
+      "channel": "email",
+      "from": "accounts@{{supplier:materialsSupplier.slug}}-payments.example",
+      "subject": "RE: URGENT: updated bank details – overdue invoice",
+      "body": "Thanks for checking. Yes, the new details are correct and our director has personally approved them. Please make the payment within the hour so we can release your next delivery. No need to call, the lines are still down.",
+      "redFlags": [
+        { "id": "f5", "quote": "our director has personally approved them", "category": "unusual", "explanation": "Name-dropping authority is used to make you stop asking questions." },
+        { "id": "f6", "quote": "within the hour", "category": "urgent", "explanation": "The deadline has got even tighter: more pressure, less time to check." },
+        { "id": "f7", "quote": "No need to call", "category": "secret", "explanation": "Again steering you away from the one check that would expose them." }
+      ],
+      "next": "d2",
+      "fx": [{ "type": "flow", "packet": "email", "from": "internet", "to": "asset:office:IT", "label": "The 'confirmation' comes back from the fraudster's side of the internet." }]
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "They've 'confirmed' it. What now?",
+      "choices": [
+        {
+          "id": "c5",
+          "label": "Stop. Call the supplier on the number in our records and report both emails",
+          "next": "o4",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "It's never too late to verify. A reply from the same email thread proves nothing.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            { "type": "block", "packet": "money", "from": "asset:office:IT", "to": "internet", "label": "The payment is stopped before it leaves the site." },
+            { "type": "flow", "packet": "alert", "from": "asset:office:IT", "to": "people:office", "label": "A warning about the fake email goes out to colleagues." }
+          ]
+        },
+        {
+          "id": "c6",
+          "label": "Pay it: they've confirmed in writing",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": { "production": 20, "reputation": 15, "information": 5 },
+          "feedback": "A confirmation from the same sender is no confirmation at all. Only a channel you already trust counts.",
+          "learningAidRef": "AW-02",
+          "fx": [{ "type": "flow", "packet": "money", "from": "asset:office:IT", "to": "internet", "label": "The payment leaves the site for the fraudster's account." }]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Fraud stopped before any money moved",
+      "body": "The supplier's credit controller hasn't changed bank details and hasn't moved offices. Their email account may have been copied or spoofed. Your report lets IT block the sender and warn the rest of the finance team, two of whom had the same email.\n\nNothing was lost, and the supplier thanks you for telling them."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Payment held, but the check was weak",
+      "body": "Your colleague thought the email looked fine, but you kept the payment on hold until the supplier's account manager rang about the late invoice. Only then did everyone realise the email was fake.\n\nNo money was lost, but the genuine invoice was paid late and nobody reported the fraud attempt for two days."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "The money has gone",
+      "body": "Two weeks later the real supplier chases the unpaid invoice. The payment went to a fraudster's account and the bank can't recover it. You still owe the supplier, deliveries are paused while it's sorted out, and the incident has to be explained to the directors and the insurer.\n\nThe warning signs were all in the first email: unexpected, urgent, unusual and secret."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "Caught in time",
+      "body": "The supplier confirms they never sent either email. Replying told the fraudster your address is live, so expect more attempts, but no money moved. Your report lets IT block the sender and warn colleagues.\n\nNext time, skip the reply and go straight to a number you already hold."
+    }
+  ]
+}

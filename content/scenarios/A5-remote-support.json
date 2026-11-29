@@ -1,0 +1,192 @@
+{
+  "id": "A5",
+  "module": "awareness",
+  "title": "Remote support call from \"the machine vendor\"",
+  "summary": "A caller says they're from the machine vendor and need remote access right now for an urgent fix.",
+  "roles": ["engineer"],
+  "zoneType": "production",
+  "estimatedMinutes": 5,
+  "requires": { "zoneTypes": ["production"], "supplierKinds": ["machineVendor"], "assetCategories": ["OT"] },
+  "learningAidRefs": ["AW-04c"],
+  "affects": [{ "zoneType": "production", "categories": ["OT", "Network"] }],
+  "startStepId": "s1",
+  "steps": [
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "phone",
+      "from": "Caller: \"{{supplier:machineVendor.name}} support\" (withheld number)",
+      "body": "Hi, this is Dan from {{supplier:machineVendor.name}} support. We've spotted a fault on your {{asset:OT.name}} from our end and need to push an urgent firmware fix before it damages the machine. I need you to open remote access for me right now, it'll only take ten minutes. Our ticket system is down so there's no reference number, and you don't need to bother your manager with it.",
+      "redFlags": [
+        { "id": "f1", "quote": "We've spotted a fault on your", "category": "unexpected", "explanation": "You didn't report a fault. Unrequested contact about a problem you didn't know about is a common opener." },
+        { "id": "f2", "quote": "urgent firmware fix", "category": "urgent", "explanation": "Urgency pushes you to skip the checks you'd normally make." },
+        { "id": "f3", "quote": "right now", "category": "urgent", "explanation": "No time to confirm who's calling: that's the point." },
+        { "id": "f4", "quote": "Our ticket system is down so there's no reference number", "category": "unusual", "explanation": "No reference means nothing you can check against your records." },
+        { "id": "f5", "quote": "you don't need to bother your manager", "category": "secret", "explanation": "Cutting out the person who approves access is a red flag." }
+      ],
+      "next": "d1",
+      "fx": [{ "type": "flow", "packet": "chat", "from": "internet", "to": "person:engineer", "label": "A caller claiming to be from {{supplier:machineVendor.name}} asks for remote access now." }]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "Before: what do you do about the call?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Say you'll call back. Hang up and ring {{supplier:machineVendor.name}} on the number in your supplier records to confirm who they are and why",
+          "next": "e1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Before any access: confirm identity and purpose through a contact you already hold, not one the caller gives you.",
+          "learningAidRef": "AW-04c",
+          "fx": [{ "type": "flow", "packet": "chat", "from": "person:engineer", "to": "supplier:machineVendor", "label": "You ring {{supplier:machineVendor.name}} back on the number you already have." }]
+        },
+        {
+          "id": "c2",
+          "label": "Tell them you need your manager's approval first and ask them to email the request",
+          "next": "e2",
+          "verdict": "acceptable",
+          "effects": { "production": 5 },
+          "feedback": "Involving your manager is right, but an email from the caller proves nothing. Verify using contact details you already have.",
+          "learningAidRef": "AW-04c"
+        },
+        {
+          "id": "c3",
+          "label": "Open the remote connection: they know the machine model, so they must be genuine",
+          "next": "o4",
+          "verdict": "risky",
+          "effects": { "production": 30, "people": 15, "information": 20 },
+          "feedback": "Knowing your machine model is easy to find out. Access without checking who is connecting hands control to a stranger.",
+          "learningAidRef": "AW-04c",
+          "fx": [
+            { "type": "remoteLine", "from": "internet", "to": "asset:production:OT", "state": "open", "label": "A remote connection opens from an unknown caller straight to the machine." },
+            { "type": "beacon", "target": "asset:production:OT" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "observation",
+      "title": "The real vendor",
+      "body": "The vendor's support desk says nobody called you, and they've logged the call as suspicious. They do have a genuine update due for the {{asset:OT.name}}, so you book a supervised session for next Tuesday morning.",
+      "next": "d2"
+    },
+    {
+      "id": "e2",
+      "type": "event",
+      "channel": "screen",
+      "title": "An email arrives",
+      "body": "An email arrives with a 'remote access request form'. Your manager notices the sender's address is slightly wrong and rings the vendor on the number in your records. The vendor never called. They do have a genuine update due, so a supervised session is booked for next Tuesday.",
+      "next": "d2"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "During: it's Tuesday and the genuine vendor engineer is ready. How do they connect?",
+      "choices": [
+        {
+          "id": "c4",
+          "label": "Enable the approved remote connection just for this session, and watch the screen while they work",
+          "next": "d3",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "During: use the agreed connection, only for as long as needed, with someone supervising.",
+          "learningAidRef": "AW-04c",
+          "fx": [
+            {
+              "type": "remoteLine",
+              "from": "supplier:machineVendor",
+              "to": "asset:production:OT",
+              "state": "supervised",
+              "label": "The approved connection opens for this job only, with someone watching the whole time."
+            }
+          ]
+        },
+        {
+          "id": "c5",
+          "label": "Enable the approved connection and check in with them at the end",
+          "next": "d3",
+          "verdict": "acceptable",
+          "effects": { "production": 5 },
+          "feedback": "The right route, but nobody sees what happens during the session. Supervise it.",
+          "learningAidRef": "AW-04c",
+          "fx": [{ "type": "remoteLine", "from": "supplier:machineVendor", "to": "asset:production:OT", "state": "open", "label": "The approved connection opens, but nobody is watching all the time." }]
+        },
+        {
+          "id": "c6",
+          "label": "Let them install their own remote tool on the machine PC so they can connect whenever they need to",
+          "next": "d3",
+          "verdict": "risky",
+          "effects": { "production": 10, "information": 15 },
+          "feedback": "An extra, always-available way in that you don't control is exactly what attackers look for.",
+          "learningAidRef": "AW-04c",
+          "fx": [{ "type": "remoteLine", "from": "supplier:machineVendor", "to": "asset:production:OT", "state": "open", "label": "The vendor's own remote tool goes on: a way in that you don't control." }]
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "type": "decision",
+      "prompt": "After: the update is done. What now?",
+      "choices": [
+        {
+          "id": "c7",
+          "label": "Close the connection, check the machine runs as expected, and record what was changed and by whom",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "After: close access, check the result and keep a record, so any future problem can be traced.",
+          "learningAidRef": "AW-04c",
+          "fx": [{ "type": "remoteLine", "from": "supplier:machineVendor", "to": "asset:production:OT", "state": "closed", "label": "The connection is closed and the machine checked: running as expected." }]
+        },
+        {
+          "id": "c8",
+          "label": "Close the connection and leave the paperwork for later",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": { "information": 5 },
+          "feedback": "Closing access is the key step, but without a record nobody will know what changed.",
+          "learningAidRef": "AW-04c",
+          "fx": [{ "type": "remoteLine", "from": "supplier:machineVendor", "to": "asset:production:OT", "state": "closed" }]
+        },
+        {
+          "id": "c9",
+          "label": "Leave access open in case they need to come back",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": { "production": 15, "information": 15 },
+          "feedback": "An open connection is an open door, for anyone who finds it.",
+          "learningAidRef": "AW-04c",
+          "fx": [{ "type": "remoteLine", "from": "supplier:machineVendor", "to": "asset:production:OT", "state": "open", "label": "The remote connection is left open in case they need it again." }]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Before, during and after: done properly",
+      "body": "The fake caller got nothing. The genuine update went in under supervision, the connection was closed, and the change record shows exactly what was done.\n\nThe vendor adds a call-back check to their own process and thanks you for reporting the fake call."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Safe, but undocumented",
+      "body": "Access was checked and closed, so the machine is safe. A month later the machine shows a new warning and nobody can say what the update changed, so the vendor has to be called back to investigate.\n\nA two-line record would have answered it in minutes."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "The door was left open",
+      "body": "The connection stays open for weeks. Nobody notices until the machine's program changes overnight with no record. The vendor says it wasn't them.\n\nSupplier access needs closing down after every session, not just checking at the start."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "A stranger had control of the machine",
+      "body": "The caller wasn't from the vendor. Once connected, the machine's programs were changed and the controller locked. Production on that line stops for several days while the real vendor rebuilds and checks the machine, and engineers must confirm it's safe before anyone works near it again.\n\nBefore any supplier connects: confirm who they are and why, through a contact you already trust."
+    }
+  ]
+}

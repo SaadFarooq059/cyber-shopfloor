@@ -1,0 +1,940 @@
+{
+  "id": "kestrelby",
+  "name": "Kestrelby Foods Ltd",
+  "tagline": "A fictional bakery and chilled food manufacturer",
+  "location": "West Yorkshire (fictional)",
+  "headcount": 95,
+  "description": "A fictional bakery and chilled food manufacturer. It bakes bread and savoury bakes overnight, supplies cafés and farm shops through a wholesale ordering portal, and runs two farm shop cafés of its own. A developer-written example model in the company template format, used to show that a second company model needs no code changes.",
+  "zones": [
+    {
+      "id": "z-office",
+      "type": "office",
+      "name": "Office & Customer Services",
+      "description": "Orders, invoicing, payroll and customer calls."
+    },
+    {
+      "id": "z-maint",
+      "type": "engineering",
+      "name": "Maintenance Workshop",
+      "description": "Engineers who look after the ovens, mixers and chillers, and prepare recipe files for the oven line."
+    },
+    {
+      "id": "z-bakery",
+      "type": "production",
+      "name": "Bakery Production Hall",
+      "description": "Mixing, proving, the tunnel oven line, cooling and packing."
+    },
+    {
+      "id": "z-chill",
+      "type": "stores",
+      "name": "Chilled Stores & Dispatch",
+      "description": "Chilled storage, picking and loading of overnight deliveries."
+    },
+    {
+      "id": "z-cloud",
+      "type": "cloud",
+      "name": "Cloud Services & Home Working",
+      "description": "Email, files, the wholesale ordering portal and the temperature dashboard."
+    },
+    {
+      "id": "z-shops",
+      "type": "field",
+      "name": "Farm Shop Cafés",
+      "description": "Two farm shop cafés run by the company, away from the main site."
+    }
+  ],
+  "assets": [
+    {
+      "id": "a-office-pcs",
+      "zoneId": "z-office",
+      "name": "Office PCs (x6)",
+      "category": "IT",
+      "description": "Used for orders, invoicing, payroll and supplier payments.",
+      "internetConnected": true,
+      "ownerPersonId": "p-ravi",
+      "supplierIds": [
+        "s-it"
+      ],
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-gen-1",
+          "control": "userAccessControl",
+          "title": "Shared admin account used for daily work",
+          "detail": "Reported in the company model: Shared admin account used for daily work.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Give each person their own account with only the access they need, remove unused accounts, and turn on MFA for every cloud service account",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+            },
+            {
+              "id": "x2",
+              "label": "Change the password and remind people not to share it",
+              "cost": 1,
+              "verdict": "acceptable",
+              "feedback": "A step in the right direction, but the gap is still open."
+            },
+            {
+              "id": "x3",
+              "label": "Leave it: everyone knows everyone here",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Nothing changes, so the risk stays."
+            }
+          ]
+        },
+        {
+          "id": "f-gen-2",
+          "control": "securityUpdates",
+          "title": "Windows updates paused since the spring",
+          "detail": "Reported in the company model: Windows updates paused since the spring.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Install high-risk or critical updates within 14 days of release (or replace unsupported software), then check they installed",
+              "cost": 1,
+              "verdict": "best",
+              "feedback": "High-risk or critical updates must be installed within 14 days of release (operating systems, firmware and applications). Missing this is an automatic fail."
+            },
+            {
+              "id": "x2",
+              "label": "Schedule the update for later in the quarter",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Waiting past 14 days from release is an automatic fail for high-risk or critical updates."
+            },
+            {
+              "id": "x3",
+              "label": "Leave it until it causes a problem",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Nothing changes, so the risk stays."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-router",
+      "zoneId": "z-office",
+      "name": "Office router and Wi-Fi",
+      "category": "Network",
+      "description": "Internet connection for the whole site, including guest Wi-Fi.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-it"
+      ],
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-gen-1",
+          "control": "secureConfiguration",
+          "title": "Router still has the default admin password",
+          "detail": "Reported in the company model: Router still has the default admin password.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Change the setting or default, remove what is not needed, and record the change",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+            },
+            {
+              "id": "x2",
+              "label": "Make a note to fix it at the next maintenance visit",
+              "cost": 1,
+              "verdict": "acceptable",
+              "feedback": "A step in the right direction, but the gap is still open."
+            },
+            {
+              "id": "x3",
+              "label": "Leave it: it has never caused a problem",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Nothing changes, so the risk stays."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-maint-laptop",
+      "zoneId": "z-maint",
+      "name": "Maintenance laptop",
+      "category": "IT",
+      "description": "Used to prepare recipe and bake-profile files and copy them to the oven line.",
+      "internetConnected": true,
+      "ownerPersonId": "p-gary",
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-gen-1",
+          "control": "secureConfiguration",
+          "title": "USB sticks used to move recipe files to the oven controller",
+          "detail": "Reported in the company model: USB sticks used to move recipe files to the oven controller.",
+          "severity": "medium",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Change the setting or default, remove what is not needed, and record the change",
+              "cost": 1,
+              "verdict": "best",
+              "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+            },
+            {
+              "id": "x2",
+              "label": "Make a note to fix it at the next maintenance visit",
+              "cost": 0,
+              "verdict": "acceptable",
+              "feedback": "A step in the right direction, but the gap is still open."
+            },
+            {
+              "id": "x3",
+              "label": "Leave it: it has never caused a problem",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Nothing changes, so the risk stays."
+            }
+          ]
+        },
+        {
+          "id": "f-gen-2",
+          "control": "malwareProtection",
+          "title": "Anti-virus subscription expired last month",
+          "detail": "Reported in the company model: Anti-virus subscription expired last month.",
+          "severity": "medium",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Turn protection on, stop users switching it off, and check it is active on every device",
+              "cost": 1,
+              "verdict": "best",
+              "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+            },
+            {
+              "id": "x2",
+              "label": "Turn it back on for the devices you know about",
+              "cost": 0,
+              "verdict": "acceptable",
+              "feedback": "A step in the right direction, but the gap is still open."
+            },
+            {
+              "id": "x3",
+              "label": "Rely on staff being careful",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Nothing changes, so the risk stays."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-oven-plc",
+      "zoneId": "z-bakery",
+      "name": "Tunnel oven line controller",
+      "category": "OT",
+      "description": "Controls the tunnel oven temperatures and conveyor speed. Vendor has remote support access.",
+      "internetConnected": false,
+      "supplierIds": [
+        "s-oven"
+      ],
+      "scopeHint": "seekAdvice",
+      "scopeRationale": "How this connects, and who manages it, decides whether it is in scope: check against the current scheme rules.",
+      "findings": []
+    },
+    {
+      "id": "a-mixer-hmi",
+      "zoneId": "z-bakery",
+      "name": "Dough mixer control panel",
+      "category": "OT",
+      "description": "Touchscreen panel for the spiral mixers.",
+      "internetConnected": false,
+      "scopeHint": "seekAdvice",
+      "scopeRationale": "How this connects, and who manages it, decides whether it is in scope: check against the current scheme rules.",
+      "findings": []
+    },
+    {
+      "id": "a-vendor-modem",
+      "zoneId": "z-bakery",
+      "name": "Oven vendor remote access box",
+      "category": "Network",
+      "description": "Lets the oven vendor connect to the oven line controller for support.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-oven"
+      ],
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-gen-1",
+          "control": "firewalls",
+          "title": "Vendor remote access box is always on",
+          "detail": "Reported in the company model: Vendor remote access box is always on.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Close or restrict the connection to approved sources only, and record who approved it",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+            },
+            {
+              "id": "x2",
+              "label": "Ask the supplier or IT provider whether it is still needed",
+              "cost": 1,
+              "verdict": "acceptable",
+              "feedback": "A step in the right direction, but the gap is still open."
+            },
+            {
+              "id": "x3",
+              "label": "Leave it as it is for now",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Nothing changes, so the risk stays."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-label-pc",
+      "zoneId": "z-bakery",
+      "name": "Label printing PC",
+      "category": "IT",
+      "description": "Prints allergen and date labels for packed products.",
+      "internetConnected": true,
+      "ownerPersonId": "p-sam",
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-gen-1",
+          "control": "securityUpdates",
+          "title": "Unsupported operating system on the label printing PC",
+          "detail": "Reported in the company model: Unsupported operating system on the label printing PC.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Install high-risk or critical updates within 14 days of release (or replace unsupported software), then check they installed",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "High-risk or critical updates must be installed within 14 days of release (operating systems, firmware and applications). Missing this is an automatic fail."
+            },
+            {
+              "id": "x2",
+              "label": "Schedule the update for later in the quarter",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Waiting past 14 days from release is an automatic fail for high-risk or critical updates."
+            },
+            {
+              "id": "x3",
+              "label": "Leave it until it causes a problem",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Nothing changes, so the risk stays."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-handhelds",
+      "zoneId": "z-chill",
+      "name": "Picking handhelds (x5)",
+      "category": "Mobile",
+      "description": "Handheld scanners for picking orders and proof of delivery.",
+      "internetConnected": true,
+      "ownerPersonId": "p-ellie",
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-gen-1",
+          "control": "secureConfiguration",
+          "title": "Handhelds are shared and have no screen lock",
+          "detail": "Reported in the company model: Handhelds are shared and have no screen lock.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Change the setting or default, remove what is not needed, and record the change",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+            },
+            {
+              "id": "x2",
+              "label": "Make a note to fix it at the next maintenance visit",
+              "cost": 1,
+              "verdict": "acceptable",
+              "feedback": "A step in the right direction, but the gap is still open."
+            },
+            {
+              "id": "x3",
+              "label": "Leave it: it has never caused a problem",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Nothing changes, so the risk stays."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-chiller-sensors",
+      "zoneId": "z-chill",
+      "name": "Chiller temperature sensors",
+      "category": "IoT",
+      "description": "Wireless sensors reporting chiller temperatures to a hosted dashboard.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-cloud"
+      ],
+      "scopeHint": "seekAdvice",
+      "scopeRationale": "How this connects, and who manages it, decides whether it is in scope: check against the current scheme rules.",
+      "findings": []
+    },
+    {
+      "id": "a-email",
+      "zoneId": "z-cloud",
+      "name": "Email and files (cloud)",
+      "category": "Cloud",
+      "description": "Company email, documents and chat.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-it"
+      ],
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-gen-1",
+          "control": "userAccessControl",
+          "title": "MFA only turned on for directors",
+          "detail": "Reported in the company model: MFA only turned on for directors.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Turn on MFA for every account on every cloud service where it is available",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Cyber Essentials requires MFA on all cloud service accounts where it is available. This closes the gap."
+            },
+            {
+              "id": "x2",
+              "label": "Turn on MFA for managers and finance only",
+              "cost": 1,
+              "verdict": "ineffective",
+              "feedback": "Cyber Essentials requires MFA on all cloud service accounts where it is available. Leaving any users without it is an automatic fail."
+            },
+            {
+              "id": "x3",
+              "label": "Ask staff to use stronger passwords instead",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Strong passwords help, but they do not replace MFA, which is required on cloud services."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-portal",
+      "zoneId": "z-cloud",
+      "name": "Wholesale ordering portal",
+      "category": "Cloud",
+      "description": "Where cafés and shops place their overnight orders.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-cloud"
+      ],
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-gen-1",
+          "control": "userAccessControl",
+          "title": "A former sales rep's login still works",
+          "detail": "Reported in the company model: A former sales rep's login still works.",
+          "severity": "medium",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Give each person their own account with only the access they need, remove unused accounts, and turn on MFA for every cloud service account",
+              "cost": 1,
+              "verdict": "best",
+              "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+            },
+            {
+              "id": "x2",
+              "label": "Change the password and remind people not to share it",
+              "cost": 0,
+              "verdict": "acceptable",
+              "feedback": "A step in the right direction, but the gap is still open."
+            },
+            {
+              "id": "x3",
+              "label": "Leave it: everyone knows everyone here",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Nothing changes, so the risk stays."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-tills",
+      "zoneId": "z-shops",
+      "name": "Café and shop tills",
+      "category": "IT",
+      "description": "Card-taking tills in the two farm shop cafés.",
+      "internetConnected": true,
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+      "findings": []
+    }
+  ],
+  "people": [
+    {
+      "id": "p-helen",
+      "name": "Helen Marsh",
+      "jobTitle": "Managing Director",
+      "role": "manager",
+      "zoneId": "z-office",
+      "isBoardLevel": true
+    },
+    {
+      "id": "p-ravi",
+      "name": "Ravi Patel",
+      "jobTitle": "Finance & Office Manager",
+      "role": "manager",
+      "zoneId": "z-office"
+    },
+    {
+      "id": "p-chloe",
+      "name": "Chloe Barnes",
+      "jobTitle": "Customer Services Assistant",
+      "role": "allStaff",
+      "zoneId": "z-office"
+    },
+    {
+      "id": "p-gary",
+      "name": "Gary Whitlock",
+      "jobTitle": "Maintenance Engineer",
+      "role": "engineer",
+      "zoneId": "z-maint"
+    },
+    {
+      "id": "p-sam",
+      "name": "Sam Okafor",
+      "jobTitle": "Oven Line Operator",
+      "role": "operator",
+      "zoneId": "z-bakery"
+    },
+    {
+      "id": "p-jade",
+      "name": "Jade Lin",
+      "jobTitle": "Technical Manager & Cyber Security Champion",
+      "role": "manager",
+      "zoneId": "z-bakery"
+    },
+    {
+      "id": "p-ellie",
+      "name": "Ellie Ward",
+      "jobTitle": "Dispatch Supervisor",
+      "role": "allStaff",
+      "zoneId": "z-chill"
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "s-it",
+      "kind": "itProvider",
+      "name": "Tarnside IT Support (fictional)",
+      "service": "Managed IT support",
+      "access": "remoteSupport",
+      "assetIds": [
+        "a-office-pcs",
+        "a-router",
+        "a-email"
+      ]
+    },
+    {
+      "id": "s-oven",
+      "kind": "machineVendor",
+      "name": "Halvard Bakery Systems (fictional)",
+      "service": "Tunnel oven maintenance",
+      "access": "remoteSupport",
+      "assetIds": [
+        "a-oven-plc",
+        "a-vendor-modem"
+      ]
+    },
+    {
+      "id": "s-flour",
+      "kind": "materialsSupplier",
+      "name": "Brindlecombe Flour Mills (fictional)",
+      "service": "Flour and ingredients",
+      "access": "none",
+      "assetIds": []
+    },
+    {
+      "id": "s-haul",
+      "kind": "logistics",
+      "name": "Larkwell Chilled Haulage (fictional)",
+      "service": "Overnight chilled deliveries",
+      "access": "onSite",
+      "assetIds": []
+    },
+    {
+      "id": "s-cloud",
+      "kind": "cloudHost",
+      "name": "CloudCrate Hosting (fictional)",
+      "service": "Hosts the ordering portal and temperature dashboard",
+      "access": "cloudService",
+      "assetIds": [
+        "a-chiller-sensors",
+        "a-portal"
+      ]
+    }
+  ],
+  "dataAssets": [
+    {
+      "id": "d-recipes",
+      "name": "Recipes and bake profiles",
+      "type": "productionProgram",
+      "storedOnAssetIds": [
+        "a-maint-laptop",
+        "a-oven-plc"
+      ]
+    },
+    {
+      "id": "d-customers",
+      "name": "Wholesale customer accounts",
+      "type": "customer",
+      "storedOnAssetIds": [
+        "a-portal",
+        "a-office-pcs"
+      ]
+    },
+    {
+      "id": "d-payroll",
+      "name": "Payroll and staff records",
+      "type": "employee",
+      "storedOnAssetIds": [
+        "a-office-pcs"
+      ]
+    },
+    {
+      "id": "d-bank",
+      "name": "Supplier bank details",
+      "type": "financial",
+      "storedOnAssetIds": [
+        "a-office-pcs",
+        "a-email"
+      ]
+    },
+    {
+      "id": "d-allergens",
+      "name": "Allergen and labelling data",
+      "type": "design",
+      "storedOnAssetIds": [
+        "a-label-pc"
+      ]
+    }
+  ],
+  "plus": {
+    "services": [
+      {
+        "id": "svc-a-router",
+        "name": "Office router and Wi-Fi: admin login page",
+        "assetId": "a-router",
+        "seenPass": "Not reachable from the internet. The admin page only answers from inside the office."
+      },
+      {
+        "id": "svc-a-vendor-modem",
+        "name": "Oven vendor remote access box",
+        "assetId": "a-vendor-modem",
+        "seenPass": "Not reachable from the internet. It is only switched on, by you, when support is needed.",
+        "seenFail": "Answers from anywhere on the internet, all day, with a login prompt.",
+        "finding": "a-vendor-modem/f-gen-1"
+      },
+      {
+        "id": "svc-other",
+        "name": "Everything else on your internet address",
+        "seenPass": "Nothing else answers. Only replies to connections your own staff started come back in."
+      }
+    ],
+    "devices": [
+      {
+        "id": "dev-a-office-pcs",
+        "assetId": "a-office-pcs",
+        "units": 6,
+        "patching": {
+          "finding": "a-office-pcs/f-gen-2",
+          "updates": [
+            {
+              "id": "u-os",
+              "title": "Operating system security update",
+              "cvss": 8.8,
+              "vendorRating": "critical",
+              "daysAvailable": 30
+            },
+            {
+              "id": "u-recent",
+              "title": "Office suite security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "PDF reader update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "finding": "a-office-pcs/f-gen-1",
+          "task": "Install a new program",
+          "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+          "seenFail": "The program installed straight away: the everyday account is already an administrator."
+        }
+      },
+      {
+        "id": "dev-a-maint-laptop",
+        "assetId": "a-maint-laptop",
+        "units": 1,
+        "patching": {
+          "updates": [
+            {
+              "id": "u-recent",
+              "title": "Office suite security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "PDF reader update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "finding": "a-maint-laptop/f-gen-2",
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "task": "Install a new program",
+          "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+          "seenFail": "The program installed straight away: the everyday account is already an administrator."
+        }
+      },
+      {
+        "id": "dev-a-label-pc",
+        "assetId": "a-label-pc",
+        "units": 1,
+        "patching": {
+          "finding": "a-label-pc/f-gen-1",
+          "updates": [
+            {
+              "id": "u-unsupported",
+              "title": "Unsupported operating system on the label printing PC: the vendor no longer releases security updates",
+              "cvss": 9.1,
+              "vendorRating": "critical",
+              "daysAvailable": 120,
+              "unsupported": true
+            },
+            {
+              "id": "u-recent",
+              "title": "Office suite security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "PDF reader update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "task": "Install a new program",
+          "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+          "seenFail": "The program installed straight away: the everyday account is already an administrator."
+        }
+      },
+      {
+        "id": "dev-a-handhelds",
+        "assetId": "a-handhelds",
+        "units": 5,
+        "patching": {
+          "updates": [
+            {
+              "id": "u-recent",
+              "title": "Browser security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "Keyboard app update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "task": "Install an app from outside the approved list",
+          "seenPass": "The device refused: installing apps needs the administrator’s account, which the user doesn’t have.",
+          "seenFail": "The app installed straight away using the everyday account."
+        }
+      },
+      {
+        "id": "dev-a-tills",
+        "assetId": "a-tills",
+        "units": 1,
+        "patching": {
+          "updates": [
+            {
+              "id": "u-recent",
+              "title": "Office suite security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "PDF reader update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "task": "Install a new program",
+          "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+          "seenFail": "The program installed straight away: the everyday account is already an administrator."
+        }
+      }
+    ],
+    "cloud": [
+      {
+        "id": "cloud-a-email",
+        "assetId": "a-email",
+        "normalPromptedOnFail": false,
+        "adminPromptedOnFail": true,
+        "finding": "a-email/f-gen-1"
+      },
+      {
+        "id": "cloud-a-portal",
+        "assetId": "a-portal",
+        "normalPromptedOnFail": false,
+        "adminPromptedOnFail": true
+      }
+    ]
+  },
+  "meta": {
+    "scenarioIdeas": [
+      {
+        "title": "Temperature alarm email",
+        "who": "p-ellie",
+        "where": "z-chill",
+        "whatHappens": "An email claiming to be from the dashboard provider says a chiller is failing and asks for a login to 'check the readings'.",
+        "handoutSection": "Awareness 02"
+      }
+    ],
+    "importedFrom": "content/source/kestrelby.example.json",
+    "itemExtras": {
+      "assets": {
+        "a-office-pcs": {
+          "knownWeaknesses": [
+            "Shared admin account used for daily work",
+            "Windows updates paused since the spring"
+          ]
+        },
+        "a-router": {
+          "knownWeaknesses": [
+            "Router still has the default admin password"
+          ]
+        },
+        "a-maint-laptop": {
+          "knownWeaknesses": [
+            "USB sticks used to move recipe files to the oven controller",
+            "Anti-virus subscription expired last month"
+          ]
+        },
+        "a-vendor-modem": {
+          "knownWeaknesses": [
+            "Vendor remote access box is always on"
+          ]
+        },
+        "a-label-pc": {
+          "knownWeaknesses": [
+            "Unsupported operating system on the label printing PC"
+          ]
+        },
+        "a-handhelds": {
+          "knownWeaknesses": [
+            "Handhelds are shared and have no screen lock"
+          ]
+        },
+        "a-email": {
+          "knownWeaknesses": [
+            "MFA only turned on for directors"
+          ]
+        },
+        "a-portal": {
+          "knownWeaknesses": [
+            "A former sales rep's login still works"
+          ]
+        }
+      }
+    }
+  },
+  "isFictional": true
+}

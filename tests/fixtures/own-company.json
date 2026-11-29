@@ -1,0 +1,488 @@
+{
+  "kind": "cyber-shopfloor-own-company",
+  "version": 1,
+  "id": "my-dummy-widgets-test-co",
+  "exportedAt": "2026-11-28T10:00:00.000Z",
+  "note": "Your company model from the Cyber Shopfloor Simulator. Keep it private: it describes your business.",
+  "draft": {
+    "name": "Dummy Widgets Test Co",
+    "description": "Makes test widgets.",
+    "location": "Testshire",
+    "headcount": 25,
+    "zones": [
+      {
+        "id": "z-1",
+        "name": "Office",
+        "type": "office"
+      },
+      {
+        "id": "z-2",
+        "name": "Workshop",
+        "type": "production"
+      },
+      {
+        "id": "z-3",
+        "name": "Online services",
+        "type": "cloud"
+      }
+    ],
+    "assets": [
+      {
+        "id": "a-1",
+        "name": "Office PCs",
+        "zoneId": "z-1",
+        "category": "IT",
+        "internetConnected": true,
+        "units": 6,
+        "ownerId": "p-1",
+        "supplierIds": [
+          "s-1"
+        ]
+      },
+      {
+        "id": "a-2",
+        "name": "Router",
+        "zoneId": "z-1",
+        "category": "Network",
+        "internetConnected": true,
+        "supplierIds": [
+          "s-1"
+        ]
+      },
+      {
+        "id": "a-3",
+        "name": "Email and files",
+        "zoneId": "z-3",
+        "category": "Cloud",
+        "internetConnected": true
+      },
+      {
+        "id": "a-4",
+        "name": "Laser cutter",
+        "zoneId": "z-2",
+        "category": "OT",
+        "internetConnected": false
+      }
+    ],
+    "people": [
+      {
+        "id": "p-1",
+        "jobTitle": "Office Manager",
+        "role": "manager",
+        "zoneId": "z-1",
+        "isBoardLevel": true
+      },
+      {
+        "id": "p-2",
+        "jobTitle": "Machine Operator",
+        "role": "operator",
+        "zoneId": "z-2"
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "s-1",
+        "name": "Test IT Support",
+        "kind": "itProvider",
+        "service": "IT support",
+        "access": "remoteSupport"
+      }
+    ],
+    "data": [
+      {
+        "id": "d-1",
+        "name": "Customer orders",
+        "type": "customer",
+        "storedOn": [
+          "a-1",
+          "a-3"
+        ]
+      }
+    ]
+  },
+  "readiness": {
+    "a-1": {
+      "updates": "no",
+      "supported": "yes",
+      "malware": "unsure",
+      "defaults": "yes",
+      "admin": "no",
+      "firewall": "yes"
+    },
+    "a-2": {
+      "defaults": "no",
+      "firewall": "yes",
+      "updates": "yes",
+      "supported": "yes",
+      "remote": "yes"
+    },
+    "a-3": {
+      "mfa": "no",
+      "admin": "yes",
+      "defaults": "yes"
+    }
+  },
+  "company": {
+    "id": "my-dummy-widgets-test-co",
+    "name": "Dummy Widgets Test Co",
+    "tagline": "Makes test widgets",
+    "location": "Testshire",
+    "headcount": 25,
+    "description": "Makes test widgets.",
+    "zones": [
+      {
+        "id": "z-1",
+        "type": "office",
+        "name": "Office",
+        "description": "Office"
+      },
+      {
+        "id": "z-2",
+        "type": "production",
+        "name": "Workshop",
+        "description": "Workshop"
+      },
+      {
+        "id": "z-3",
+        "type": "cloud",
+        "name": "Online services",
+        "description": "Online services"
+      }
+    ],
+    "assets": [
+      {
+        "id": "a-1",
+        "zoneId": "z-1",
+        "name": "Office PCs (x6)",
+        "category": "IT",
+        "description": "Office PCs (x6)",
+        "internetConnected": true,
+        "ownerPersonId": "p-1",
+        "supplierIds": [
+          "s-1"
+        ],
+        "scopeHint": "likelyInScope",
+        "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+        "findings": [
+          {
+            "id": "f-updates",
+            "control": "securityUpdates",
+            "title": "Security updates not always installed within 14 days",
+            "detail": "You said security updates are not installed automatically or within 14 days of release on this device or system.",
+            "severity": "high",
+            "fixOptions": [
+              {
+                "id": "x1",
+                "label": "Turn on automatic updates (or schedule them) so high-risk and critical updates go on within 14 days, then check they installed",
+                "cost": 2,
+                "verdict": "best",
+                "feedback": "High-risk or critical updates must be installed within 14 days of release. Automatic updates plus a check closes the gap."
+              },
+              {
+                "id": "x2",
+                "label": "Install updates when someone has time each quarter",
+                "cost": 1,
+                "verdict": "ineffective",
+                "feedback": "A quarterly routine leaves updates outstanding for longer than 14 days, which would fail."
+              },
+              {
+                "id": "x3",
+                "label": "Leave updates until something breaks",
+                "cost": 0,
+                "verdict": "ineffective",
+                "feedback": "Nothing changes, so the gap stays open."
+              }
+            ]
+          },
+          {
+            "id": "f-malware-check",
+            "control": "malwareProtection",
+            "title": "Check: Is malware protection turned on, and can users not switch it off?",
+            "detail": "You weren't sure about this. Find out and record the answer: it decides whether there is a gap.",
+            "severity": "low",
+            "fixOptions": [
+              {
+                "id": "x1",
+                "label": "Check it now, fix it if needed, and record what you found (for example a screenshot)",
+                "cost": 1,
+                "verdict": "best",
+                "feedback": "Now you know, and you have evidence for the assessment."
+              },
+              {
+                "id": "x2",
+                "label": "Assume it's fine",
+                "cost": 0,
+                "verdict": "ineffective",
+                "feedback": "An assumption isn't evidence, and the gap may still be there."
+              }
+            ]
+          },
+          {
+            "id": "f-admin",
+            "control": "userAccessControl",
+            "title": "Day-to-day work done with admin accounts",
+            "detail": "You said people use admin accounts for everyday work such as email and browsing.",
+            "severity": "medium",
+            "fixOptions": [
+              {
+                "id": "x1",
+                "label": "Give each person a normal account for daily work and a separate admin account only where needed",
+                "cost": 1,
+                "verdict": "best",
+                "feedback": "Separating admin from everyday use limits the damage if an account is tricked."
+              },
+              {
+                "id": "x2",
+                "label": "Ask admins to be careful when browsing",
+                "cost": 0,
+                "verdict": "ineffective",
+                "feedback": "The admin rights are still used for risky everyday tasks."
+              },
+              {
+                "id": "x3",
+                "label": "Share one admin login between the people who need it",
+                "cost": 0,
+                "verdict": "ineffective",
+                "feedback": "Shared accounts make it impossible to see who did what and are harder to remove."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a-2",
+        "zoneId": "z-1",
+        "name": "Router",
+        "category": "Network",
+        "description": "Router",
+        "internetConnected": true,
+        "supplierIds": [
+          "s-1"
+        ],
+        "scopeHint": "likelyInScope",
+        "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+        "findings": [
+          {
+            "id": "f-defaults",
+            "control": "secureConfiguration",
+            "title": "Default passwords or unused accounts still in place",
+            "detail": "You said default passwords have not all been changed, or unused accounts or software are still there.",
+            "severity": "high",
+            "fixOptions": [
+              {
+                "id": "x1",
+                "label": "Change every default password, remove unused accounts and software, and record the change",
+                "cost": 1,
+                "verdict": "best",
+                "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+              },
+              {
+                "id": "x2",
+                "label": "Change the main admin password only",
+                "cost": 1,
+                "verdict": "acceptable",
+                "feedback": "A step in the right direction, but other defaults and unused accounts remain."
+              },
+              {
+                "id": "x3",
+                "label": "Leave it: it has never caused a problem",
+                "cost": 0,
+                "verdict": "ineffective",
+                "feedback": "Nothing changes, so the risk stays."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a-3",
+        "zoneId": "z-3",
+        "name": "Email and files",
+        "category": "Cloud",
+        "description": "Email and files",
+        "internetConnected": true,
+        "scopeHint": "likelyInScope",
+        "scopeRationale": "Devices and services that connect to the internet and hold or handle business data are normally in scope.",
+        "findings": [
+          {
+            "id": "f-mfa",
+            "control": "userAccessControl",
+            "title": "MFA not on for every account",
+            "detail": "You said MFA is not turned on for every account on this cloud service.",
+            "severity": "high",
+            "fixOptions": [
+              {
+                "id": "x1",
+                "label": "Turn on MFA for every account on the service where it is available, admins included",
+                "cost": 2,
+                "verdict": "best",
+                "feedback": "MFA is required on all cloud service accounts where available. This closes the gap."
+              },
+              {
+                "id": "x2",
+                "label": "Turn on MFA for managers and finance only",
+                "cost": 1,
+                "verdict": "ineffective",
+                "feedback": "Leaving any accounts without MFA would fail."
+              },
+              {
+                "id": "x3",
+                "label": "Ask staff to use stronger passwords instead",
+                "cost": 0,
+                "verdict": "ineffective",
+                "feedback": "Strong passwords help but don't replace MFA on cloud services."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "a-4",
+        "zoneId": "z-2",
+        "name": "Laser cutter",
+        "category": "OT",
+        "description": "Laser cutter",
+        "internetConnected": false,
+        "scopeHint": "seekAdvice",
+        "scopeRationale": "How this connects, and who manages it, decides whether it is in scope: check against the current scheme rules.",
+        "findings": []
+      }
+    ],
+    "people": [
+      {
+        "id": "p-1",
+        "name": "Office Manager",
+        "jobTitle": "Office Manager",
+        "role": "manager",
+        "zoneId": "z-1",
+        "isBoardLevel": true
+      },
+      {
+        "id": "p-2",
+        "name": "Machine Operator",
+        "jobTitle": "Machine Operator",
+        "role": "operator",
+        "zoneId": "z-2"
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "s-1",
+        "kind": "itProvider",
+        "name": "Test IT Support",
+        "service": "IT support",
+        "access": "remoteSupport",
+        "assetIds": [
+          "a-1",
+          "a-2"
+        ]
+      }
+    ],
+    "dataAssets": [
+      {
+        "id": "d-1",
+        "name": "Customer orders",
+        "type": "customer",
+        "storedOnAssetIds": [
+          "a-1",
+          "a-3"
+        ]
+      }
+    ],
+    "plus": {
+      "services": [
+        {
+          "id": "svc-a-2",
+          "name": "Router: admin login page",
+          "assetId": "a-2",
+          "seenPass": "Not reachable from the internet. The admin page only answers from inside the office."
+        },
+        {
+          "id": "svc-other",
+          "name": "Everything else on your internet address",
+          "seenPass": "Nothing else answers. Only replies to connections your own staff started come back in."
+        }
+      ],
+      "devices": [
+        {
+          "id": "dev-a-1",
+          "assetId": "a-1",
+          "units": 6,
+          "patching": {
+            "finding": "a-1/f-updates",
+            "updates": [
+              {
+                "id": "u-os",
+                "title": "Operating system security update",
+                "cvss": 8.8,
+                "vendorRating": "critical",
+                "daysAvailable": 15
+              },
+              {
+                "id": "u-recent",
+                "title": "Office suite security update",
+                "cvss": 7.8,
+                "vendorRating": "high",
+                "daysAvailable": 6
+              },
+              {
+                "id": "u-minor",
+                "title": "PDF reader update",
+                "cvss": 5.3,
+                "vendorRating": "medium",
+                "daysAvailable": 41
+              }
+            ]
+          },
+          "malware": {
+            "finding": "a-1/f-malware-check",
+            "emailOnFail": "opened",
+            "browserOnFail": "delivered"
+          },
+          "separation": {
+            "finding": "a-1/f-admin",
+            "task": "Install a new program",
+            "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+            "seenFail": "The program installed straight away: the everyday account is already an administrator."
+          }
+        }
+      ],
+      "cloud": [
+        {
+          "id": "cloud-a-3",
+          "assetId": "a-3",
+          "normalPromptedOnFail": false,
+          "adminPromptedOnFail": true,
+          "finding": "a-3/f-mfa"
+        }
+      ]
+    },
+    "meta": {
+      "importedFrom": "your company",
+      "ownCompany": true,
+      "readinessAnswers": {
+        "a-1": {
+          "updates": "no",
+          "supported": "yes",
+          "malware": "unsure",
+          "defaults": "yes",
+          "admin": "no",
+          "firewall": "yes"
+        },
+        "a-2": {
+          "defaults": "no",
+          "firewall": "yes",
+          "updates": "yes",
+          "supported": "yes",
+          "remote": "yes"
+        },
+        "a-3": {
+          "mfa": "no",
+          "admin": "yes",
+          "defaults": "yes"
+        }
+      }
+    },
+    "isFictional": false
+  }
+}

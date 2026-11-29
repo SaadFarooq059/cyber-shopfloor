@@ -1,0 +1,128 @@
+{
+  "defaultBudgetShareOfBest": 0.8,
+  "intro": {
+    "title": "Cyber Essentials readiness",
+    "paragraphs": [
+      "Cyber Essentials certifies the organisation, not individual people. It is a baseline set of technical controls that stops many common attacks. It is not a guarantee that nothing will go wrong.",
+      "In this module you play the company's Cyber Security Champion getting ready for the assessment. You will decide what is in scope, work through findings against the five technical controls with a limited budget, decide who would prepare each part of the questionnaire, and finish with a readiness sheet to bring to the next session.",
+      "This is practice with a fictional company. It is not the official questionnaire and does not tell you whether you would pass."
+    ]
+  },
+  "scope": {
+    "intro": "Place every device and service into In scope, Out of scope, or Check / seek advice. Start from the whole organisation and only carve things out when you can explain why.",
+    "teachingPoint": "Consider the whole organisation first. Machines and controllers on the production floor can be hard to call: where the boundary is uncertain, the right move is to check against the current scheme rules or ask an assessor, not to guess."
+  },
+  "controls": {
+    "intro": "Visit each area and choose a fix for every finding. Your readiness budget is less than the cost of fixing everything the best way, so you will have to prioritise. Your results show as readiness per control.",
+    "teachingPoints": [
+      "High-risk or critical security updates must be installed within 14 days of release: operating systems, router and firewall firmware, and applications. Missing this is an automatic fail.",
+      "Change default passwords and settings.",
+      "Remove accounts and software you no longer need.",
+      "MFA must be on for every account on every cloud service where it is available. Missing it is an automatic fail.",
+      "Check that malware protection is actually switched on, not just installed.",
+      "Supplier and remote access should be restricted and approved."
+    ],
+    "labels": {
+      "firewalls": "Firewalls",
+      "secureConfiguration": "Secure configuration",
+      "securityUpdates": "Security update management",
+      "userAccessControl": "User access control",
+      "malwareProtection": "Malware protection"
+    }
+  },
+  "questionnaire": {
+    "intro": "This is not the real questionnaire. It practises the preparation: for each of the four sections, decide who in the company should own the answers and what evidence they would check before answering.",
+    "evidenceOptions": [
+      {
+        "id": "ev-screenshot",
+        "label": "Settings screenshot",
+        "strength": "strong",
+        "feedback": "Shows how a device or service is actually configured today."
+      },
+      {
+        "id": "ev-patch",
+        "label": "Patch / update report",
+        "strength": "strong",
+        "feedback": "Shows which updates are installed and how quickly."
+      },
+      {
+        "id": "ev-users",
+        "label": "User and admin account list",
+        "strength": "strong",
+        "feedback": "Shows who has access, and who has admin rights."
+      },
+      {
+        "id": "ev-inventory",
+        "label": "Device and software inventory",
+        "strength": "strong",
+        "feedback": "The starting point for scope: you can't protect what you haven't listed."
+      },
+      {
+        "id": "ev-supplier",
+        "label": "Supplier contracts and access records",
+        "strength": "strong",
+        "feedback": "Shows what suppliers manage and how they connect."
+      },
+      {
+        "id": "ev-companyinfo",
+        "label": "Company registration and contact details",
+        "strength": "strong",
+        "feedback": "Needed for the organisation details, and easy to get wrong if copied from memory."
+      },
+      {
+        "id": "ev-board",
+        "label": "Board or director sign-off record",
+        "strength": "strong",
+        "feedback": "Shows the declaration has been seen and agreed at the right level."
+      },
+      {
+        "id": "ev-assumption",
+        "label": "Assumption (\"I'm sure it's fine\")",
+        "strength": "weak",
+        "feedback": "An assumption is not evidence. Check the settings, reports and records instead."
+      }
+    ],
+    "sections": [
+      {
+        "id": "q-org",
+        "title": "Organisation details",
+        "description": "Who the organisation is: legal name, contacts, size and the people responsible.",
+        "requiresBoardLevel": false,
+        "goodEvidence": [
+          "ev-companyinfo"
+        ]
+      },
+      {
+        "id": "q-scope",
+        "title": "Scope",
+        "description": "Which parts of the business, devices, cloud services and networks the assessment covers.",
+        "requiresBoardLevel": false,
+        "goodEvidence": [
+          "ev-inventory",
+          "ev-supplier"
+        ]
+      },
+      {
+        "id": "q-controls",
+        "title": "Technical controls",
+        "description": "How firewalls, configuration, updates, user access and malware protection are actually set up.",
+        "requiresBoardLevel": false,
+        "goodEvidence": [
+          "ev-screenshot",
+          "ev-patch",
+          "ev-users"
+        ]
+      },
+      {
+        "id": "q-declaration",
+        "title": "Declaration",
+        "description": "Confirmation that the answers are true, signed off at board level.",
+        "requiresBoardLevel": true,
+        "goodEvidence": [
+          "ev-board"
+        ],
+        "boardLevelFeedback": "The declaration must be made by a board-level person (for example a director), because the organisation, not an individual, is being certified."
+      }
+    ]
+  }
+}

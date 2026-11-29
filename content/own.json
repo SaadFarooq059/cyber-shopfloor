@@ -1,0 +1,397 @@
+{
+  "intro": {
+    "title": "Your own company",
+    "paragraphs": [
+      "Build a simple model of your own business: its areas, devices and online services, the people who use them (by job title), your suppliers and the data you hold. The simulator then runs every module, the readiness report and the Danzell readiness workbook against it.",
+      "Everything you enter stays in this browser on this device. Nothing is uploaded or sent anywhere, and it is never added to the simulator itself. Use Export to keep a copy or move it to another device, and Delete all my data when you have finished."
+    ]
+  },
+  "privacyNote": "Stored on this device only. Nothing you enter is sent anywhere.",
+  "namesHint": "Use job titles (for example \"Finance Manager\") rather than people's names. Names are optional and stay on this device.",
+  "notCertification": "This produces readiness notes for your own use. It never submits anything to IASME or anyone else and does not answer the Cyber Essentials assessment for you: your organisation is responsible for its own declaration.",
+  "answers": {
+    "yes": "Yes",
+    "no": "No",
+    "unsure": "Not sure"
+  },
+  "labels": {
+    "zoneTypes": {
+      "office": "Office",
+      "engineering": "Engineering or design",
+      "production": "Production",
+      "stores": "Stores or warehouse",
+      "cloud": "Online services (cloud)",
+      "field": "Customer sites (field)"
+    },
+    "categories": {
+      "IT": "Computer or laptop (IT)",
+      "Mobile": "Phone or tablet (Mobile)",
+      "Network": "Network device (router or Wi-Fi)",
+      "Cloud": "Online service (Cloud)",
+      "OT": "Machine or controller (OT)",
+      "IoT": "Connected sensor or gadget (IoT)"
+    },
+    "roles": {
+      "allStaff": "All staff",
+      "operator": "Operator",
+      "engineer": "Engineer",
+      "manager": "Manager"
+    },
+    "supplierKinds": {
+      "itProvider": "IT provider",
+      "machineVendor": "Machine supplier",
+      "materialsSupplier": "Materials supplier",
+      "logistics": "Logistics or delivery",
+      "cloudHost": "Online service provider",
+      "other": "Other"
+    },
+    "access": {
+      "remoteSupport": "Connects remotely for support",
+      "onSite": "Visits on site",
+      "cloudService": "Provides an online service",
+      "none": "No access to your systems"
+    },
+    "dataTypes": {
+      "design": "Designs and drawings",
+      "productionProgram": "Machine programs",
+      "customer": "Customer information",
+      "financial": "Financial records",
+      "employee": "Staff records",
+      "credential": "Passwords and keys"
+    }
+  },
+  "questions": [
+    {
+      "id": "updates",
+      "appliesTo": [
+        "IT",
+        "Mobile",
+        "Network",
+        "OT",
+        "IoT"
+      ],
+      "text": "Are security updates installed automatically, or always within 14 days of release?",
+      "hint": "Include the operating system, firmware and apps. High-risk or critical updates must go on within 14 days.",
+      "control": "securityUpdates",
+      "severity": "high",
+      "autoFail": true,
+      "evidence": "Update settings screenshot or patch report showing install dates",
+      "no": {
+        "title": "Security updates not always installed within 14 days",
+        "detail": "You said security updates are not installed automatically or within 14 days of release on this device or system."
+      },
+      "fixes": [
+        {
+          "label": "Turn on automatic updates (or schedule them) so high-risk and critical updates go on within 14 days, then check they installed",
+          "cost": 2,
+          "verdict": "best",
+          "feedback": "High-risk or critical updates must be installed within 14 days of release. Automatic updates plus a check closes the gap."
+        },
+        {
+          "label": "Install updates when someone has time each quarter",
+          "cost": 1,
+          "verdict": "ineffective",
+          "feedback": "A quarterly routine leaves updates outstanding for longer than 14 days, which would fail."
+        },
+        {
+          "label": "Leave updates until something breaks",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "Nothing changes, so the gap stays open."
+        }
+      ],
+      "short": "Updates within 14 days?"
+    },
+    {
+      "id": "supported",
+      "appliesTo": [
+        "IT",
+        "Mobile",
+        "Network",
+        "OT",
+        "IoT"
+      ],
+      "text": "Is it still supported by the maker (still getting security updates)?",
+      "hint": "Old operating systems, routers or apps the maker no longer updates count as unsupported.",
+      "control": "securityUpdates",
+      "severity": "high",
+      "autoFail": true,
+      "evidence": "Model and version, and the maker's support end date",
+      "no": {
+        "title": "Software no longer supported by the maker",
+        "detail": "You said this runs software the maker no longer supports with security updates."
+      },
+      "fixes": [
+        {
+          "label": "Upgrade or replace it, or move it out of scope on a separate network with no internet access, and record the decision",
+          "cost": 3,
+          "verdict": "best",
+          "feedback": "Unsupported software in scope would fail. Upgrading, replacing or properly separating it deals with that."
+        },
+        {
+          "label": "Keep using it but tell staff to be careful",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "Care doesn't make unsupported software supported."
+        },
+        {
+          "label": "Plan to replace it next year",
+          "cost": 1,
+          "verdict": "ineffective",
+          "feedback": "A plan is a start, but until then the unsupported software is still in scope."
+        }
+      ],
+      "short": "Still supported by the maker?"
+    },
+    {
+      "id": "malware",
+      "appliesTo": [
+        "IT",
+        "Mobile"
+      ],
+      "text": "Is malware protection turned on, and can users not switch it off?",
+      "hint": "For example the anti-malware built into the operating system, kept up to date.",
+      "control": "malwareProtection",
+      "severity": "medium",
+      "autoFail": false,
+      "evidence": "Screenshot of protection status on each type of device",
+      "no": {
+        "title": "Malware protection not on everywhere",
+        "detail": "You said malware protection is not turned on (or users can switch it off) on this device type."
+      },
+      "fixes": [
+        {
+          "label": "Turn protection on for every device, stop users switching it off, and check it is active",
+          "cost": 1,
+          "verdict": "best",
+          "feedback": "Protection on every device, kept on, is what's needed."
+        },
+        {
+          "label": "Turn it on for the devices you know about",
+          "cost": 1,
+          "verdict": "acceptable",
+          "feedback": "Better, but devices you missed are still unprotected."
+        },
+        {
+          "label": "Rely on staff being careful",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "Nothing changes, so the risk stays."
+        }
+      ],
+      "short": "Malware protection on?"
+    },
+    {
+      "id": "defaults",
+      "appliesTo": [
+        "IT",
+        "Mobile",
+        "Network",
+        "OT",
+        "IoT",
+        "Cloud"
+      ],
+      "text": "Have default passwords been changed and unused accounts or software removed?",
+      "hint": "Default passwords are the ones it came with, such as admin/admin on a router or machine panel.",
+      "control": "secureConfiguration",
+      "severity": "high",
+      "autoFail": false,
+      "evidence": "A record of changed defaults and the list of accounts on it",
+      "no": {
+        "title": "Default passwords or unused accounts still in place",
+        "detail": "You said default passwords have not all been changed, or unused accounts or software are still there."
+      },
+      "fixes": [
+        {
+          "label": "Change every default password, remove unused accounts and software, and record the change",
+          "cost": 1,
+          "verdict": "best",
+          "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+        },
+        {
+          "label": "Change the main admin password only",
+          "cost": 1,
+          "verdict": "acceptable",
+          "feedback": "A step in the right direction, but other defaults and unused accounts remain."
+        },
+        {
+          "label": "Leave it: it has never caused a problem",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "Nothing changes, so the risk stays."
+        }
+      ],
+      "short": "Default passwords changed?"
+    },
+    {
+      "id": "admin",
+      "appliesTo": [
+        "IT",
+        "Cloud"
+      ],
+      "text": "Do people use a separate admin account only for admin tasks (not for email and web browsing)?",
+      "hint": "Everyday work should be done with a normal account; admin rights only when needed.",
+      "control": "userAccessControl",
+      "severity": "medium",
+      "autoFail": false,
+      "evidence": "List of accounts showing who has admin rights",
+      "no": {
+        "title": "Day-to-day work done with admin accounts",
+        "detail": "You said people use admin accounts for everyday work such as email and browsing."
+      },
+      "fixes": [
+        {
+          "label": "Give each person a normal account for daily work and a separate admin account only where needed",
+          "cost": 1,
+          "verdict": "best",
+          "feedback": "Separating admin from everyday use limits the damage if an account is tricked."
+        },
+        {
+          "label": "Ask admins to be careful when browsing",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "The admin rights are still used for risky everyday tasks."
+        },
+        {
+          "label": "Share one admin login between the people who need it",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "Shared accounts make it impossible to see who did what and are harder to remove."
+        }
+      ],
+      "short": "Separate admin accounts?"
+    },
+    {
+      "id": "mfa",
+      "appliesTo": [
+        "Cloud"
+      ],
+      "text": "Is multi-factor authentication (MFA) on for every account on this service, including admins?",
+      "hint": "MFA means a second step such as an app prompt or code as well as the password.",
+      "control": "userAccessControl",
+      "severity": "high",
+      "autoFail": true,
+      "evidence": "Admin console screenshot showing MFA enforced for all users",
+      "no": {
+        "title": "MFA not on for every account",
+        "detail": "You said MFA is not turned on for every account on this cloud service."
+      },
+      "fixes": [
+        {
+          "label": "Turn on MFA for every account on the service where it is available, admins included",
+          "cost": 2,
+          "verdict": "best",
+          "feedback": "MFA is required on all cloud service accounts where available. This closes the gap."
+        },
+        {
+          "label": "Turn on MFA for managers and finance only",
+          "cost": 1,
+          "verdict": "ineffective",
+          "feedback": "Leaving any accounts without MFA would fail."
+        },
+        {
+          "label": "Ask staff to use stronger passwords instead",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "Strong passwords help but don't replace MFA on cloud services."
+        }
+      ],
+      "short": "MFA on every account?"
+    },
+    {
+      "id": "firewall",
+      "appliesTo": [
+        "Network",
+        "IT"
+      ],
+      "text": "Is a firewall on, with remote admin and any unused ports closed to the internet?",
+      "hint": "For the router, the firewall's settings page; for computers, the built-in firewall.",
+      "control": "firewalls",
+      "severity": "high",
+      "autoFail": false,
+      "evidence": "Firewall rules or settings screenshot, with who approved each open rule",
+      "no": {
+        "title": "Firewall settings not checked: remote admin or ports may be open to the internet",
+        "detail": "You said the firewall is off, or remote admin or unused ports may be open to the internet."
+      },
+      "fixes": [
+        {
+          "label": "Turn the firewall on, close remote admin and unused ports, and record who approved any rule left open",
+          "cost": 1,
+          "verdict": "best",
+          "feedback": "Fixes the cause and leaves a record, which is what an assessor would look for."
+        },
+        {
+          "label": "Ask the IT provider whether anything is open",
+          "cost": 0,
+          "verdict": "acceptable",
+          "feedback": "A good first step, but nothing is closed yet."
+        },
+        {
+          "label": "Leave it as it is for now",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "Nothing changes, so the risk stays."
+        }
+      ],
+      "short": "Firewall on, remote admin closed?"
+    },
+    {
+      "id": "remote",
+      "appliesTo": [
+        "OT",
+        "IoT",
+        "Network"
+      ],
+      "text": "Is supplier remote access switched on only when needed, and supervised?",
+      "hint": "Answer Yes if no supplier connects remotely.",
+      "control": "firewalls",
+      "severity": "medium",
+      "autoFail": false,
+      "evidence": "How remote sessions are started, approved and logged",
+      "no": {
+        "title": "Supplier remote access left open",
+        "detail": "You said a supplier's remote access is left on all the time or isn't supervised."
+      },
+      "fixes": [
+        {
+          "label": "Switch remote access on only for an agreed session, supervise it, and switch it off afterwards",
+          "cost": 1,
+          "verdict": "best",
+          "feedback": "Access exists only while it's needed and someone knows about it."
+        },
+        {
+          "label": "Ask the supplier to change their password",
+          "cost": 0,
+          "verdict": "acceptable",
+          "feedback": "Helps, but the connection is still open all the time."
+        },
+        {
+          "label": "Leave it open so support is quicker",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "Nothing changes, so the risk stays."
+        }
+      ],
+      "short": "Supplier remote access controlled?"
+    }
+  ],
+  "unsure": {
+    "titlePrefix": "Check:",
+    "detail": "You weren't sure about this. Find out and record the answer: it decides whether there is a gap.",
+    "fixes": [
+      {
+        "label": "Check it now, fix it if needed, and record what you found (for example a screenshot)",
+        "cost": 1,
+        "verdict": "best",
+        "feedback": "Now you know, and you have evidence for the assessment."
+      },
+      {
+        "label": "Assume it's fine",
+        "cost": 0,
+        "verdict": "ineffective",
+        "feedback": "An assumption isn't evidence, and the gap may still be there."
+      }
+    ]
+  }
+}

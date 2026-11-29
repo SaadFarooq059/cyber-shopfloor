@@ -1,0 +1,941 @@
+{
+  "id": "yorvale",
+  "name": "Yorvale Modular Ltd",
+  "tagline": "Modular and portable buildings, made in Yorkshire",
+  "location": "North Yorkshire (fictional)",
+  "headcount": 180,
+  "description": "A fictional manufacturer of modular and portable buildings. It builds units off site, sells and hires them, delivers and installs them on customer sites, and maintains a hire fleet. The first company model for the simulator.",
+  "zones": [
+    {
+      "id": "z-office",
+      "type": "office",
+      "name": "Sales, Hire & Finance Office",
+      "description": "Quotes, hire bookings, invoicing, payroll and supplier payments.",
+      "map": {
+        "x": 4,
+        "y": 6,
+        "w": 28,
+        "h": 30
+      }
+    },
+    {
+      "id": "z-engineering",
+      "type": "engineering",
+      "name": "Design & Engineering",
+      "description": "CAD design of building units and preparation of cutting programs for production.",
+      "map": {
+        "x": 36,
+        "y": 6,
+        "w": 26,
+        "h": 30
+      }
+    },
+    {
+      "id": "z-production",
+      "type": "production",
+      "name": "Production Floor",
+      "description": "Steel frame welding, CNC panel cutting, fit-out and quality checks.",
+      "map": {
+        "x": 4,
+        "y": 42,
+        "w": 58,
+        "h": 34
+      }
+    },
+    {
+      "id": "z-stores",
+      "type": "stores",
+      "name": "Stores & Dispatch",
+      "description": "Materials stock, finished units, delivery scheduling and fleet tracking.",
+      "map": {
+        "x": 66,
+        "y": 42,
+        "w": 30,
+        "h": 34
+      }
+    },
+    {
+      "id": "z-cloud",
+      "type": "cloud",
+      "name": "Cloud & Remote Working",
+      "description": "Email and office suite, ERP, customer hire portal, home working.",
+      "map": {
+        "x": 66,
+        "y": 6,
+        "w": 30,
+        "h": 30
+      }
+    },
+    {
+      "id": "z-sites",
+      "type": "field",
+      "name": "Customer Sites",
+      "description": "Hired and sold units installed at schools, hospitals and construction sites.",
+      "map": {
+        "x": 4,
+        "y": 80,
+        "w": 92,
+        "h": 16
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "a-finance-pc",
+      "zoneId": "z-office",
+      "name": "Finance PCs (x3)",
+      "category": "IT",
+      "description": "Windows PCs used for invoicing, payroll and supplier payments.",
+      "internetConnected": true,
+      "ownerPersonId": "p-dev",
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Office devices that access the internet and business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-fin-admin",
+          "control": "userAccessControl",
+          "title": "Everyone logs in as administrator",
+          "detail": "All three finance users use one shared admin account for daily work.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Give each user their own standard account; keep a separate admin account for IT only",
+              "cost": 3,
+              "verdict": "best",
+              "feedback": "Named, least-privilege accounts limit what malware or a mistake can do."
+            },
+            {
+              "id": "x2",
+              "label": "Change the shared admin password",
+              "cost": 1,
+              "verdict": "ineffective",
+              "feedback": "Still shared and still admin: the underlying problem remains."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-sales-laptops",
+      "zoneId": "z-office",
+      "name": "Sales & hire laptops (x12)",
+      "category": "IT",
+      "description": "Laptops used in the office, at visitor centres and at home.",
+      "internetConnected": true,
+      "ownerPersonId": "p-amy",
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Laptops used for business and connecting to the internet, including from home, are normally in scope.",
+      "findings": [
+        {
+          "id": "f-sales-av",
+          "control": "malwareProtection",
+          "title": "Malware protection switched off on two laptops",
+          "detail": "A user disabled it because it 'slowed down' a quoting tool.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Re-enable protection, prevent users turning it off, and check it is active on all laptops",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Protection only helps if it stays on: verify it across every device."
+            },
+            {
+              "id": "x2",
+              "label": "Re-enable it on the two laptops",
+              "cost": 1,
+              "verdict": "acceptable",
+              "feedback": "Fixes today's gap but not the cause or the other devices."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-office-router",
+      "zoneId": "z-office",
+      "name": "Office internet router / firewall",
+      "category": "Network",
+      "description": "Boundary device between the site network and the internet.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-msp"
+      ],
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "The boundary firewall protecting in-scope devices is part of the assessment.",
+      "findings": [
+        {
+          "id": "f-router-default",
+          "control": "secureConfiguration",
+          "title": "Default admin password still set",
+          "detail": "The router's admin login uses the manufacturer's default password.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Set a strong unique admin password and record who holds it",
+              "cost": 1,
+              "verdict": "best",
+              "feedback": "Default credentials are publicly known; changing them is a quick, essential win."
+            },
+            {
+              "id": "x2",
+              "label": "Leave it — the router is in a locked cupboard",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "The admin page can often be reached over the network, not just physically."
+            }
+          ]
+        },
+        {
+          "id": "f-router-remote",
+          "control": "firewalls",
+          "title": "Remote admin open to the internet",
+          "detail": "The router's admin interface can be reached from anywhere online.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Disable internet-facing admin, or restrict it to approved addresses with strong authentication",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Only allow the connections you have approved and need."
+            },
+            {
+              "id": "x2",
+              "label": "Ask the IT provider whether they use it",
+              "cost": 0,
+              "verdict": "acceptable",
+              "feedback": "A good first question — but the access still needs closing or restricting."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-cad-ws",
+      "zoneId": "z-engineering",
+      "name": "CAD workstations (x4)",
+      "category": "IT",
+      "description": "Design workstations holding building designs and customer drawings.",
+      "internetConnected": true,
+      "ownerPersonId": "p-mark",
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Engineering PCs that use the internet and hold business data are normally in scope.",
+      "findings": [
+        {
+          "id": "f-cad-unsupported",
+          "control": "securityUpdates",
+          "title": "CAD add-on no longer supported",
+          "detail": "A plug-in stopped receiving security updates last year.",
+          "severity": "medium",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Replace it with a supported version or remove it",
+              "cost": 3,
+              "verdict": "best",
+              "feedback": "Applications count too: software must be supported, and its high-risk or critical updates installed within 14 days of release."
+            },
+            {
+              "id": "x2",
+              "label": "Keep using it but tell users to be careful",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Unsupported software gets no security updates at all, so it can never meet the 14-day rule, however careful users are."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-eng-laptop",
+      "zoneId": "z-engineering",
+      "name": "Production engineering laptop",
+      "category": "IT",
+      "description": "Used to prepare and load cutting programs onto the CNC panel saw.",
+      "internetConnected": true,
+      "ownerPersonId": "p-lena",
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "An internet-connected laptop is normally in scope, even when it is also used with production equipment.",
+      "findings": [
+        {
+          "id": "f-eng-usb",
+          "control": "secureConfiguration",
+          "title": "USB files open automatically",
+          "detail": "Auto-run is enabled and any USB device can be used.",
+          "severity": "medium",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Disable auto-run and allow only approved, scanned media",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Removes an easy route for malware to reach production."
+            },
+            {
+              "id": "x2",
+              "label": "Put up a 'no unknown USBs' sign",
+              "cost": 0,
+              "verdict": "acceptable",
+              "feedback": "Awareness helps, but configuration makes it stick."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-cnc-saw",
+      "zoneId": "z-production",
+      "name": "CNC panel saw controller",
+      "category": "OT",
+      "description": "Embedded controller with a touchscreen HMI. Programs are loaded from the engineering laptop. Vendor has remote support access.",
+      "internetConnected": false,
+      "supplierIds": [
+        "s-cnc"
+      ],
+      "scopeHint": "seekAdvice",
+      "scopeRationale": "Depends on how it connects: the vendor's remote access and its network connection need checking against the scheme rules.",
+      "findings": []
+    },
+    {
+      "id": "a-weld-plc",
+      "zoneId": "z-production",
+      "name": "Welding line PLC",
+      "category": "OT",
+      "description": "Controls the frame welding line. On its own isolated network with no internet access.",
+      "internetConnected": false,
+      "scopeHint": "seekAdvice",
+      "scopeRationale": "Appears isolated, but confirm the isolation is real before treating it as out of scope.",
+      "findings": []
+    },
+    {
+      "id": "a-shopfloor-pc",
+      "zoneId": "z-production",
+      "name": "Shop-floor work order PC",
+      "category": "IT",
+      "description": "Shared PC showing work orders from the ERP and used for quality sign-off.",
+      "internetConnected": true,
+      "ownerPersonId": "p-chris",
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Connects to the internet and the cloud ERP, so it is normally in scope.",
+      "findings": [
+        {
+          "id": "f-sf-patch",
+          "control": "securityUpdates",
+          "title": "High-risk update outstanding for 30 days",
+          "detail": "A critical operating system update was released 30 days ago and postponed 'until a quiet week'.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Schedule it in the next planned stop and verify installation",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "High-risk or critical updates must be installed within 14 days of release, and missing this is an automatic fail. Plan production around it and check it installed."
+            },
+            {
+              "id": "x2",
+              "label": "Wait for the summer shutdown",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Months past the 14-day limit on a shared, connected PC: this alone would fail the assessment."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-dispatch-tablet",
+      "zoneId": "z-stores",
+      "name": "Dispatch tablets (x3)",
+      "category": "Mobile",
+      "description": "Used for delivery schedules, proof of delivery and fleet tracking.",
+      "internetConnected": true,
+      "ownerPersonId": "p-jo",
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Mobile devices accessing business data and the internet are normally in scope.",
+      "findings": [
+        {
+          "id": "f-tab-lock",
+          "control": "secureConfiguration",
+          "title": "No screen lock",
+          "detail": "Tablets are shared and left in delivery cabs without a PIN.",
+          "severity": "medium",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Enforce a PIN and auto-lock through device management",
+              "cost": 1,
+              "verdict": "best",
+              "feedback": "Stops anyone who picks up a tablet getting into business systems."
+            },
+            {
+              "id": "x2",
+              "label": "Ask drivers to keep them in the glovebox",
+              "cost": 0,
+              "verdict": "ineffective",
+              "feedback": "Doesn't protect the data if a tablet is lost or stolen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-m365",
+      "zoneId": "z-cloud",
+      "name": "Email & office suite (cloud)",
+      "category": "Cloud",
+      "description": "Company email, files and chat for all staff.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-msp"
+      ],
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Cloud services used by the business are normally in scope.",
+      "findings": [
+        {
+          "id": "f-mfa",
+          "control": "userAccessControl",
+          "title": "MFA not enforced for all users",
+          "detail": "Only managers have multi-factor authentication switched on.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Enforce MFA for every user account",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Cyber Essentials requires MFA on every account on every cloud service where it is available. This closes the gap."
+            },
+            {
+              "id": "x2",
+              "label": "Enforce MFA for finance only",
+              "cost": 1,
+              "verdict": "ineffective",
+              "feedback": "Cyber Essentials requires MFA on all cloud service accounts where it is available. Leaving any users without it is an automatic fail."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-erp",
+      "zoneId": "z-cloud",
+      "name": "ERP (orders, hire fleet, production)",
+      "category": "Cloud",
+      "description": "Holds customers, hire contracts, production schedules and stock.",
+      "internetConnected": true,
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "A cloud business application holding key data is normally in scope.",
+      "findings": [
+        {
+          "id": "f-erp-leaver",
+          "control": "userAccessControl",
+          "title": "Leaver's account still active",
+          "detail": "A former sales manager's account still works six months after they left.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Disable it now and add account removal to the leavers process",
+              "cost": 1,
+              "verdict": "best",
+              "feedback": "Remove access that is no longer needed — and fix the process so it doesn't recur."
+            },
+            {
+              "id": "x2",
+              "label": "Change its password",
+              "cost": 1,
+              "verdict": "acceptable",
+              "feedback": "Blocks the old password but leaves an unneeded account to manage."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-hire-portal",
+      "zoneId": "z-cloud",
+      "name": "Customer hire portal",
+      "category": "Cloud",
+      "description": "Public website where customers request quotes and manage hires. Hosted by a supplier.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-portal"
+      ],
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Internet-facing services the business uses are normally considered; check what the supplier is responsible for.",
+      "findings": []
+    },
+    {
+      "id": "a-remote-tool",
+      "zoneId": "z-production",
+      "name": "Vendor remote support connection",
+      "category": "Network",
+      "description": "Remote access used by the CNC vendor to support the panel saw.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-cnc"
+      ],
+      "scopeHint": "likelyInScope",
+      "scopeRationale": "Remote access into the site needs to be controlled whatever it connects to.",
+      "findings": [
+        {
+          "id": "f-remote-always",
+          "control": "firewalls",
+          "title": "Remote access is always on",
+          "detail": "The vendor can connect at any time without anyone knowing.",
+          "severity": "high",
+          "fixOptions": [
+            {
+              "id": "x1",
+              "label": "Keep it off by default; enable on request after confirming identity, supervise, then close it",
+              "cost": 2,
+              "verdict": "best",
+              "feedback": "Approved, supervised and closed afterwards (Before, During, After)."
+            },
+            {
+              "id": "x2",
+              "label": "Ask the vendor to tell us when they connect",
+              "cost": 0,
+              "verdict": "acceptable",
+              "feedback": "Better visibility, but the door is still open."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-unit-sensors",
+      "zoneId": "z-sites",
+      "name": "Smart sensors in hired units",
+      "category": "IoT",
+      "description": "Occupancy and temperature sensors in hired buildings, reporting to a supplier's cloud dashboard.",
+      "internetConnected": true,
+      "supplierIds": [
+        "s-portal"
+      ],
+      "scopeHint": "seekAdvice",
+      "scopeRationale": "A newer Industry 4.0-style asset: who owns and manages it determines scope, so confirm before assessment.",
+      "findings": []
+    }
+  ],
+  "people": [
+    {
+      "id": "p-sarah",
+      "name": "Sarah Holt",
+      "jobTitle": "Managing Director",
+      "role": "manager",
+      "zoneId": "z-office",
+      "isBoardLevel": true
+    },
+    {
+      "id": "p-dev",
+      "name": "Dev Ahmed",
+      "jobTitle": "Finance Manager",
+      "role": "manager",
+      "zoneId": "z-office"
+    },
+    {
+      "id": "p-amy",
+      "name": "Amy Clarke",
+      "jobTitle": "Hire Coordinator",
+      "role": "allStaff",
+      "zoneId": "z-office"
+    },
+    {
+      "id": "p-mark",
+      "name": "Mark Ellis",
+      "jobTitle": "Design Engineer",
+      "role": "engineer",
+      "zoneId": "z-engineering"
+    },
+    {
+      "id": "p-lena",
+      "name": "Lena Novak",
+      "jobTitle": "Production Engineer",
+      "role": "engineer",
+      "zoneId": "z-engineering"
+    },
+    {
+      "id": "p-tom",
+      "name": "Tom Briggs",
+      "jobTitle": "CNC Operator",
+      "role": "operator",
+      "zoneId": "z-production"
+    },
+    {
+      "id": "p-chris",
+      "name": "Chris Dunn",
+      "jobTitle": "Operations Manager & Cyber Security Champion",
+      "role": "manager",
+      "zoneId": "z-production"
+    },
+    {
+      "id": "p-jo",
+      "name": "Jo Reid",
+      "jobTitle": "Stores & Dispatch Lead",
+      "role": "allStaff",
+      "zoneId": "z-stores"
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "s-msp",
+      "kind": "itProvider",
+      "name": "Northline IT Services (fictional)",
+      "service": "Managed IT support",
+      "access": "remoteSupport",
+      "assetIds": [
+        "a-office-router",
+        "a-m365"
+      ]
+    },
+    {
+      "id": "s-cnc",
+      "kind": "machineVendor",
+      "name": "CutTech Machine Systems (fictional)",
+      "service": "CNC panel saw maintenance",
+      "access": "remoteSupport",
+      "assetIds": [
+        "a-cnc-saw",
+        "a-remote-tool"
+      ]
+    },
+    {
+      "id": "s-steel",
+      "kind": "materialsSupplier",
+      "name": "Ridge Steel Supplies (fictional)",
+      "service": "Steel sections and cladding",
+      "access": "none",
+      "assetIds": []
+    },
+    {
+      "id": "s-haul",
+      "kind": "logistics",
+      "name": "SwiftHaul Logistics (fictional)",
+      "service": "Delivery and craning of units",
+      "access": "onSite",
+      "assetIds": []
+    },
+    {
+      "id": "s-portal",
+      "kind": "cloudHost",
+      "name": "PortalWorks (fictional)",
+      "service": "Hosts the customer hire portal and sensor dashboard",
+      "access": "cloudService",
+      "assetIds": [
+        "a-hire-portal",
+        "a-unit-sensors"
+      ]
+    }
+  ],
+  "dataAssets": [
+    {
+      "id": "d-designs",
+      "name": "Building designs and customer drawings",
+      "type": "design",
+      "storedOnAssetIds": [
+        "a-cad-ws",
+        "a-m365"
+      ]
+    },
+    {
+      "id": "d-programs",
+      "name": "CNC cutting programs",
+      "type": "productionProgram",
+      "storedOnAssetIds": [
+        "a-eng-laptop",
+        "a-cnc-saw"
+      ]
+    },
+    {
+      "id": "d-customers",
+      "name": "Customer and hire contract records",
+      "type": "customer",
+      "storedOnAssetIds": [
+        "a-erp",
+        "a-hire-portal"
+      ]
+    },
+    {
+      "id": "d-finance",
+      "name": "Supplier bank details and payments",
+      "type": "financial",
+      "storedOnAssetIds": [
+        "a-finance-pc",
+        "a-erp"
+      ]
+    },
+    {
+      "id": "d-staff",
+      "name": "Payroll and staff records",
+      "type": "employee",
+      "storedOnAssetIds": [
+        "a-finance-pc"
+      ]
+    }
+  ],
+  "plus": {
+    "services": [
+      {
+        "id": "svc-a-office-router",
+        "name": "Office router: admin login page",
+        "assetId": "a-office-router",
+        "seenPass": "Not reachable from the internet. The admin page only answers from inside the office.",
+        "seenFail": "A web login page answers from anywhere on the internet, using the maker’s standard admin page.",
+        "finding": "a-office-router/f-router-remote"
+      },
+      {
+        "id": "svc-a-remote-tool",
+        "name": "Vendor remote support connection",
+        "assetId": "a-remote-tool",
+        "seenPass": "Not reachable from the internet. It is only switched on, by you, when support is needed.",
+        "seenFail": "The panel saw vendor’s remote connection answers from anywhere on the internet, all day and night, with a login prompt.",
+        "finding": "a-remote-tool/f-remote-always"
+      },
+      {
+        "id": "svc-other",
+        "name": "Everything else on your internet address",
+        "seenPass": "Nothing else answers. Only replies to connections your own staff started come back in."
+      }
+    ],
+    "devices": [
+      {
+        "id": "dev-a-finance-pc",
+        "assetId": "a-finance-pc",
+        "units": 3,
+        "patching": {
+          "updates": [
+            {
+              "id": "u-recent",
+              "title": "Office suite security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "PDF reader update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "finding": "a-finance-pc/f-fin-admin",
+          "task": "Install a new program",
+          "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+          "seenFail": "The program installed straight away: the everyday account is already an administrator."
+        }
+      },
+      {
+        "id": "dev-a-sales-laptops",
+        "assetId": "a-sales-laptops",
+        "units": 12,
+        "patching": {
+          "updates": [
+            {
+              "id": "u-recent",
+              "title": "Office suite security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "PDF reader update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "finding": "a-sales-laptops/f-sales-av",
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "task": "Install a new program",
+          "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+          "seenFail": "The program installed straight away: the everyday account is already an administrator."
+        }
+      },
+      {
+        "id": "dev-a-cad-ws",
+        "assetId": "a-cad-ws",
+        "units": 4,
+        "patching": {
+          "finding": "a-cad-ws/f-cad-unsupported",
+          "updates": [
+            {
+              "id": "u-unsupported",
+              "title": "CAD add-on no longer supported: the vendor no longer releases security updates",
+              "cvss": 9.1,
+              "vendorRating": "critical",
+              "daysAvailable": 120,
+              "unsupported": true
+            },
+            {
+              "id": "u-recent",
+              "title": "Office suite security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "PDF reader update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "task": "Install a new program",
+          "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+          "seenFail": "The program installed straight away: the everyday account is already an administrator."
+        }
+      },
+      {
+        "id": "dev-a-eng-laptop",
+        "assetId": "a-eng-laptop",
+        "units": 1,
+        "patching": {
+          "updates": [
+            {
+              "id": "u-recent",
+              "title": "Office suite security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "PDF reader update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "task": "Install a new program",
+          "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+          "seenFail": "The program installed straight away: the everyday account is already an administrator."
+        }
+      },
+      {
+        "id": "dev-a-shopfloor-pc",
+        "assetId": "a-shopfloor-pc",
+        "units": 1,
+        "patching": {
+          "finding": "a-shopfloor-pc/f-sf-patch",
+          "updates": [
+            {
+              "id": "u-os",
+              "title": "Operating system security update",
+              "cvss": 8.8,
+              "vendorRating": "critical",
+              "daysAvailable": 30
+            },
+            {
+              "id": "u-recent",
+              "title": "Office suite security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "PDF reader update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "task": "Change the security settings on the work order PC",
+          "seenPass": "A prompt asked for a separate administrator account and password before anything changed.",
+          "seenFail": "The program installed straight away: the everyday account is already an administrator."
+        }
+      },
+      {
+        "id": "dev-a-dispatch-tablet",
+        "assetId": "a-dispatch-tablet",
+        "units": 3,
+        "patching": {
+          "updates": [
+            {
+              "id": "u-recent",
+              "title": "Browser security update",
+              "cvss": 7.8,
+              "vendorRating": "high",
+              "daysAvailable": 6
+            },
+            {
+              "id": "u-minor",
+              "title": "Keyboard app update",
+              "cvss": 5.3,
+              "vendorRating": "medium",
+              "daysAvailable": 41
+            }
+          ]
+        },
+        "malware": {
+          "emailOnFail": "opened",
+          "browserOnFail": "delivered"
+        },
+        "separation": {
+          "task": "Install an app from outside the approved list",
+          "seenPass": "The device refused: installing apps needs the administrator’s account, which the user doesn’t have.",
+          "seenFail": "The app installed straight away using the everyday account."
+        }
+      }
+    ],
+    "cloud": [
+      {
+        "id": "cloud-a-m365",
+        "assetId": "a-m365",
+        "normalPromptedOnFail": false,
+        "adminPromptedOnFail": true,
+        "finding": "a-m365/f-mfa"
+      },
+      {
+        "id": "cloud-a-erp",
+        "assetId": "a-erp",
+        "normalPromptedOnFail": false,
+        "adminPromptedOnFail": true
+      },
+      {
+        "id": "cloud-a-hire-portal",
+        "assetId": "a-hire-portal",
+        "normalPromptedOnFail": false,
+        "adminPromptedOnFail": true
+      }
+    ]
+  },
+  "isFictional": true
+}

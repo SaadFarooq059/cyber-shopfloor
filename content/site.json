@@ -1,0 +1,25 @@
+{
+  "defaultCompanyId": "yorvale",
+  "disclaimer": {
+    "text": "This simulation is a training exercise based on a fictional company. It does not replace professional advice, your organisation's own procedures, or the official Cyber Essentials requirements, question set and certification process. For certification, use the current official guidance from the NCSC and IASME.",
+    "wordingReviewed": false,
+    "ownCompanyText": "This simulation is a training exercise. Your company model is built only from what you entered and is stored only on this device. It does not replace professional advice, your organisation's own procedures, or the official Cyber Essentials requirements, question set and certification process. It produces readiness notes only: it never submits anything to IASME, and your organisation is responsible for its own declaration. For certification, use the current official guidance from the NCSC and IASME."
+  },
+  "officialResources": [
+    {
+      "label": "NCSC: Cyber Essentials overview",
+      "publisher": "NCSC",
+      "url": "https://www.ncsc.gov.uk/cyberessentials/overview"
+    },
+    {
+      "label": "NCSC: Cyber Essentials help and resources, including the Cyber Essentials Plus test specification",
+      "publisher": "NCSC",
+      "url": "https://www.ncsc.gov.uk/cyberessentials/resources"
+    },
+    {
+      "label": "IASME: Cyber Essentials",
+      "publisher": "IASME",
+      "url": "https://iasme.co.uk/cyber-essentials/"
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "id": "A3",
+  "module": "awareness",
+  "title": "The USB stick in the car park",
+  "summary": "You find a labelled USB stick, and later a contractor offers you an updated program on theirs.",
+  "roles": ["engineer"],
+  "zoneType": "engineering",
+  "estimatedMinutes": 4,
+  "requires": { "zoneTypes": ["engineering"], "assetCategories": ["OT"] },
+  "learningAidRefs": ["AW-04a"],
+  "affects": [{ "zoneType": "engineering", "categories": ["IT"] }],
+  "startStepId": "e1",
+  "steps": [
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "observation",
+      "title": "Found in the car park",
+      "body": "Walking in from the car park, you spot a USB stick on the ground near the entrance to {{zone:engineering.name}}. It has a printed label: \"Q3 bonuses – CONFIDENTIAL\".",
+      "next": "d1",
+      "fx": [{ "type": "glint", "target": "carpark", "label": "A USB stick glints on the ground in the car park." }]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "What do you do with the USB stick?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Don't plug it in anywhere. Hand it to IT or your manager as a found device and say where you found it",
+          "next": "s1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Unknown media is never authorised. Handing it in lets IT deal with it safely and spot whether someone is targeting the site.",
+          "learningAidRef": "AW-04a",
+          "fx": [{ "type": "block", "packet": "usb", "from": "carpark", "to": "asset:engineering:IT:2", "label": "The stick never goes near a computer: it's handed in unopened." }]
+        },
+        {
+          "id": "c2",
+          "label": "Throw it in the bin",
+          "next": "s1",
+          "verdict": "acceptable",
+          "effects": { "information": 5 },
+          "feedback": "Safe for you, but nobody learns that someone may be leaving USB sticks around the site. Escalate it instead.",
+          "learningAidRef": "AW-04a"
+        },
+        {
+          "id": "c3",
+          "label": "Plug it into a spare laptop to find out whose it is",
+          "next": "e2",
+          "verdict": "risky",
+          "effects": { "information": 20, "production": 5 },
+          "feedback": "A tempting label is the bait. Plugging in unknown media can run harmful software before you see a single file.",
+          "learningAidRef": "AW-04a",
+          "fx": [{ "type": "flow", "packet": "usb", "from": "carpark", "to": "asset:engineering:IT:2", "label": "The stick is plugged into the engineering laptop." }]
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "type": "event",
+      "channel": "screen",
+      "title": "Nothing much seems to happen",
+      "body": "The laptop shows one spreadsheet that won't open. You shrug, pull the stick out and put it in your pocket. Nobody else knows you plugged it in.",
+      "next": "s1",
+      "fx": [
+        {
+          "type": "spread",
+          "from": "asset:engineering:IT:2",
+          "to": ["router", "asset:production:OT:all"],
+          "label": "Nothing shows on screen, but malware from the stick spreads from the laptop towards the production machines."
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "inPerson",
+      "from": "A visiting contractor",
+      "body": "Morning! I've got the updated program for the {{asset:OT.name}} here on my stick. Can you just load it on your laptop now? Saves me waiting for the paperwork. It's the same as last time, nobody needs to know.",
+      "redFlags": [
+        { "id": "f1", "quote": "I've got the updated program", "category": "unexpected", "explanation": "Nobody asked for a program change. Unplanned changes should come through the agreed change process." },
+        { "id": "f2", "quote": "Can you just load it on your laptop now?", "category": "urgent", "explanation": "Being asked to do it 'now' skips scanning and approval." },
+        { "id": "f3", "quote": "Saves me waiting for the paperwork", "category": "unusual", "explanation": "Skipping the paperwork means skipping the control that keeps production safe." },
+        { "id": "f4", "quote": "nobody needs to know", "category": "secret", "explanation": "Secrecy around a production change is a big warning sign, however friendly the person." }
+      ],
+      "next": "d2"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "The contractor is waiting. What do you do?",
+      "choices": [
+        {
+          "id": "c4",
+          "label": "Thank them, but say program changes come through the approved change process and media gets scanned on the approved station first. Tell your manager they asked",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Authorise, follow process, escalate: the program can still be loaded later, safely and on record.",
+          "learningAidRef": "AW-04a",
+          "fx": [{ "type": "block", "packet": "usb", "from": "zone:engineering", "to": "asset:production:OT", "label": "The contractor's stick is turned away: program changes go through the approved process." }]
+        },
+        {
+          "id": "c5",
+          "label": "Scan the stick with the laptop's malware protection, then load the program",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": { "production": 10 },
+          "feedback": "Scanning is a good habit, but it doesn't approve the change. An unapproved program can still be wrong or unsafe.",
+          "learningAidRef": "AW-04a",
+          "fx": [{ "type": "flow", "packet": "usb", "from": "zone:engineering", "to": "asset:engineering:IT:2", "label": "The stick is scanned on the laptop. Nothing is found, but nobody has approved the program." }]
+        },
+        {
+          "id": "c6",
+          "label": "Load it now: they've done this before",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": { "production": 25, "people": 10, "information": 10 },
+          "feedback": "Familiar faces don't make unapproved media safe. You've connected an unknown device straight into the route to production.",
+          "learningAidRef": "AW-04a",
+          "fx": [
+            { "type": "flow", "packet": "file", "from": "asset:engineering:IT:2", "to": "asset:production:OT", "label": "An unchecked program file goes from the laptop to the machine." },
+            { "type": "machineState", "target": "asset:production:OT", "state": "erratic" },
+            { "type": "beacon", "target": "asset:production:OT", "parallel": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Process followed, nothing lost",
+      "body": "Your manager checks with the contractor's company: there was a genuine update, but it hadn't been approved yet. It's scanned, tested and loaded the next day with a change record.\n\nIT also confirms the car-park USB stick contained hidden software designed to run when plugged in. Several sticks were found around the site."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Scanned, but not approved",
+      "body": "The scan came back clean, but the program was an old version with the wrong settings. A whole batch has to be scrapped and redone, and the shift loses half a day.\n\nScanning checks for malware. Only the change process checks the program is the right one."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "An unknown device reached production",
+      "body": "The stick also carried software that spread to the engineering laptop. IT has to take the laptop and the machine's program library offline to check them, and production stops while it's cleaned up.\n\nAnything that connects to production equipment must be authorised and follow the agreed process, every time."
+    }
+  ]
+}

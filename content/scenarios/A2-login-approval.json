@@ -1,0 +1,172 @@
+{
+  "id": "A2",
+  "module": "awareness",
+  "title": "\"Production is waiting\" password reset",
+  "summary": "A chat message that seems to come from a senior manager asks you to approve a sign-in or share a code, quickly.",
+  "roles": ["allStaff"],
+  "zoneType": "office",
+  "estimatedMinutes": 4,
+  "requires": { "zoneTypes": ["office", "cloud"], "supplierKinds": ["itProvider"], "roles": ["manager", "allStaff"] },
+  "learningAidRefs": ["AW-02", "AW-03"],
+  "affects": [{ "zoneType": "office", "categories": ["IT"] }, { "zoneType": "cloud", "categories": ["Cloud"] }],
+  "startStepId": "e1",
+  "steps": [
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "screen",
+      "title": "Sign-in request on your phone",
+      "body": "You are at your desk in the {{zone:office.name}}. Your phone buzzes with a sign-in approval request for your work account: \"Are you trying to sign in? Approve / Deny\". You aren't signing in to anything.",
+      "next": "s1",
+      "fx": [{ "type": "flow", "packet": "login", "from": "internet", "to": "asset:cloud:Cloud", "label": "Someone out on the internet is trying to sign in to your work account." }]
+    },
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "chat",
+      "from": "{{person:manager.name}} ({{person:manager.jobTitle}}) – external account",
+      "body": "Hi, it's me. I'm locked out and production is waiting on the schedule. IT sent a code to your phone by mistake, can you read it out to me or just press Approve? Need it in the next 5 mins. Don't bother IT, they're swamped. Just between us, thanks!",
+      "redFlags": [
+        { "id": "f1", "quote": "production is waiting", "category": "urgent", "explanation": "Pressure about production is used to rush you past your normal caution." },
+        {
+          "id": "f2",
+          "quote": "IT sent a code to your phone by mistake",
+          "category": "unexpected",
+          "explanation": "Sign-in codes go to the account owner. A code you didn't ask for means someone is trying to get into your account."
+        },
+        { "id": "f3", "quote": "read it out to me or just press Approve", "category": "unusual", "explanation": "Nobody genuine ever needs your code or your approval to sign in as themselves." },
+        { "id": "f4", "quote": "in the next 5 mins", "category": "urgent", "explanation": "A tight deadline leaves no time to check." },
+        { "id": "f5", "quote": "Don't bother IT", "category": "secret", "explanation": "Steering you away from IT stops the one check that would expose this." },
+        { "id": "f6", "quote": "Just between us", "category": "secret", "explanation": "Requests for secrecy are a way to get round normal process." }
+      ],
+      "next": "d1",
+      "fx": [{ "type": "flow", "packet": "chat", "from": "internet", "to": "person:allStaff", "label": "A chat message arrives, apparently from a manager, asking for your code." }]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Deny the request, share nothing, check with {{person:manager.firstName}} on a number or in person you already know, and report it to IT",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Denying stops the sign-in, checking through a known channel confirms it wasn't them, and reporting lets IT secure your account.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            { "type": "block", "packet": "login", "from": "internet", "to": "asset:cloud:Cloud", "label": "The sign-in is denied: it never reaches your account." },
+            { "type": "padlock", "target": "asset:cloud:Cloud", "state": "closed" }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Deny the request and ignore the message",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": { "information": 10 },
+          "feedback": "You stopped this attempt, but someone clearly has your password. Without a report, IT can't reset it or warn others.",
+          "learningAidRef": "AW-03",
+          "fx": [{ "type": "block", "packet": "login", "from": "internet", "to": "asset:cloud:Cloud", "label": "The sign-in is denied: it never reaches your account." }]
+        },
+        {
+          "id": "c3",
+          "label": "Press Approve: you don't want to hold up production",
+          "next": "e2",
+          "verdict": "risky",
+          "effects": { "information": 25, "reputation": 10 },
+          "feedback": "Approving a sign-in you didn't start hands your account to whoever is asking.",
+          "learningAidRef": "AW-02",
+          "fx": [{ "type": "padlock", "target": "asset:cloud:Cloud", "state": "open", "label": "You approve it: the padlock on your cloud account opens for the attacker." }]
+        },
+        {
+          "id": "c4",
+          "label": "Reply with the code from your phone",
+          "next": "e2",
+          "verdict": "risky",
+          "effects": { "information": 25, "reputation": 10 },
+          "feedback": "A sign-in code is the last lock on your account. Sharing it gives the attacker full access.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            { "type": "flow", "packet": "data", "from": "person:allStaff", "to": "internet", "label": "The code goes out to the attacker." },
+            { "type": "padlock", "target": "asset:cloud:Cloud", "state": "open", "label": "The padlock on your cloud account opens for the attacker." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "type": "event",
+      "channel": "screen",
+      "title": "Ten minutes later",
+      "body": "Colleagues start asking why you've emailed them an 'updated schedule' link. You didn't send anything. Your sent folder shows dozens of messages you don't recognise.",
+      "next": "d2",
+      "fx": [{ "type": "flow", "packet": "email", "from": "asset:cloud:Cloud", "to": "people:office", "label": "Fake 'updated schedule' emails go out from your account to colleagues." }]
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "Your account is being misused. What now?",
+      "choices": [
+        {
+          "id": "c5",
+          "label": "Report it to IT straight away and tell colleagues not to open the link, even though it means admitting you approved it",
+          "next": "o3",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Fast, honest reporting is what limits the damage. Everyone makes mistakes: hiding them is what makes them expensive.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            { "type": "flow", "packet": "alert", "from": "person:allStaff", "to": "supplier:itProvider", "label": "You report it straight away to IT support." },
+            { "type": "padlock", "target": "asset:cloud:Cloud", "state": "closed", "label": "IT lock the account: the padlock closes again." }
+          ]
+        },
+        {
+          "id": "c6",
+          "label": "Change your password quietly and hope nobody notices",
+          "next": "o4",
+          "verdict": "acceptable",
+          "effects": { "information": 10, "reputation": 10 },
+          "feedback": "Changing the password helps, but colleagues may still open the link and IT can't check what else was accessed.",
+          "learningAidRef": "AW-03",
+          "fx": [{ "type": "padlock", "target": "asset:cloud:Cloud", "state": "closed", "label": "The password changes and the padlock closes, but nobody else knows to check." }]
+        },
+        {
+          "id": "c7",
+          "label": "Say nothing: it's an IT problem",
+          "next": "o4",
+          "verdict": "risky",
+          "effects": { "information": 20, "reputation": 15, "production": 10 },
+          "feedback": "Cyber security is everyone's job. Staying silent gives the attacker more time inside the business.",
+          "learningAidRef": "AW-03",
+          "fx": [{ "type": "spread", "from": "asset:cloud:Cloud", "to": ["asset:cloud:Cloud:2", "asset:office:IT"], "label": "Nobody stops it: the attacker uses your account to reach other systems." }]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Account protected",
+      "body": "{{person:manager.firstName}} never sent the message: the chat came from an outside account using their name and photo. IT ({{supplier:itProvider.name}}) resets your password, checks your account and warns other staff, three of whom had the same message.\n\nYou spotted it, stopped it and told the people who could fix it."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Stopped, but not reported",
+      "body": "The attacker gave up on you, but they still had your password. A week later IT notices odd sign-in attempts and finds the same trick worked on a colleague who did press Approve.\n\nA quick report would have got your password reset and the warning out sooner."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "Damage limited by fast reporting",
+      "body": "IT locks your account within minutes, removes the emails and checks what was accessed. Two colleagues had clicked the link and their passwords are reset too.\n\nIt was a stressful morning, but because you reported quickly, customers and suppliers didn't receive the emails."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "The attack spread",
+      "body": "The fake 'schedule' emails reach customers and suppliers from a trusted address. Several people sign in through the link and lose their own passwords. IT only finds out days later, when a customer complains.\n\nThe longer an incident stays hidden, the bigger it gets."
+    }
+  ]
+}

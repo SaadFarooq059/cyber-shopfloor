@@ -1,0 +1,69 @@
+{
+  "name": "Company name (fictional)",
+  "description": "2–3 sentences: what the business makes, how it sells (sale / hire / contract), where it operates.",
+  "location": "Region, e.g. North Yorkshire",
+  "headcount": 180,
+  "zones": [
+    {
+      "id": "z-office",
+      "type": "office | engineering | production | stores | cloud | field",
+      "name": "Area name, e.g. Sales & Finance Office",
+      "description": "What happens in this area."
+    }
+  ],
+  "assets": [
+    {
+      "id": "a-finance-pc",
+      "zoneId": "z-office",
+      "name": "Device or system, e.g. Finance PCs (x3)",
+      "category": "IT | OT | Cloud | Network | Mobile | IoT",
+      "description": "What it is used for.",
+      "internetConnected": true,
+      "owner": "p-dev",
+      "suppliers": [
+        "s-msp"
+      ],
+      "knownWeaknesses": [
+        "Optional: anything you want learners to find, e.g. shared admin account, MFA not on, update overdue"
+      ]
+    }
+  ],
+  "people": [
+    {
+      "id": "p-dev",
+      "name": "Fictional name",
+      "jobTitle": "e.g. Finance Manager",
+      "role": "allStaff | operator | engineer | manager",
+      "zoneId": "z-office",
+      "isBoardLevel": false
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "s-msp",
+      "kind": "itProvider | machineVendor | materialsSupplier | logistics | cloudHost | other",
+      "name": "Fictional supplier name",
+      "service": "e.g. Managed IT support",
+      "access": "remoteSupport | onSite | cloudService | none"
+    }
+  ],
+  "data": [
+    {
+      "id": "d-designs",
+      "name": "e.g. Building designs and customer drawings",
+      "type": "design | productionProgram | customer | financial | employee | credential",
+      "storedOn": [
+        "a-finance-pc"
+      ]
+    }
+  ],
+  "scenarioIdeas": [
+    {
+      "title": "Optional: a short scenario idea from the trainers",
+      "who": "p-dev",
+      "where": "z-office",
+      "whatHappens": "One or two sentences.",
+      "handoutSection": "e.g. Awareness 02 or Cyber Essentials 03"
+    }
+  ]
+}

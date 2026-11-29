@@ -1,0 +1,277 @@
+{
+  "intro": {
+    "title": "Danzell question set readiness",
+    "paragraphs": [
+      "Danzell is the official Cyber Essentials question set for applications from 27 April 2026, assessed against version 3.3 of the NCSC Requirements for IT Infrastructure. It is published by IASME, the Cyber Essentials delivery partner.",
+      "The simulator does not include the questions. Download the official Excel file from the IASME preview page and upload it here: it is read in your browser and matched to your readiness answers, section by section. Nothing is sent anywhere, and the question text is not saved or exported unless you choose to include it."
+    ],
+    "previewUrl": "https://iasme.co.uk/cyber-essentials/preview-the-self-assessment-questions-for-cyber-essentials/",
+    "requirementsUrl": "https://www.ncsc.gov.uk/files/cyber-essentials-requirements-for-it-infrastructure-v3-3.pdf"
+  },
+  "notCertification": "These are readiness notes to work from. The simulator never submits answers to IASME and does not answer the assessment for you: your organisation completes and declares its own answers.",
+  "statusLabels": {
+    "ready": "Ready",
+    "gap": "Gap",
+    "check": "Needs checking",
+    "notAssessed": "Not assessed"
+  },
+  "sections": [
+    {
+      "id": "organisation",
+      "title": "Your company",
+      "prefixes": [
+        "A1"
+      ],
+      "headings": [
+        "your company",
+        "company",
+        "your organisation",
+        "organisation",
+        "organization"
+      ],
+      "keywords": [
+        "organisation name",
+        "registered",
+        "company number",
+        "address",
+        "main business",
+        "website",
+        "turnover",
+        "employees"
+      ],
+      "evidence": "Registered name and number, address, main contact, number of staff, and who at board level will sign the declaration"
+    },
+    {
+      "id": "scope",
+      "title": "Scope of assessment",
+      "prefixes": [
+        "A2"
+      ],
+      "headings": [
+        "scope of assessment",
+        "scope"
+      ],
+      "keywords": [
+        "scope",
+        "whole organisation",
+        "sub-set",
+        "subset",
+        "laptops",
+        "desktops",
+        "servers",
+        "mobile devices",
+        "thin client",
+        "cloud services",
+        "network equipment",
+        "bring your own",
+        "byod",
+        "home workers",
+        "remote workers"
+      ],
+      "evidence": "A device and cloud service list (with makes, models and operating systems), network diagram, and the scope decisions with reasons"
+    },
+    {
+      "id": "insurance",
+      "title": "Insurance",
+      "prefixes": [
+        "A3"
+      ],
+      "headings": [
+        "insurance"
+      ],
+      "keywords": [
+        "insurance",
+        "insured"
+      ],
+      "evidence": "Eligibility and contact details for any cyber insurance included with certification",
+      "assessed": false,
+      "note": "Information only, not a technical control, so it is not assessed here. Answer it on the official form if it applies to you."
+    },
+    {
+      "id": "firewalls",
+      "title": "Firewalls",
+      "prefixes": [
+        "A4"
+      ],
+      "headings": [
+        "firewalls",
+        "firewall",
+        "boundary firewalls and internet gateways"
+      ],
+      "keywords": [
+        "firewall",
+        "inbound",
+        "port",
+        "router",
+        "boundary",
+        "administrative interface",
+        "remote administration"
+      ],
+      "evidence": "Firewall or router settings showing the default password changed, remote admin closed, and each open inbound rule with who approved it",
+      "control": "firewalls"
+    },
+    {
+      "id": "secureConfiguration",
+      "title": "Secure configuration",
+      "prefixes": [
+        "A5"
+      ],
+      "headings": [
+        "secure configuration"
+      ],
+      "keywords": [
+        "default password",
+        "unnecessary",
+        "auto-run",
+        "autorun",
+        "auto-play",
+        "device unlock",
+        "lock screen",
+        "biometric",
+        "pin",
+        "brute",
+        "device locking",
+        "locking",
+        "lock"
+      ],
+      "evidence": "A record of default passwords changed, unused accounts and software removed, auto-run turned off, and device locking (PIN, password or biometric) set on every device",
+      "control": "secureConfiguration"
+    },
+    {
+      "id": "securityUpdates",
+      "title": "Security update management",
+      "prefixes": [
+        "A6"
+      ],
+      "headings": [
+        "security update management",
+        "patch management",
+        "device updates"
+      ],
+      "keywords": [
+        "update",
+        "patch",
+        "supported",
+        "licensed",
+        "14 days",
+        "vendor",
+        "end of life",
+        "unsupported"
+      ],
+      "evidence": "Update settings or patch reports showing high-risk and critical updates installed within 14 days, and that all software is licensed and supported",
+      "control": "securityUpdates"
+    },
+    {
+      "id": "userAccessControl",
+      "title": "User access control",
+      "prefixes": [
+        "A7"
+      ],
+      "headings": [
+        "user access control",
+        "access control"
+      ],
+      "keywords": [
+        "account",
+        "admin",
+        "administrator",
+        "password",
+        "multi-factor",
+        "mfa",
+        "two-factor",
+        "2fa",
+        "authentication",
+        "leaver",
+        "privilege",
+        "password-based",
+        "password based",
+        "passwords"
+      ],
+      "evidence": "A list of user and admin accounts (and who has admin rights and why), how accounts are created and removed, the password-based authentication approach, and screenshots showing MFA on every cloud service account",
+      "control": "userAccessControl"
+    },
+    {
+      "id": "malwareProtection",
+      "title": "Malware protection",
+      "prefixes": [
+        "A8"
+      ],
+      "headings": [
+        "malware protection",
+        "malware"
+      ],
+      "keywords": [
+        "malware",
+        "anti-malware",
+        "antivirus",
+        "anti-virus",
+        "application allow",
+        "allowlist",
+        "sandbox",
+        "signature"
+      ],
+      "evidence": "Screenshots showing malware protection on and up to date on each type of device, or how apps are restricted to an approved list",
+      "control": "malwareProtection"
+    }
+  ],
+  "autoFailTopics": [
+    {
+      "id": "osFirmware14",
+      "label": "Operating system and router/firewall firmware updates within 14 days",
+      "section": "securityUpdates",
+      "keywords": [
+        "14 days",
+        "fourteen days"
+      ],
+      "alsoAny": [
+        "operating system",
+        "firmware",
+        "router",
+        "firewall"
+      ],
+      "expectedRefs": [
+        "A6.4"
+      ],
+      "why": "High-risk or critical updates to operating systems and router or firewall firmware not installed within 14 days of release is an automatic fail."
+    },
+    {
+      "id": "apps14",
+      "label": "Application updates within 14 days",
+      "section": "securityUpdates",
+      "keywords": [
+        "14 days",
+        "fourteen days"
+      ],
+      "alsoAny": [
+        "application",
+        "apps",
+        "software"
+      ],
+      "expectedRefs": [
+        "A6.5"
+      ],
+      "why": "High-risk or critical updates to applications not installed within 14 days of release is an automatic fail."
+    },
+    {
+      "id": "mfaCloud",
+      "label": "MFA on every cloud service account",
+      "section": "userAccessControl",
+      "keywords": [
+        "multi-factor",
+        "mfa",
+        "two-factor",
+        "2fa"
+      ],
+      "alsoAny": [
+        "cloud",
+        "online service"
+      ],
+      "expectedRefs": [
+        "A7.15",
+        "A7.16",
+        "A7.17"
+      ],
+      "why": "Cloud service accounts without MFA (where it is available) are an automatic fail."
+    }
+  ]
+}

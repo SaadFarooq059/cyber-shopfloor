@@ -1,0 +1,15 @@
+name: Idea or feature request
+description: A new scenario, company model or feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Who is it for and why?
+      description: For example a trainer running a session, or a manufacturer working alone.

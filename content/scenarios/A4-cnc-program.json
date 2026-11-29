@@ -1,0 +1,154 @@
+{
+  "id": "A4",
+  "module": "awareness",
+  "title": "The machine program that changed overnight",
+  "summary": "At the start of your shift the machine's program has changed, nobody recorded it, and the machine is behaving oddly.",
+  "roles": ["operator"],
+  "zoneType": "production",
+  "estimatedMinutes": 4,
+  "requires": { "zoneTypes": ["production"], "assetCategories": ["OT"] },
+  "learningAidRefs": ["AW-04b", "AW-05"],
+  "affects": [{ "zoneType": "production", "categories": ["OT"] }],
+  "startStepId": "e1",
+  "steps": [
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "machineHmi",
+      "title": "{{asset:OT.name}}: program P-2214, modified 02:47",
+      "body": "Start of shift on the {{zone:production.name}}. The screen shows today's machine program was modified at 02:47 last night. There is no entry in the change log and no planned maintenance. On the first test run the machine moves faster than usual and the first parts come out of tolerance.",
+      "next": "d1",
+      "fx": [
+        { "type": "machineState", "target": "asset:production:OT", "state": "erratic", "label": "The machine runs faster than usual and moves erratically." },
+        { "type": "beacon", "target": "asset:production:OT", "parallel": true }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "You're the operator. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Stop the machine using the normal safe stop procedure, don't change anything, and tell your shift lead straight away",
+          "next": "s1",
+          "verdict": "best",
+          "effects": { "production": 5 },
+          "feedback": "An unexpected, unrecorded change is not 'controlled'. Stopping safely and reporting protects people first, then production.",
+          "learningAidRef": "AW-04b",
+          "fx": [{ "type": "machineState", "target": "asset:production:OT", "state": "stopping", "label": "Safe stop: the machine winds down under control." }]
+        },
+        {
+          "id": "c2",
+          "label": "Finish the current sheet, then stop and mention it to the shift lead at break",
+          "next": "s1",
+          "verdict": "acceptable",
+          "effects": { "production": 10, "people": 5 },
+          "feedback": "You did report it, but running on with a machine behaving oddly risks scrap and safety. Report early.",
+          "learningAidRef": "AW-05",
+          "fx": [{ "type": "machineState", "target": "asset:production:OT", "state": "stopping", "label": "It runs on for the rest of the sheet, then winds down." }]
+        },
+        {
+          "id": "c3",
+          "label": "Reload last week's version of the program from the USB stick in the drawer and carry on",
+          "next": "e2",
+          "verdict": "risky",
+          "effects": { "production": 20, "information": 15 },
+          "feedback": "'Fixing' it yourself destroys the evidence of what changed and how, and the cause is still there.",
+          "learningAidRef": "AW-04b",
+          "fx": [
+            { "type": "flow", "packet": "file", "from": "asset:engineering:IT", "to": "asset:production:OT", "label": "Last week's program is loaded over the changed one: the evidence is overwritten." },
+            { "type": "machineState", "target": "asset:production:OT", "state": "erratic", "label": "The machine still misbehaves." }
+          ]
+        },
+        {
+          "id": "c4",
+          "label": "Carry on: it probably just needs recalibrating",
+          "next": "e2",
+          "verdict": "risky",
+          "effects": { "people": 30, "production": 25 },
+          "feedback": "Machine behaviour that isn't expected is a safety issue first. Never run on and hope.",
+          "learningAidRef": "AW-04b",
+          "fx": [{ "type": "machineState", "target": "asset:production:OT", "state": "erratic", "label": "Carrying on: the machine keeps misbehaving." }]
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "type": "event",
+      "channel": "observation",
+      "title": "Twenty minutes later",
+      "body": "The machine overruns and trips its emergency stop. Nobody is hurt, but a batch is scrap and the machine won't restart. Your shift lead comes over and asks what happened.",
+      "next": "s1",
+      "fx": [{ "type": "machineState", "target": "asset:production:OT", "state": "stopped", "label": "The machine overruns and trips its emergency stop." }]
+    },
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "inPerson",
+      "from": "Your shift lead",
+      "body": "Right, the machine is stopped. Before engineering arrive, what do we do about the screen and the program, and what do we tell them?",
+      "next": "d2"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "What do you suggest?",
+      "choices": [
+        {
+          "id": "c5",
+          "label": "Leave the machine and program exactly as they are, photograph the screen, and write down the time, what we saw and what we did",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Preserve and explain: the evidence shows engineers and IT what changed, which makes recovery quicker and safer.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            { "type": "isolate", "target": "asset:production:OT", "label": "The machine and its program are left exactly as they are, cut off for the investigation." },
+            { "type": "flow", "packet": "alert", "from": "person:operator", "to": "person:manager", "label": "It's reported, with what you saw and when." }
+          ]
+        },
+        {
+          "id": "c6",
+          "label": "Write it up at the end of the shift",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": { "production": 5 },
+          "feedback": "Writing it up is right, but details fade fast. Note the times and what you saw while it's fresh.",
+          "learningAidRef": "AW-05"
+        },
+        {
+          "id": "c7",
+          "label": "Clear the error and reset the machine so the next shift can start cleanly",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": { "production": 15, "information": 10 },
+          "feedback": "Clearing errors wipes the evidence, and the next shift inherits a machine nobody understands.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            { "type": "machineState", "target": "asset:production:OT", "state": "running", "label": "The error is cleared and the machine reset: the evidence is gone." },
+            { "type": "beacon", "target": "asset:production:OT", "on": false, "parallel": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Stopped safely and recovered",
+      "body": "With the screen photos and your notes, engineering and IT trace the change to a remote connection that had been left open. They close it, restore the approved program from a known-good copy and check the machine before restarting.\n\nThe machine is back in production by lunchtime. Your notes go into the incident record."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Recovered, slowly",
+      "body": "Engineering restore the approved program, but nobody can say exactly when the odd behaviour started or which batches were affected, so the whole morning's output is re-inspected.\n\nA few notes at the time would have saved hours."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "The evidence is gone",
+      "body": "With the errors cleared and the program overwritten, nobody can tell what changed or how. Engineering can't be sure the machine is safe, so it stays offline for two days of checks, and the cause may still be there.\n\nStop safely, preserve, report, explain: in that order."
+    }
+  ]
+}

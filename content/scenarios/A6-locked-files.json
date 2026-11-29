@@ -1,0 +1,115 @@
+{
+  "id": "A6",
+  "module": "awareness",
+  "title": "The screen that says your files are locked",
+  "summary": "The dispatch computer shows a ransom-style message. Put the reporting steps in order, then decide what to do.",
+  "roles": ["allStaff"],
+  "zoneType": "stores",
+  "estimatedMinutes": 5,
+  "requires": { "zoneTypes": ["stores"] },
+  "learningAidRefs": ["AW-05", "AW-01"],
+  "startStepId": "e1",
+  "steps": [
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "screen",
+      "title": "YOUR FILES HAVE BEEN LOCKED",
+      "body": "You come back to the shared computer in {{zone:stores.name}} after loading a delivery. The screen is red. A message says all files have been locked, shows a countdown timer and tells you how to pay to get them back. The icon for today's delivery schedule has turned into a blank page.",
+      "next": "q1",
+      "fx": [{ "type": "screenLock", "target": "asset:stores:IT+Mobile", "label": "The dispatch screen turns into a ransom message: the files are locked." }]
+    },
+    {
+      "id": "q1",
+      "type": "sequence",
+      "prompt": "Before you act: put the four steps for reporting early in the right order.",
+      "items": [
+        { "id": "report", "label": "Report: tell IT or your manager straight away, using the agreed route" },
+        { "id": "explain", "label": "Explain: say what you saw, when, and what you did" },
+        { "id": "stop", "label": "Stop safely: stop using it, don't click anything and don't try to fix it" },
+        { "id": "preserve", "label": "Preserve: leave it switched on and as it is, don't delete anything, and note what's on screen" }
+      ],
+      "correctOrder": ["stop", "preserve", "report", "explain"],
+      "learningAidRef": "AW-05",
+      "next": "d1"
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "Back to the red screen. A delivery is due out in an hour. What do you actually do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Don't switch it off or try to fix it. Stop using it, keep others off it, photograph the screen and report it straight away. Only disconnect it from the network if our procedure says so",
+          "next": "o1",
+          "verdict": "best",
+          "effects": { "production": 10 },
+          "feedback": "Reporting immediately gives the right people the most time to act, and leaving it on keeps the evidence. The decision to disconnect or shut down systems belongs to management, following the organisation's procedure.",
+          "learningAidRef": "AW-05",
+          "fx": [{ "type": "isolate", "target": "asset:stores:IT+Mobile", "label": "Reported within minutes: IT isolate the dispatch device and the spread stops there." }]
+        },
+        {
+          "id": "c2",
+          "label": "Leave it exactly as it is, finish loading the delivery, then report it",
+          "next": "o4",
+          "verdict": "acceptable",
+          "effects": { "production": 15, "information": 10 },
+          "feedback": "Not touching it was right, but report straight away: every minute unreported gives it more time to spread.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            { "type": "screenLock", "target": "asset:stores:IT+Mobile:all", "label": "While the delivery is loaded, the message reaches more dispatch screens." },
+            { "type": "isolate", "target": "asset:stores:IT+Mobile:all", "label": "Reported at last: IT isolate the affected dispatch devices." }
+          ]
+        },
+        {
+          "id": "c3",
+          "label": "Switch it off at the wall to stop it, then go and find a manager",
+          "next": "o2",
+          "verdict": "risky",
+          "effects": { "production": 20, "information": 20, "reputation": 10 },
+          "feedback": "Switching off can destroy evidence of how the attack got in and what it touched. Leave it on and report it: the decision to disconnect or shut down systems belongs to management.",
+          "learningAidRef": "AW-05",
+          "fx": [{ "type": "isolate", "target": "asset:stores:IT+Mobile", "label": "Switched off at the wall: it stops, but the evidence of how it got in goes with it." }]
+        },
+        {
+          "id": "c4",
+          "label": "Try to fix it yourself: restart it, or follow the on-screen instructions to get the files back so the deliveries can go out",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": { "production": 30, "information": 25, "reputation": 25, "people": 5 },
+          "feedback": "Trying to fix it destroys evidence and wastes time, and paying guarantees nothing. It isn't your decision to make: report it so the right people can respond.",
+          "learningAidRef": "AW-01",
+          "fx": [
+            { "type": "spread", "from": "asset:stores:IT+Mobile", "to": ["router", "asset:office:IT", "asset:production:IT"], "label": "Restarting doesn't help: the infection spreads from dispatch across the network." },
+            { "type": "screenLock", "target": "asset:any:IT+Mobile:all", "label": "Screens lock one by one across the site." },
+            { "type": "machineState", "target": "asset:production:OT:all", "state": "stopping", "label": "With production planning locked, the line slows and stops." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "What happened next: contained",
+      "body": "IT isolate the dispatch computer within minutes and find it's the only device affected. Today's deliveries go out a few hours late using the schedule from the cloud system.\n\nPeople: drivers kept safe on paper run sheets. Production: half a day of disruption in dispatch. Information: no customer data taken. Reputation: two customers told of a short delay."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "What happened next: contained, but the evidence was lost",
+      "body": "Switching off stopped that computer, but IT lost the evidence of how the attack got in and what it reached. They have to treat every device in the area as suspect and check each one before anyone can use them.\n\nPeople: no one hurt. Production: dispatch runs on paper for two days. Information: unclear what was accessed or copied. Reputation: several customers told of delays."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "What happened next: it spread",
+      "body": "By the afternoon the locked-files message is on computers across the site, including the office and production planning. Deliveries stop, production plans are lost and customer records may have been copied.\n\nPeople: drivers and site teams stood down and unsure what's safe. Production: days of lost output. Information: customer and staff data at risk. Reputation: customers, insurers and possibly regulators must be told."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "What happened next: contained, a little late",
+      "body": "By the time you reported it, the message had also appeared on the second dispatch computer. IT isolate both, and today's deliveries go out late from the cloud copy of the schedule.\n\nPeople: drivers kept safe on paper run sheets. Production: most of a day of disruption in dispatch. Information: still being checked. Reputation: several customers told of delays."
+    }
+  ]
+}

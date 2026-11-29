@@ -1,0 +1,114 @@
+{
+  "name": "Kestrelby Foods Ltd",
+  "description": "A fictional bakery and chilled food manufacturer. It bakes bread and savoury bakes overnight, supplies cafés and farm shops through a wholesale ordering portal, and runs two farm shop cafés of its own. A developer-written example model in the company template format, used to show that a second company model needs no code changes.",
+  "location": "West Yorkshire (fictional)",
+  "headcount": 95,
+  "zones": [
+    { "id": "z-office", "type": "office", "name": "Office & Customer Services", "description": "Orders, invoicing, payroll and customer calls." },
+    { "id": "z-maint", "name": "Maintenance Workshop", "description": "Engineers who look after the ovens, mixers and chillers, and prepare recipe files for the oven line." },
+    { "id": "z-bakery", "type": "production", "name": "Bakery Production Hall", "description": "Mixing, proving, the tunnel oven line, cooling and packing." },
+    { "id": "z-chill", "type": "stores", "name": "Chilled Stores & Dispatch", "description": "Chilled storage, picking and loading of overnight deliveries." },
+    { "id": "z-cloud", "type": "cloud", "name": "Cloud Services & Home Working", "description": "Email, files, the wholesale ordering portal and the temperature dashboard." },
+    { "id": "z-shops", "type": "field", "name": "Farm Shop Cafés", "description": "Two farm shop cafés run by the company, away from the main site." }
+  ],
+  "assets": [
+    {
+      "id": "a-office-pcs", "zoneId": "z-office", "name": "Office PCs (x6)", "category": "IT",
+      "description": "Used for orders, invoicing, payroll and supplier payments.", "internetConnected": true,
+      "owner": "p-ravi", "suppliers": ["s-it"],
+      "knownWeaknesses": ["Shared admin account used for daily work", "Windows updates paused since the spring"]
+    },
+    {
+      "id": "a-router", "zoneId": "z-office", "name": "Office router and Wi-Fi", "category": "Network",
+      "description": "Internet connection for the whole site, including guest Wi-Fi.", "internetConnected": true,
+      "suppliers": ["s-it"],
+      "knownWeaknesses": ["Router still has the default admin password"]
+    },
+    {
+      "id": "a-maint-laptop", "zoneId": "z-maint", "name": "Maintenance laptop", "category": "IT",
+      "description": "Used to prepare recipe and bake-profile files and copy them to the oven line.", "internetConnected": true,
+      "owner": "p-gary",
+      "knownWeaknesses": ["USB sticks used to move recipe files to the oven controller", "Anti-virus subscription expired last month"]
+    },
+    {
+      "id": "a-oven-plc", "zoneId": "z-bakery", "name": "Tunnel oven line controller", "category": "OT",
+      "description": "Controls the tunnel oven temperatures and conveyor speed. Vendor has remote support access.", "internetConnected": false,
+      "suppliers": ["s-oven"]
+    },
+    {
+      "id": "a-mixer-hmi", "zoneId": "z-bakery", "name": "Dough mixer control panel", "category": "OT",
+      "description": "Touchscreen panel for the spiral mixers.", "internetConnected": false
+    },
+    {
+      "id": "a-vendor-modem", "zoneId": "z-bakery", "name": "Oven vendor remote access box", "category": "Network",
+      "description": "Lets the oven vendor connect to the oven line controller for support.", "internetConnected": true,
+      "suppliers": ["s-oven"],
+      "knownWeaknesses": ["Vendor remote access box is always on"]
+    },
+    {
+      "id": "a-label-pc", "zoneId": "z-bakery", "name": "Label printing PC", "category": "IT",
+      "description": "Prints allergen and date labels for packed products.", "internetConnected": true,
+      "owner": "p-sam",
+      "knownWeaknesses": ["Unsupported operating system on the label printing PC"]
+    },
+    {
+      "id": "a-handhelds", "zoneId": "z-chill", "name": "Picking handhelds (x5)", "category": "Mobile",
+      "description": "Handheld scanners for picking orders and proof of delivery.", "internetConnected": true,
+      "owner": "p-ellie",
+      "knownWeaknesses": ["Handhelds are shared and have no screen lock"]
+    },
+    {
+      "id": "a-chiller-sensors", "zoneId": "z-chill", "name": "Chiller temperature sensors", "category": "IoT",
+      "description": "Wireless sensors reporting chiller temperatures to a hosted dashboard.", "internetConnected": true,
+      "suppliers": ["s-cloud"]
+    },
+    {
+      "id": "a-email", "zoneId": "z-cloud", "name": "Email and files (cloud)", "category": "Cloud",
+      "description": "Company email, documents and chat.", "internetConnected": true,
+      "suppliers": ["s-it"],
+      "knownWeaknesses": ["MFA only turned on for directors"]
+    },
+    {
+      "id": "a-portal", "zoneId": "z-cloud", "name": "Wholesale ordering portal", "category": "Cloud",
+      "description": "Where cafés and shops place their overnight orders.", "internetConnected": true,
+      "suppliers": ["s-cloud"],
+      "knownWeaknesses": ["A former sales rep's login still works"]
+    },
+    {
+      "id": "a-tills", "zoneId": "z-shops", "name": "Café and shop tills", "category": "IT",
+      "description": "Card-taking tills in the two farm shop cafés.", "internetConnected": true
+    }
+  ],
+  "people": [
+    { "id": "p-helen", "name": "Helen Marsh", "jobTitle": "Managing Director", "role": "manager", "zoneId": "z-office", "isBoardLevel": true },
+    { "id": "p-ravi", "name": "Ravi Patel", "jobTitle": "Finance & Office Manager", "role": "manager", "zoneId": "z-office" },
+    { "id": "p-chloe", "name": "Chloe Barnes", "jobTitle": "Customer Services Assistant", "role": "allStaff", "zoneId": "z-office" },
+    { "id": "p-gary", "name": "Gary Whitlock", "jobTitle": "Maintenance Engineer", "role": "engineer", "zoneId": "z-maint" },
+    { "id": "p-sam", "name": "Sam Okafor", "jobTitle": "Oven Line Operator", "role": "operator", "zoneId": "z-bakery" },
+    { "id": "p-jade", "name": "Jade Lin", "jobTitle": "Technical Manager & Cyber Security Champion", "role": "manager", "zoneId": "z-bakery" },
+    { "id": "p-ellie", "name": "Ellie Ward", "jobTitle": "Dispatch Supervisor", "role": "allStaff", "zoneId": "z-chill" }
+  ],
+  "suppliers": [
+    { "id": "s-it", "kind": "itProvider", "name": "Tarnside IT Support (fictional)", "service": "Managed IT support", "access": "remoteSupport" },
+    { "id": "s-oven", "name": "Halvard Bakery Systems (fictional)", "service": "Tunnel oven maintenance", "access": "remoteSupport" },
+    { "id": "s-flour", "kind": "materialsSupplier", "name": "Brindlecombe Flour Mills (fictional)", "service": "Flour and ingredients", "access": "none" },
+    { "id": "s-haul", "kind": "logistics", "name": "Larkwell Chilled Haulage (fictional)", "service": "Overnight chilled deliveries", "access": "onSite" },
+    { "id": "s-cloud", "kind": "cloudHost", "name": "CloudCrate Hosting (fictional)", "service": "Hosts the ordering portal and temperature dashboard", "access": "cloudService" }
+  ],
+  "data": [
+    { "id": "d-recipes", "name": "Recipes and bake profiles", "type": "productionProgram", "storedOn": ["a-maint-laptop", "a-oven-plc"] },
+    { "id": "d-customers", "name": "Wholesale customer accounts", "type": "customer", "storedOn": ["a-portal", "a-office-pcs"] },
+    { "id": "d-payroll", "name": "Payroll and staff records", "type": "employee", "storedOn": ["a-office-pcs"] },
+    { "id": "d-bank", "name": "Supplier bank details", "type": "financial", "storedOn": ["a-office-pcs", "a-email"] },
+    { "id": "d-allergens", "name": "Allergen and labelling data", "type": "design", "storedOn": ["a-label-pc"] }
+  ],
+  "scenarioIdeas": [
+    {
+      "title": "Temperature alarm email",
+      "who": "p-ellie",
+      "where": "z-chill",
+      "whatHappens": "An email claiming to be from the dashboard provider says a chiller is failing and asks for a login to 'check the readings'.",
+      "handoutSection": "Awareness 02"
+    }
+  ]
+}

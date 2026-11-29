@@ -1,0 +1,29 @@
+{
+  "awareness": {
+    "title": "My cyber awareness action sheet",
+    "intro": "One behaviour, one process, one question and the reporting route. We have suggested wording from your choices in the scenarios: change it so it fits your own job.",
+    "behaviourByRef": {
+      "AW-01": "Think about all four impacts (people, production, information, reputation) when something looks wrong, not just my own task.",
+      "AW-02": "Check any unexpected, urgent, unusual or secret request through a contact I already trust before I act on it.",
+      "AW-03": "Treat cyber security as part of my job: speak up and report, even when it seems like an IT problem.",
+      "AW-04a": "Only use devices and USB media that are authorised, and hand in anything I find.",
+      "AW-04b": "Question any machine change or behaviour that isn't expected, controlled and recoverable.",
+      "AW-04c": "Confirm who a supplier is before giving access, supervise while they work, and close access afterwards.",
+      "AW-05": "If something seems wrong: stop safely, preserve the evidence, report it straight away and explain what I saw."
+    },
+    "defaultBehaviour": "Pause and verify before acting on any request that feels unexpected or urgent.",
+    "processSuggestion": "Find out how we confirm changes to supplier bank details, and who approves remote access for suppliers.",
+    "questionSuggestion": "Who do I contact out of hours if I think something is wrong with a machine or a computer?",
+    "reportingRouteHint": "Write down exactly who you report to (name, phone number, email or helpdesk) and how to reach them out of hours."
+  },
+  "essentials": {
+    "title": "Cyber Essentials readiness sheet",
+    "intro": "Bring this to your next session or meeting. We have pre-filled it from your choices: edit anything that doesn't match your own organisation.",
+    "confirmedFactTemplate": "{asset} is in scope: {rationale}",
+    "gapFindingTemplate": "Unresolved: {finding} ({asset}).",
+    "gapScopeTemplate": "Not yet sure whether {asset} is in scope: {rationale}",
+    "questionTemplate": "How should we treat {asset} for Cyber Essentials scope, and what would we need to check?",
+    "defaultQuestion": "Which parts of our production equipment need checking against the scheme rules for scope?",
+    "targetDays": 14
+  }
+}

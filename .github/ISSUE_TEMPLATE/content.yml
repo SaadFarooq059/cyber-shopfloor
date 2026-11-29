@@ -1,0 +1,22 @@
+name: Content or accuracy
+description: Wording that's wrong, unclear or out of date (scenarios, feedback, Cyber Essentials details)
+labels: [content]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where is it?
+      placeholder: e.g. scenario A1, step 2 feedback, or content/plus.json
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested wording or source
+      description: If it's about Cyber Essentials rules, a link to the NCSC or IASME page helps a lot.
