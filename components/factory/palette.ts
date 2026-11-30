@@ -28,6 +28,13 @@ export type FactoryPalette = {
   cable: string;
   plate: { bg: string; fg: string; border: string };
   hazard: [string, string];
+  /** Site context: grass, verge, yard concrete, road, road markings, sky gradient (top, horizon) */
+  grass: string;
+  verge: string;
+  yard: string;
+  road: string;
+  roadLine: string;
+  sky: [string, string];
 };
 
 export const SAFETY_YELLOW = '#ffc20e';
@@ -50,6 +57,12 @@ export const PALETTE: Record<Theme, FactoryPalette> = {
     cable: '#2b2b2b',
     plate: { bg: SAFETY_YELLOW, fg: SIGN_BLACK, border: SIGN_BLACK },
     hazard: [SAFETY_YELLOW, SIGN_BLACK],
+    grass: '#d3dfc8',
+    verge: '#bccdab',
+    yard: '#e4e4e1',
+    road: '#55585b',
+    roadLine: '#ffffff',
+    sky: ['#c9d8ea', '#f5f6f7'],
   },
   dark: {
     bg: '#111111',
@@ -67,6 +80,12 @@ export const PALETTE: Record<Theme, FactoryPalette> = {
     cable: '#c4c4c4',
     plate: { bg: SIGN_BLACK, fg: SAFETY_YELLOW, border: SAFETY_YELLOW },
     hazard: [SAFETY_YELLOW, SIGN_BLACK],
+    grass: '#182016',
+    verge: '#202a1c',
+    yard: '#1f1f1f',
+    road: '#0e0e0e',
+    roadLine: '#b3b3b3',
+    sky: ['#04060a', '#1a1c20'],
   },
 };
 

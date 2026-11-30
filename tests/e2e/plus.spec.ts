@@ -17,6 +17,8 @@ async function runAssessment(page: Page) {
 }
 
 test('Module C: C1 feedback, C2 judgements, and a sample-only fix loses the certificate at the retest', async ({ page }) => {
+  // The whole module end to end, with the 3D scene re-rendering at every step: allow more than the default 30 s.
+  test.slow();
   const errors = trackErrors(page);
   await freshStart(page);
 

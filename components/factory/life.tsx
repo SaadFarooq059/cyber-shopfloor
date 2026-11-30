@@ -72,11 +72,14 @@ export const Machines = memo(function Machines({
   material,
   life,
   machineAt,
+  arranged,
 }: {
   layout: FactoryLayout;
   material: THREE.Material;
   life: boolean;
   machineAt?: MachineAt;
+  /** Where each machine's model actually stands and its scale (first unit); the carriage rides on top of it. */
+  arranged?: Map<string, { units: { x: number; z: number }[]; scale: number }>;
 }) {
   const items = useMemo(() => layout.assets.filter((a) => a.category === 'OT'), [layout]);
   const geometry = useDisposable(useMemo(() => modelGeometry(CARRIAGE_PARTS), []));
@@ -87,9 +90,14 @@ export const Machines = memo(function Machines({
   const place = (i: number, x: number, y: number) => {
     const a = items[i];
     if (!a || !ref.current) return;
-    dummy.position.set(a.position[0] - 0.1 + x, a.position[1] + y, a.position[2]);
+    const ar = arranged?.get(a.assetId);
+    const u = ar?.units[0];
+    const k = ar?.scale ?? 1;
+    dummy.position.set((u?.x ?? a.position[0]) + (-0.1 + x) * k, a.position[1] + y * k, u?.z ?? a.position[2]);
     dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(k);
     dummy.updateMatrix();
+    dummy.scale.setScalar(1);
     ref.current.setMatrixAt(i, dummy.matrix);
   };
   useLayoutEffect(() => {

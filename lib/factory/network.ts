@@ -4,6 +4,7 @@
  */
 import type { Company } from '@/lib/schema/company';
 import type { AssetLayout, FactoryLayout, Vec3 } from './layout';
+import { carParkSpot } from './site';
 
 /** The site's internet router: the first network device in the office, else the first network device anywhere. */
 export function routerAsset(company: Company, layout: FactoryLayout): AssetLayout | undefined {
@@ -20,10 +21,9 @@ export function internetPoint(layout: FactoryLayout, company?: Company): Vec3 {
   return [b.x - 3, 6.5, b.z - 1];
 }
 
-/** The car park: outside the building, in front of its left-hand side. */
+/** The car park (to the right of the building in the 3D site). */
 export function carParkPoint(layout: FactoryLayout): Vec3 {
-  const b = layout.building;
-  return [b.x + Math.min(4, b.w * 0.15), 0, b.z + b.d + 1.4];
+  return carParkSpot(layout);
 }
 
 /** Height on an asset where lines and packets attach (top of the model). */
