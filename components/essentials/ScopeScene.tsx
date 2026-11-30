@@ -19,7 +19,7 @@ export default function ScopeScene({ events }: { events: ScopeEvent[] }) {
   const progress = useCompanyProgress();
   const theme = useResolvedTheme() ?? 'light';
   const reducedMotion = usePrefersReducedMotion();
-  const layout = useMemo(() => buildLayout(company), [company]);
+  const layout = useMemo(() => buildLayout(company, 'scene'), [company]);
   const cues = useMemo(() => events.map((e) => scopeCue({ company, layout }, e.key, e.assetId, e.answer)).filter((c): c is Cue => !!c), [events, company, layout]);
   const inScope = useMemo(() => Object.entries(progress.scope).filter(([, v]) => v === 'in').map(([k]) => k), [progress.scope]);
   const advice = useMemo(() => Object.entries(progress.scope).filter(([, v]) => v === 'advice').map(([k]) => k), [progress.scope]);

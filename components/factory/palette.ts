@@ -113,3 +113,10 @@ export function toGrey(hex: string, lo = 0.14, hi = 0.48): string {
 
 /** People are told apart by the list and labels, not colour: roles get different greys. */
 export const ROLE_GREYS: Record<RoleKey, string> = { allStaff: '#9e9e9e', operator: '#6b6b6b', engineer: '#c4c4c4', manager: '#4a4a4a' };
+
+/** The cloud pictogram: white with a black border (light), light grey with a yellow border (dark); its tiles. */
+export type CloudColours = { body: string; rim: string; tileBg: string; tileInk: string; tileBorder: string };
+export const CLOUD_COLOURS: Record<'light' | 'dark', CloudColours> = {
+  light: { body: '#ffffff', rim: SIGN_BLACK, tileBg: '#ffffff', tileInk: SIGN_BLACK, tileBorder: SIGN_BLACK },
+  dark: { body: '#d2d2d2', rim: SAFETY_YELLOW, tileBg: SIGN_BLACK, tileInk: '#f2f2f2', tileBorder: SAFETY_YELLOW },
+};

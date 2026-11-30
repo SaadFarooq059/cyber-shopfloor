@@ -57,7 +57,7 @@ export default function PlusScene({
   className?: string;
 }) {
   const { company, items, sample, allUnits } = usePlus();
-  const layout = useMemo(() => buildLayout(company), [company]);
+  const layout = useMemo(() => buildLayout(company, 'scene'), [company]);
   const reducedMotion = usePrefersReducedMotion();
   const ctx = useMemo(() => ({ company, layout }), [company, layout]);
   const unitAsset = (k: string) => allUnits.find((u) => u.key === k)?.assetId;

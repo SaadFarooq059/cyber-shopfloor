@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DoorOpen, Globe, Truck, type LucideIcon } from 'lucide-react';
+import { DoorOpen, Globe, House, Laptop, Truck, type LucideIcon } from 'lucide-react';
 import type { Company } from '@/lib/schema/company';
 import type { AssetStatus } from '@/lib/engine/progress';
 import type { FactoryLayout, Rect } from '@/lib/factory/layout';
@@ -9,14 +9,17 @@ import { BADGE_FONT, BADGE_ICON, CATEGORY_SHORT, roundedPath, textWidth, vanBox,
 import { connectionVisibility, type Layers } from '@/lib/factory/layers';
 import { initials, RISK_TEXT, SCOPE_TEXT, type AssetOverlay, type ZoneRisk } from '@/lib/factory/overlays';
 import { placeLabels, type LabelRequest } from '@/lib/factory/labels2d';
-import { PALETTE, ROLE_GREYS, STATE_COLOURS, STATE_MARK } from './palette';
+import { CLOUD_COLOURS, PALETTE, ROLE_GREYS, STATE_COLOURS, STATE_MARK } from './palette';
+import { planBox, planPoint, wrapLabel } from '@/lib/factory/cloud';
 import type { Selection } from './types';
-import { CATEGORY_ICON } from './icons';
+import { CATEGORY_ICON, SERVICE_ICON } from './icons';
 
 
 const clean = (s: string) => s.replace(/\s*\(fictional\)$/i, '');
 const LABEL_FONT = 0.55;
 const LINE_H = 0.78;
+/** Text on the cloud's service tiles (two short lines at most; the full name is on hover, focus and in the list). */
+const TILE_FONT = 0.42;
 
 export type FloorPlanProps = {
   company: Company;
@@ -44,6 +47,10 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
   const fg = theme === 'dark' ? '#ffffff' : '#111111';
   const bg = theme === 'dark' ? '#1a1a1a' : '#ffffff';
   const muted = theme === 'dark' ? '#b3b3b3' : '#4d4d4d';
+  const C = CLOUD_COLOURS[theme];
+  const cloud = layout.cloud;
+  const cloudPath = useMemo(() => (cloud ? `M${cloud.plan.shape.outline.map(([x, y]) => planPoint(cloud.plan.place, x, y).map((n) => n.toFixed(2)).join(',')).join(' L')} Z` : ''), [cloud]);
+  const tileOf = useMemo(() => new Map((cloud?.plan.shape.tiles ?? []).map((t) => [t.assetId, t])), [cloud]);
   // Keyboard focus and mouse hover are kept apart, so a mouse leaving something never clears keyboard focus.
   const [kbFocus, setKbFocus] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -170,6 +177,43 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
           const t = zoneTitle(z, i);
           const r = risk?.get(z.zoneId);
           const sel = selectedZone === z.zoneId;
+          // The cloud zone is the cloud pictogram itself (no area outline), with its sign on the front edge.
+          const pictogram = z.kind === 'cloud' && cloud?.zoneId === z.zoneId;
+          if (pictogram && cloud) {
+            const home = cloud.plan.shape.home;
+            const hb = home ? planBox(cloud.plan.place, home.x, home.y, home.w, home.h) : null;
+            const [l0, l1] = home ? home.link.map(([x, y]) => planPoint(cloud.plan.place, x, y)) : [];
+            return (
+              <g key={z.zoneId} data-zone={z.zoneId} data-cloud="" onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'zone', id: z.zoneId }))} className="cursor-pointer">
+                <rect x={z.rect.x} y={z.rect.z} width={z.rect.w} height={z.rect.d} fill="transparent" stroke={fg} strokeOpacity={sel ? 0.6 : 0.2} strokeWidth={sel ? 0.2 : 0.08} strokeDasharray="0.8 0.5" />
+                <path d={cloudPath} fill={layers.areas ? C.body : 'none'} stroke={C.rim} strokeOpacity={layers.areas || sel ? 1 : 0.35} strokeWidth={sel ? 0.4 : 0.2} strokeLinejoin="round" />
+                {r && r.level !== 'none' && <rect x={z.rect.x} y={z.rect.z} width={z.rect.w} height={z.rect.d} fill={`url(#risk-${r.level})`} pointerEvents="none" data-risk={r.level} />}
+                {home && hb && (layers.devices || sel) && (
+                  <g role="img" aria-label={`Home and mobile working: ${home.names.map(clean).join(', ')}`} data-home="">
+                    {l0 && l1 && <line x1={l0[0]} y1={l0[1]} x2={l1[0]} y2={l1[1]} stroke={C.rim} strokeWidth={0.12} />}
+                    <rect x={hb.x} y={hb.z} width={hb.w} height={hb.d} rx={0.12} fill={C.tileBg} stroke={C.tileBorder} strokeWidth={0.12} />
+                    <House x={hb.x + hb.w / 2 - Math.min(0.8, hb.d * 0.5) / 2} y={hb.z + 0.12} width={Math.min(0.8, hb.d * 0.5)} height={Math.min(0.8, hb.d * 0.5)} color={C.tileInk} strokeWidth={2} aria-hidden="true" />
+                    <Laptop x={hb.x + hb.w / 2 - Math.min(0.8, hb.d * 0.5) * 0.22} y={hb.z + 0.12 + Math.min(0.8, hb.d * 0.5) * 0.45} width={Math.min(0.8, hb.d * 0.5) * 0.44} height={Math.min(0.8, hb.d * 0.5) * 0.44} color={C.tileInk} strokeWidth={2.4} aria-hidden="true" />
+                    {wrapLabel(home.label, TILE_FONT, hb.w - 0.2).map((line, li, all) => (
+                      <text key={li} x={hb.x + hb.w / 2} y={hb.z + hb.d - 0.18 - (all.length - 1 - li) * 0.5} fontSize={TILE_FONT} fontWeight={700} textAnchor="middle" fill={C.tileInk}>
+                        {line}
+                      </text>
+                    ))}
+                  </g>
+                )}
+                {(layers.areas || sel) && (
+                  <text x={t.box.x + 0.15} y={t.box.z + t.size * 1.02} fontSize={t.size} fontWeight={700} fill={fg} fontStretch="condensed">
+                    {t.text}
+                  </text>
+                )}
+                {r && r.level !== 'none' && (
+                  <text x={z.rect.x + z.rect.w - 0.4} y={z.rect.z + z.rect.d - 0.45} fontSize={0.6} fontWeight={700} textAnchor="end" fill={tone(r.level === 'high' ? 'bad' : r.level === 'medium' ? 'warn' : 'ok')} paintOrder="stroke" stroke={bg} strokeWidth={0.25}>
+                    {RISK_TEXT[r.level].mark} {RISK_TEXT[r.level].text}
+                  </text>
+                )}
+              </g>
+            );
+          }
           return (
             <g key={z.zoneId} data-zone={z.zoneId} onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'zone', id: z.zoneId }))} className="cursor-pointer">
               <rect
@@ -243,7 +287,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
           layout.assets.map((a) => {
             const st = statuses.get(a.assetId);
             const sel = isSel('asset', a.assetId);
-            const { label, box, compact } = routing.badges.get(a.assetId)!;
+            const { label, box, compact, tile } = routing.badges.get(a.assetId)!;
             const icon = compact ? Math.min(BADGE_ICON, box.w * 0.7) : BADGE_ICON;
             const Icon = CATEGORY_ICON[a.category];
             const asset = assetsById.get(a.assetId);
@@ -265,8 +309,42 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
                 onMouseLeave={() => setHover(null)}
                 className="cursor-pointer outline-none focus-visible:[&>rect.badge-box]:stroke-[0.35]"
               >
-                {a.category === 'OT' && <rect x={box.x - 0.35} y={box.z - 0.35} width={box.w + 0.7} height={box.d + 0.7} fill="none" stroke="url(#hazard2d)" strokeWidth={0.3} />}
-                {sampled && <rect x={box.x - 0.6} y={box.z - 0.6} width={box.w + 1.2} height={box.d + 1.2} fill="none" stroke={fg} strokeWidth={0.12} strokeDasharray="0.5 0.3" />}
+                {tile && (
+                  <>
+                    <rect
+                      className="badge-box"
+                      x={box.x}
+                      y={box.z}
+                      width={box.w}
+                      height={box.d}
+                      rx={0.12}
+                      fill={C.tileBg}
+                      stroke={st ? STATE_COLOURS[st.state] : C.tileBorder}
+                      strokeWidth={sel || isFocus(a.assetId) ? 0.32 : st ? 0.24 : 0.12}
+                    />
+                    {(() => {
+                      const TileIcon = SERVICE_ICON[tileOf.get(a.assetId)?.icon ?? 'cloud'];
+                      const size = Math.min(0.62, box.d * 0.36);
+                      const lines = wrapLabel(label ?? '', TILE_FONT, box.w - 0.25);
+                      return (
+                        <>
+                          <TileIcon x={a.position[0] - size / 2} y={box.z + 0.1} width={size} height={size} color={C.tileInk} strokeWidth={2.2} aria-hidden="true" />
+                          {lines.map((line, li) => (
+                            <text key={li} x={a.position[0]} y={box.z + 0.08 + size + 0.4 + li * 0.46} fontSize={TILE_FONT} fontWeight={700} textAnchor="middle" fill={C.tileInk}>
+                              {line}
+                            </text>
+                          ))}
+                        </>
+                      );
+                    })()}
+                    {sel && <rect x={box.x - 0.15} y={box.z - 0.15} width={box.w + 0.3} height={box.d + 0.3} rx={0.2} fill="none" stroke={fg} strokeWidth={0.08} />}
+                  </>
+                )}
+                {!tile && a.category === 'OT' && <rect x={box.x - 0.35} y={box.z - 0.35} width={box.w + 0.7} height={box.d + 0.7} fill="none" stroke="url(#hazard2d)" strokeWidth={0.3} />}
+                {!tile && sampled && <rect x={box.x - 0.6} y={box.z - 0.6} width={box.w + 1.2} height={box.d + 1.2} fill="none" stroke={fg} strokeWidth={0.12} strokeDasharray="0.5 0.3" />}
+                {tile && sampled && <rect x={box.x - 0.35} y={box.z - 0.35} width={box.w + 0.7} height={box.d + 0.7} fill="none" stroke={fg} strokeWidth={0.12} strokeDasharray="0.5 0.3" />}
+                {!tile && (
+                <>
                 <rect
                   className="badge-box"
                   x={box.x}
@@ -285,6 +363,8 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
                   </text>
                 )}
                 {sel && <rect x={box.x - 0.15} y={box.z - 0.15} width={box.w + 0.3} height={box.d + 0.3} rx={0.2} fill="none" stroke={fg} strokeWidth={0.08} />}
+                </>
+                )}
               </g>
             );
           })}

@@ -112,9 +112,11 @@ export function FactoryView() {
     if (selection?.kind === 'zone') void import('./ScenarioOverlay');
   }, [selection]);
 
-  const layout = useMemo(() => buildLayout(company), [company]);
+  // The 3D scene and the 2D plan agree everywhere except the cloud: floating above the building, or in its own area.
+  const layout = useMemo(() => buildLayout(company, 'scene'), [company]);
+  const plan = useMemo(() => buildLayout(company), [company]);
   const statuses = useMemo(() => assetStatuses(company, scenarios, progress), [company, scenarios, progress]);
-  const routing = useMemo(() => computeRoutes(company, layout), [company, layout]);
+  const routing = useMemo(() => computeRoutes(company, plan), [company, plan]);
   const overlays = useMemo(() => assetOverlays(company, progress), [company, progress]);
   const risk = useMemo(() => (riskOn ? zoneRisks(company, statuses, overlays) : undefined), [riskOn, company, statuses, overlays]);
   const extent = useMemo(() => siteExtras(layout).extent, [layout]);
@@ -378,7 +380,7 @@ export function FactoryView() {
             {view === '2d' && (
               <FloorPlan2D
                 company={company}
-                layout={layout}
+                layout={plan}
                 routing={routing}
                 statuses={statuses}
                 selection={selection}

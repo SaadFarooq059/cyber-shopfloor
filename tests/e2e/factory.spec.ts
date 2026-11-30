@@ -115,3 +115,29 @@ test('Esc in the red-flag menu closes only the menu, not the scenario dialog', a
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'right now', exact: true })).toBeFocused();
 });
+
+test('cloud zone: one cloud pictogram with a tile per service, a home-working tile, and lines along the cloud (2D)', async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/company/');
+  await page.getByRole('button', { name: 'Floor plan (2D)' }).click();
+  const plan = page.getByTestId('floor-plan');
+  const cloud = plan.locator('[data-cloud]');
+  await expect(cloud.locator(':scope > path')).toHaveCount(1);
+  for (const name of ['Email & office suite (cloud)', 'ERP (orders, hire fleet, production)', 'Customer hire portal']) await expect(plan.getByRole('button', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}, Cloud`) })).toBeVisible();
+  await expect(plan.getByRole('img', { name: /^Home and mobile working: .*Sales & hire laptops/ })).toBeVisible();
+  // Selecting a service shows its line: one trunk from the router, then along the cloud to its tile.
+  await plan.getByRole('button', { name: /^ERP/ }).click();
+  await expect(plan.locator('[data-route="cloud"]')).toHaveCount(1);
+  await expectAccessible(page);
+});
+
+test('cloud zone in 3D: the services can be selected from the list and the camera flies to the cloud', async ({ page }) => {
+  const errors = trackErrors(page);
+  await freshStart(page);
+  await page.goto('/company/');
+  await page.getByTestId('factory-list').getByRole('button', { name: /^Cloud & Remote Working/ }).click();
+  await expect(page.getByTestId('factory-details').getByRole('heading', { name: 'Cloud & Remote Working' })).toBeVisible();
+  await page.getByTestId('factory-list').getByRole('button', { name: /^ERP/ }).click();
+  await expect(page.getByTestId('factory-details')).toContainText('ERP (orders, hire fleet, production)');
+  expect(errors).toEqual([]);
+});

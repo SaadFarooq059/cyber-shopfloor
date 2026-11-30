@@ -5,6 +5,7 @@
 import type { Company } from '@/lib/schema/company';
 import type { AssetLayout, FactoryLayout, Vec3 } from './layout';
 import { carParkSpot } from './site';
+import { cloudPath3d } from './cloud';
 
 /** The site's internet router: the first network device in the office, else the first network device anywhere. */
 export function routerAsset(company: Company, layout: FactoryLayout): AssetLayout | undefined {
@@ -42,7 +43,7 @@ function fallbackHub(layout: FactoryLayout): Vec3 {
   return [b.x + b.w / 2, 2.2, b.z + 0.5];
 }
 
-export type NetEdge = { from: Vec3; to: Vec3; fromId?: string; toId?: string };
+export type NetEdge = { from: Vec3; to: Vec3; fromId?: string; toId?: string; /** Explicit path (lines to the cloud's tiles), instead of a tray path. */ path?: Vec3[] };
 
 /** Device → router, router → each cloud service, router → internet. */
 export function networkEdges(company: Company, layout: FactoryLayout): NetEdge[] {
@@ -57,7 +58,11 @@ export function networkEdges(company: Company, layout: FactoryLayout): NetEdge[]
     if (zone?.kind === 'field') continue;
     edges.push({ from: attachPoint(a), to: hub, fromId: a.assetId, toId: hubId });
   }
-  for (const a of layout.assets) if (a.category === 'Cloud') edges.push({ from: hub, to: attachPoint(a), fromId: hubId, toId: a.assetId });
+  for (const a of layout.assets) {
+    const onCloud = hubId ? cloudPath3d(layout, hubId, a.assetId) : null;
+    if (onCloud) edges.push({ from: hub, to: a.position, fromId: hubId, toId: a.assetId, path: [...onCloud.ground, ...onCloud.face] });
+    else if (a.category === 'Cloud') edges.push({ from: hub, to: attachPoint(a), fromId: hubId, toId: a.assetId });
+  }
   edges.push({ from: hub, to: internetPoint(layout, company), fromId: hubId });
   return edges;
 }

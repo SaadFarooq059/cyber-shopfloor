@@ -12,6 +12,8 @@
 import type { Company } from '@/lib/schema/company';
 import type { AssetCategory } from '@/lib/schema/common';
 import type { AssetLayout, FactoryLayout, Rect, ZoneLayout } from './layout';
+import { textWidth } from './text';
+import { facePath, planBox, planPoint } from './cloud';
 
 export type Pt = [number, number]; // x, z (ground plane)
 export type RouteKind = 'network' | 'cloud' | 'internet' | 'supplier' | 'dataflow';
@@ -48,12 +50,7 @@ export const CATEGORY_SHORT: Record<AssetCategory, string> = {
   IoT: 'Sensor',
 };
 
-/** Rough text width in world units for the plan's sans-serif at a given size (generous, so text always fits). */
-export function textWidth(text: string, size: number): number {
-  let w = 0;
-  for (const ch of text) w += /[MW@#%]/.test(ch) ? 0.9 : /[A-Z0-9&]/.test(ch) ? 0.68 : /[il.,:;'!| ]/.test(ch) ? 0.3 : 0.55;
-  return w * size;
-}
+export { textWidth };
 
 export const TITLE_SIZE_MAX = 1.0;
 export const TITLE_SIZE_MIN = 0.55;
@@ -68,7 +65,7 @@ export function zoneTitle(zone: ZoneLayout, index: number): { text: string; size
   // Still too long at the smallest size: cut it short with an ellipsis (the full name is in the list and details).
   while (shown.length > 4 && textWidth(shown, size) > avail) shown = `${shown.slice(0, -2).trimEnd()}…`;
   const w = Math.min(avail, textWidth(shown, size)) + 0.3;
-  const subtitle = zone.kind === 'cloud' ? '(online services, above the site)' : undefined;
+  const subtitle = undefined as string | undefined;
   const h = size * 1.25 + (subtitle ? 0.85 : 0) + 0.2;
   return { text: shown, size, box: { x: zone.rect.x + 0.3, z: zone.rect.z + 0.3, w: Math.min(w, zone.rect.w - 0.6), d: h }, ...(subtitle ? { subtitle } : {}) };
 }
@@ -84,7 +81,7 @@ export function deviceBadge(a: Pick<AssetLayout, 'category' | 'position'>): { la
   return { label, box: { x: a.position[0] - w / 2, z: a.position[2] - BADGE_H / 2, w, d: BADGE_H } };
 }
 
-export type Badge = { label: string | null; box: Rect; compact: boolean };
+export type Badge = { label: string | null; box: Rect; compact: boolean; tile?: boolean };
 
 /**
  * Every device's badge on the plan. Areas where full badges would touch get compact, icon-only badges, sized to the
@@ -93,8 +90,11 @@ export type Badge = { label: string | null; box: Rect; compact: boolean };
 export function deviceBadges(company: Company, layout: FactoryLayout): Map<string, Badge> {
   const out = new Map<string, Badge>();
   void company;
+  // Cloud services: their tile on the cloud pictogram (plan positions).
+  const cloud = layout.view === 'plan' ? layout.cloud : null;
+  if (cloud) for (const t of cloud.plan.shape.tiles) out.set(t.assetId, { label: t.label, box: planBox(cloud.plan.place, t.x, t.y, t.w, t.h), compact: false, tile: true });
   for (const z of layout.zones) {
-    const here = layout.assets.filter((a) => a.zoneId === z.zoneId);
+    const here = layout.assets.filter((a) => a.zoneId === z.zoneId && !out.has(a.assetId));
     const full = here.map((a) => ({ a, b: deviceBadge(a) }));
     let crowded = false;
     let minGap = Infinity;
@@ -482,11 +482,38 @@ export function computeRoutes(company: Company, layout: FactoryLayout): RoutingR
     if (points && points.length >= 2) routes.push({ id: `${kind}:${from}>${to}`, kind, from, to, ids, points });
   };
 
+  // Cloud services: one trunk line to the entry point on the cloud's bottom edge, then along the bus to each tile.
+  const cloud = layout.view === 'plan' ? layout.cloud : null;
+  const tileOf = new Map((cloud?.plan.shape.tiles ?? []).map((t) => [t.assetId, t]));
+  const cloudZone = cloud ? zoneIndex.get(cloud.zoneId) : undefined;
+  const trunk = new Map<string, Pt[] | null>();
+  const toCloud = (from: string, tileId: string): Pt[] | null => {
+    if (!cloud) return null;
+    const zr = layout.zones[cloudZone!]!.rect;
+    const ex = cloud.plan.entry;
+    const face = facePath(cloud.plan.shape, tileOf.get(tileId)!, ex).map(([x, y]) => planPoint(cloud.plan.place, x, y));
+    if (!trunk.has(from)) {
+      // From below the cloud zone, in the corridor; if there's no corridor there, straight into the zone.
+      const a = end(from);
+      const outside: Pt = [face[0]![0], zr.z + zr.d + 0.45];
+      let cells = astar(grid, a.pt, outside, { zones: new Set([a.zone].filter((x): x is number => x !== undefined)), hard: new Set([a.hard].filter((x): x is number => x !== undefined)) });
+      let pts = cells ? corners(cells, a.pt, outside) : null;
+      if (!pts) {
+        cells = astar(grid, a.pt, face[0]!, { zones: new Set([a.zone, cloudZone].filter((x): x is number => x !== undefined)), hard: new Set([a.hard].filter((x): x is number => x !== undefined)) });
+        pts = cells ? corners(cells, a.pt, face[0]!) : null;
+      }
+      trunk.set(from, pts);
+    }
+    const t = trunk.get(from);
+    return t ? dedupe([...t, ...face]) : null;
+  };
+
   const fieldZones = new Set(layout.zones.filter((z) => z.kind === 'field').map((z) => z.zoneId));
   if (router) {
     for (const a of layout.assets) {
       if (a.assetId === router.assetId) continue;
-      if (a.category === 'Cloud') add('cloud', router.assetId, a.assetId, [router.assetId, a.assetId], route('cloud', router.assetId, a.assetId, []));
+      if (tileOf.has(a.assetId)) add('cloud', router.assetId, a.assetId, [router.assetId, a.assetId], toCloud(router.assetId, a.assetId));
+      else if (a.category === 'Cloud') add('cloud', router.assetId, a.assetId, [router.assetId, a.assetId], route('cloud', router.assetId, a.assetId, []));
       else if (!fieldZones.has(a.zoneId)) add('network', a.assetId, router.assetId, [a.assetId, router.assetId], route('network', a.assetId, router.assetId, []));
     }
     add('internet', router.assetId, 'internet', [router.assetId, 'internet'], route('internet', router.assetId, 'internet', []));
@@ -495,7 +522,8 @@ export function computeRoutes(company: Company, layout: FactoryLayout): RoutingR
   const firstCloud = layout.assets.find((a) => a.category === 'Cloud');
   for (const a of layout.assets) {
     if (!fieldZones.has(a.zoneId) || a.category === 'Cloud') continue;
-    if (firstCloud) add('dataflow', a.assetId, firstCloud.assetId, [a.assetId, firstCloud.assetId], route('dataflow', a.assetId, firstCloud.assetId, []));
+    if (firstCloud && tileOf.has(firstCloud.assetId)) add('dataflow', a.assetId, firstCloud.assetId, [a.assetId, firstCloud.assetId], toCloud(a.assetId, firstCloud.assetId));
+    else if (firstCloud) add('dataflow', a.assetId, firstCloud.assetId, [a.assetId, firstCloud.assetId], route('dataflow', a.assetId, firstCloud.assetId, []));
     else add('dataflow', a.assetId, 'internet', [a.assetId, 'internet'], route('dataflow', a.assetId, 'internet', []));
   }
   // Suppliers: van → site entrance → each device they reach.
@@ -503,12 +531,16 @@ export function computeRoutes(company: Company, layout: FactoryLayout): RoutingR
     if (!s.links.length) continue;
     const toGate = route('supplier', s.supplierId, 'entrance', []);
     for (const l of s.links) {
-      const inside = route('supplier', 'entrance', l.assetId, []);
+      const inside = tileOf.has(l.assetId) ? toCloud('entrance', l.assetId) : route('supplier', 'entrance', l.assetId, []);
       if (!toGate || !inside) continue;
       add('supplier', s.supplierId, l.assetId, [s.supplierId, l.assetId], dedupe([...toGate, ...inside.slice(1)]));
     }
   }
-  bundle(routes, layout.zones.map((z) => z.rect));
+  // Lines to the cloud share one trunk (drawn once, on top of each other) rather than spreading into lanes.
+  bundle(
+    routes.filter((r) => !tileOf.has(r.to)),
+    layout.zones.map((z) => z.rect),
+  );
   return { routes, entrance, internet, badges, ...(router ? { routerId: router.assetId } : {}) };
 }
 

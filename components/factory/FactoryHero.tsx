@@ -48,7 +48,7 @@ export function FactoryHero({
   const webgl = useWebGL();
   const theme = useResolvedTheme() ?? 'light';
   const reducedMotion = usePrefersReducedMotion();
-  const layout = useMemo(() => buildLayout(company), [company]);
+  const layout = useMemo(() => buildLayout(company, 'scene'), [company]);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 

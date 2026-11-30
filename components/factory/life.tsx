@@ -56,12 +56,12 @@ export function LifeClock({ onSlow }: { onSlow: () => void }) {
   return null;
 }
 
-/** Gently floats its children (the cloud zone). */
+/** Very slowly floats its children (the cloud): a 12-second rise and fall of a few centimetres. Several Floats stay in step. */
 export function Float({ active, children }: { active: boolean; children: ReactNode }) {
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
     if (!g.current) return;
-    g.current.position.y = active ? Math.sin((now() * Math.PI * 2) / 7) * 0.14 : 0;
+    g.current.position.y = active ? Math.sin((now() * Math.PI * 2) / 12) * 0.12 : 0;
   });
   return <group ref={g}>{children}</group>;
 }

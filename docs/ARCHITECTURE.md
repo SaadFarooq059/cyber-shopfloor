@@ -90,7 +90,7 @@ them all and fails the build on any error.
 | `import/` | The company adapter (`companyAdapter.ts`), overrides (`overrides.ts`), Module C defaults (`plusDefaults.ts`) and the Node helper used by the import script |
 | `engine/` | Pure engines: `tokens.ts` (fill scenario roles from a company), `run.ts` (scenario runs and impact meters), `progress.ts` (saved-progress shapes and derived views such as asset status), `essentials.ts` (Module B scoring), `plus.ts` (Module C results and sampling), `shapes.ts` (empty progress) |
 | `fx/` | The effects system: `engine.ts` (resolve, schedule, draw-at-time), `select.ts` (target selectors), `useFxTimeline.ts` (plays cues, announces them), `sound.ts` (optional synthesised tones) |
-| `factory/` | `layout.ts` turns any company into positions for both views; `routing.ts` routes every cable at right angles along the corridors (and defines the area titles and device badges it avoids); `layers.ts` the map layers; `overlays.ts` scope, findings, CE+ sample and per-area risk; `arrange.ts` which 3D model each device gets, its units and scale, and the filler props; `site.ts` the yard, road, gate, van bays and car park; `labels2d.ts` label placement on the plan; `network.ts` the router, internet and overhead tray paths effects follow |
+| `factory/` | `layout.ts` turns any company into positions for both views; `routing.ts` routes every cable at right angles along the corridors (and defines the area titles and device badges it avoids); `layers.ts` the map layers; `overlays.ts` scope, findings, CE+ sample and per-area risk; `arrange.ts` which 3D model each device gets, its units and scale, and the filler props; `site.ts` the yard, road, gate, van bays and car park; `labels2d.ts` label placement on the plan; `cloud.ts` the cloud pictogram both views draw (its tiles, sign, home tile and the lines along it); `camera.ts` fits the camera round the site and the cloud; `network.ts` the router, internet and overhead tray paths effects follow |
 | `store/` | `progress.ts` is the Zustand store for progress (per company), saved to `localStorage` through `safeStorage.ts`, which never throws |
 | `own/` | "Your own company": draft types, validation, readiness answers to findings, conversion to the company template, the builder, the spreadsheet parser, .xlsx and JSON input and output, the IndexedDB store and the in-memory registry |
 | `report/` | `build.ts` assembles the readiness report from company and progress; `exports.ts` writes the .xlsx and JSON versions |
@@ -122,7 +122,14 @@ whichever view is showing, so the 3D scene and the 2D plan always agree:
 - **Cable routes** (`lib/factory/routing.ts`): A* on a fine grid, right angles only, never across an area's title,
   a device or another area's floor; suppliers come in through a site entrance; routes sharing a corridor are spread
   into lanes. The 2D plan draws them with rounded corners under the labels; the 3D view paints them on the floor
-  and runs cloud and internet links straight up from the router. A unit test checks the rules for every company.
+  and runs the internet link straight up from the router. A unit test checks the rules for every company.
+- **The cloud** (`lib/factory/cloud.ts`, `Cloud3D.tsx`): one cloud pictogram with a tile per online service, built
+  once and placed twice. `buildLayout(company, 'scene')` stands it above the back of the building, leaning towards
+  the camera, and puts the cloud services' positions on their tiles (so labels, state frames and effects follow);
+  `buildLayout(company)` (the plan) scales it into the cloud area, choosing one or two rows. Lines to the cloud share
+  one trunk from the router to the cloud's entry point, then run along a bus under the tiles. A "home & mobile" tile
+  sits beside it when the company has mobile or home-working devices. The default camera
+  (`lib/factory/camera.ts`) fits the site and the cloud on any screen shape.
 - **Labels**: placed round their device on the plan (`labels2d.ts`); in 3D, `LabelDeclutter.tsx` nudges HTML labels
   apart after each frame and draws a leader when one has to move.
 - **3D look**: `arrange.ts` picks a model from each device's name, shows multi-unit devices as several units scaled

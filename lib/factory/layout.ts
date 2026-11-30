@@ -6,6 +6,8 @@
  */
 import type { Company, Zone } from '@/lib/schema/company';
 import type { AssetCategory, ZoneType } from '@/lib/schema/common';
+import { cloudShape, entryX, planBox, planCloud, remoteAssets, scenePlacement, scenePoint, type CloudDesign } from './cloud';
+import { zoneTitle } from './routing';
 
 export const WORLD_W = 48;
 export const WORLD_D = 36;
@@ -15,7 +17,14 @@ export type Rect = { x: number; z: number; w: number; d: number };
 export type ZoneKind = 'floor' | 'cloud' | 'field';
 export type Vec3 = [number, number, number];
 
-export type ZoneLayout = { zoneId: string; type: ZoneType; name: string; kind: ZoneKind; rect: Rect; elevation: number };
+export type ZoneLayout = {
+  zoneId: string;
+  type: ZoneType;
+  name: string;
+  kind: ZoneKind;
+  rect: Rect;
+  elevation: number;
+};
 export type AssetLayout = { assetId: string; zoneId: string; category: AssetCategory; position: Vec3 };
 export type PersonLayout = { personId: string; zoneId: string; position: Vec3 };
 export type SupplierLayout = { supplierId: string; position: Vec3; links: { assetId: string; to: Vec3 }[] };
@@ -30,7 +39,13 @@ export type FactoryLayout = {
   /** Bounding box of everything on the ground, including vans. */
   bounds: Rect;
   autoLayout: boolean;
+  /** The cloud pictogram (both views), when the company has a cloud zone. */
+  cloud: CloudDesign | null;
+  /** Which view the positions are for: the 2D plan, or the 3D scene (cloud services on the floating cloud). */
+  view: LayoutView;
 };
+
+export type LayoutView = 'plan' | 'scene';
 
 export function zoneKind(type: ZoneType): ZoneKind {
   return type === 'cloud' ? 'cloud' : type === 'field' ? 'field' : 'floor';
@@ -112,7 +127,12 @@ function spread(n: number, r: Rect, y: number): Vec3[] {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const roundV = (v: Vec3): Vec3 => [r2(v[0]), r2(v[1]), r2(v[2])];
 
-export function buildLayout(company: Company): FactoryLayout {
+/**
+ * Positions for every zone, device, person and van. The plan and the scene agree everywhere except the cloud zone:
+ * on the plan its services are tiles in the zone's rectangle; in the scene they're tiles on the cloud standing above
+ * the back of the building (and the zone's rectangle becomes the cloud's footprint).
+ */
+export function buildLayout(company: Company, view: LayoutView = 'plan'): FactoryLayout {
   const { rects, auto } = zoneRects(company.zones);
   const zones: ZoneLayout[] = company.zones.map((z) => {
     const kind = zoneKind(z.type);
@@ -167,9 +187,79 @@ export function buildLayout(company: Company): FactoryLayout {
     return { supplierId: s.id, position, links };
   });
 
-  const all = [...zones.map((z) => z.rect), ...suppliers.map((s) => ({ x: s.position[0] - 1.5, z: s.position[2] - 1.5, w: 3, d: 3 }))];
+  const vanRects = suppliers.map((s) => ({ x: s.position[0] - 1.5, z: s.position[2] - 1.5, w: 3, d: 3 }));
+  const cloud = cloudDesign(company, zones, assets, building);
+  if (cloud) placeCloud(cloud, view, zones, assets, people, company);
+  // The scene frames the ground; the cloud above the building is added to the camera's view separately.
+  const all = [...zones.filter((z) => view === 'plan' || z.kind !== 'cloud').map((z) => z.rect), ...vanRects];
   const bounds = bbox(all) ?? building;
-  return { zones, assets, people, suppliers, building, bounds, autoLayout: auto };
+  return { zones, assets, people, suppliers, building, bounds, autoLayout: auto, cloud, view };
+}
+
+/** The site router (first network device in an office, else the first one anywhere): the cloud's line comes from it. */
+function routerX(company: Company, assets: AssetLayout[]): number | undefined {
+  const office = new Set(company.zones.filter((z) => z.type === 'office').map((z) => z.id));
+  const net = assets.filter((a) => a.category === 'Network');
+  return (net.find((a) => office.has(a.zoneId)) ?? net[0])?.position[0];
+}
+
+function cloudDesign(company: Company, zones: ZoneLayout[], assets: AssetLayout[], building: Rect): CloudDesign | null {
+  const cloudZones = zones.filter((z) => z.kind === 'cloud');
+  const first = cloudZones[0];
+  if (!first) return null;
+  const ids = new Set(cloudZones.map((z) => z.zoneId));
+  const index = zones.indexOf(first);
+  const tiles = company.assets.filter((a) => ids.has(a.zoneId)).map((a) => ({ assetId: a.id, name: a.name, category: a.category }));
+  const home = remoteAssets(company, ids).map((a) => a.name);
+  const input = { tiles, signText: `${String(index + 1).padStart(2, '0')} ${first.name.toUpperCase()}`, home: home.length ? home : null };
+  const rx = routerX(company, assets);
+  // The home tile goes on the side away from the router (where the incoming line arrives).
+  const away = (centre: number): 1 | -1 => (rx === undefined || rx <= centre ? 1 : -1);
+  // On the plan the area keeps its title in the top corner, like every other area; the cloud fills the rest of the
+  // area, below the title or beside it, whichever leaves it bigger.
+  const r = first.rect;
+  const t = zoneTitle(first, index).box;
+  const below: Rect = { x: r.x, z: t.z + t.d + 0.1, w: r.w, d: r.z + r.d - (t.z + t.d + 0.1) };
+  const beside: Rect = { x: t.x + t.w + 0.3, z: r.z, w: r.x + r.w - (t.x + t.w + 0.3), d: r.d };
+  const options = [below, beside].filter((q) => q.w > 2 && q.d > 2).map((q) => planCloud(input, q, away(q.x + q.w / 2)));
+  const plan = options.reduce((best, o) => (o.place.s > best.place.s + 1e-6 ? o : best), options[0] ?? planCloud(input, r, away(r.x + r.w / 2)));
+  const sceneShape = cloudShape(input, { rows: 1, home: 'side', homeSide: away(building.x + building.w / 2) });
+  const place = scenePlacement(sceneShape, building);
+  return {
+    zoneId: first.zoneId,
+    zoneIds: [...ids],
+    plan: { ...plan, entry: entryX(plan.shape, rx === undefined ? -Infinity : (rx - plan.place.ox) / plan.place.s) },
+    scene: { shape: sceneShape, place, entry: entryX(sceneShape, rx === undefined ? -Infinity : rx - place.cx) },
+  };
+}
+
+/** Puts the cloud zone's devices on their tiles, and gives the zone its sign (plan) or the cloud's footprint (scene). */
+function placeCloud(cloud: CloudDesign, view: LayoutView, zones: ZoneLayout[], assets: AssetLayout[], people: PersonLayout[], company: Company): void {
+  const plan = cloud.plan.place;
+  const scene = cloud.scene.place;
+  const planTiles = new Map(cloud.plan.shape.tiles.map((t) => [t.assetId, t]));
+  const sceneTiles = new Map(cloud.scene.shape.tiles.map((t) => [t.assetId, t]));
+  for (const a of assets) {
+    const t = (view === 'plan' ? planTiles : sceneTiles).get(a.assetId);
+    if (!t) continue;
+    if (view === 'plan') {
+      const b = planBox(plan, t.x, t.y, t.w, t.h);
+      a.position = roundV([b.x + b.w / 2, a.position[1], b.z + b.d / 2]);
+    } else a.position = scenePoint(scene, t.x, t.y + t.h, scene.face + 0.05);
+  }
+  if (view === 'plan') return;
+  const { min, max } = scene.box;
+  for (const z of zones) {
+    if (z.kind !== 'cloud') continue;
+    z.rect = { x: min[0], z: min[2], w: max[0] - min[0], d: max[2] - min[2] };
+    z.elevation = r2((min[1] + max[1]) / 2);
+  }
+  // People listed in a cloud zone (home workers) stand on the yard behind the building, under the cloud.
+  const here = people.filter((p) => cloud.zoneIds.includes(p.zoneId));
+  here.forEach((p, i) => {
+    p.position = roundV([scene.cx - (here.length - 1) * 0.7 + i * 1.4, 0, scene.z0 - 0.6]);
+  });
+  void company;
 }
 
 export function rectCenter(r: Rect): [number, number] {

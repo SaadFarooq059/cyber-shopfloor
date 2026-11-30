@@ -22,7 +22,7 @@ import type { FactoryLayout, Rect, Vec3 } from '@/lib/factory/layout';
 import { CAR_PARTS, GATE_PARTS, MODELS, PERSON_REST, PERSON_TORSO, PROPS, VAN_PARTS, VEST_PARTS, type Part } from './models';
 import { arrangeAssets, fillerProps, type Arranged, type ModelKey, type PropKey } from '@/lib/factory/arrange';
 import { siteExtras, type SiteExtras } from '@/lib/factory/site';
-import { buildingGeometry, cableGeometry, edgesOf, hazardFrameGeometry, modelGeometry, placedEdges, route3d, siteGeometry } from './geometry';
+import { barGeometry, buildingGeometry, cableGeometry, cloudRoute3d, edgesOf, hazardFrameGeometry, modelGeometry, placedEdges, route3d, siteGeometry } from './geometry';
 import { computeRoutes, type Route, type RoutingResult } from '@/lib/factory/routing';
 import { ALL_SITE_LAYERS, connectionVisibility, type Layers } from '@/lib/factory/layers';
 import { RISK_TEXT, SCOPE_TEXT, type AssetOverlay, type ZoneRisk } from '@/lib/factory/overlays';
@@ -34,6 +34,10 @@ import { internetPoint } from '@/lib/factory/network';
 import { LabelsContext } from './labelsContext';
 import { Conveyors, DeliveryVan, Float, Forklifts, LifeClock, Machines, NetworkFlow, SessionLines, activeSupplier, type MachineAt } from './life';
 import { LabelDeclutter } from './LabelDeclutter';
+import { Cloud3D } from './Cloud3D';
+import { buildLayout } from '@/lib/factory/layout';
+import { fitPoints } from '@/lib/factory/camera';
+import { pageFont } from './canvasText';
 
 export type Factory3DProps = {
   company: Company;
@@ -237,7 +241,7 @@ function useDisposable<T extends { dispose(): void } | null>(value: T): T {
 
 function Scene({
   company,
-  layout,
+  layout: layoutIn,
   statuses,
   selection,
   onSelect,
@@ -268,7 +272,11 @@ function Scene({
   const P = PALETTE[theme];
   const L = layers ?? ALL_SITE_LAYERS;
   const legacy = !layers;
-  const routes = useMemo(() => (routing ?? computeRoutes(company, layout)).routes, [routing, company, layout]);
+  // The scene's positions (cloud services on the floating cloud); routes are planned on the 2D plan's positions.
+  const layout = useMemo(() => (layoutIn.view === 'scene' ? layoutIn : buildLayout(company, 'scene')), [layoutIn, company]);
+  const routes = useMemo(() => (routing ?? computeRoutes(company, layoutIn.view === 'plan' ? layoutIn : buildLayout(company))).routes, [routing, company, layoutIn]);
+  const cloud = layout.cloud;
+  const tileIds = useMemo(() => new Set<string>(cloud?.scene.shape.tiles.map((t) => t.assetId) ?? []), [cloud]);
   const internet = useMemo(() => internetPoint(layout, company), [layout, company]);
   const [session, setSession] = useState<string | null>(null);
   const controls = useRef<CameraControls>(null);
@@ -285,14 +293,24 @@ function Scene({
     const zone = focusBox ? undefined : layout.zones.find((z) => z.zoneId === focusZoneId);
     const b = layout.bounds;
     const r: Rect = focusBox ?? (zone ? zone.rect : { x: b.x - 5, z: b.z, w: b.w + 5, d: b.d });
-    const y = focusBox ? focusBox.y : zone ? zone.elevation : 0;
-    const cx = r.x + r.w / 2;
-    const cz = r.z + r.d / 2;
+    let y = focusBox ? focusBox.y : zone ? zone.elevation : 0;
+    let cx = r.x + r.w / 2;
+    let cz = r.z + r.d / 2;
     const vfov = (45 * Math.PI) / 180;
     const aspect = Math.max(0.3, viewport.width / Math.max(1, viewport.height));
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
     const fit = Math.max(r.w / 2 / Math.tan(hfov / 2), (r.d * 0.8) / 2 / Math.tan(vfov / 2));
-    const dist = fit * (zone || focusBox ? 1.3 : interactive ? 1.2 : 0.92) + 3;
+    let dist = fit * (zone || focusBox ? 1.3 : interactive ? 1.2 : 0.92) + 3;
+    // The whole site, or the cloud: fit the ground's corners and the floating cloud on screen, whatever the screen shape.
+    const box = cloud?.scene.place.box;
+    const corners = (min: [number, number, number], max: [number, number, number]) =>
+      [min[0], max[0]].flatMap((x) => [min[1], max[1]].flatMap((yy) => [min[2], max[2]].map((zz) => [x, yy, zz] as [number, number, number])));
+    const pts = !focusBox && !zone ? [...corners([r.x, 0, r.z], [r.x + r.w, 0.5, r.z + r.d]), ...(box ? corners(box.min, box.max) : [])] : zone?.kind === 'cloud' && box ? corners(box.min, box.max) : null;
+    if (pts) {
+      const f = fitPoints(pts, vfov, aspect, zone ? 1.25 : interactive ? 1.08 : 0.94);
+      [cx, y, cz] = f.target;
+      dist = f.distance / Math.hypot(0.12, 0.72, 0.66);
+    }
     const final = [cx + dist * 0.12, y + dist * 0.72, cz + dist * 0.66, cx, y, cz] as const;
     if (introState.current === 'pending' && !zone && !focusBox) {
       // First load: start high and wide, turned away, then glide down to the overview.
@@ -428,12 +446,12 @@ function Scene({
     const byModel = new Map<ModelKey, UnitInstance[]>();
     for (const a of layout.assets) {
       const ar = arranged.get(a.assetId);
-      if (!ar) continue;
+      if (!ar || tileIds.has(a.assetId)) continue;
       const list = byModel.get(ar.model) ?? byModel.set(ar.model, []).get(ar.model)!;
-      for (const u of ar.units) list.push({ x: u.x, y: a.position[1] + (lift.get(a.assetId) ?? 0), z: u.z, rotY: u.rotY, scale: ar.scale, cloud: a.category === 'Cloud' });
+      for (const u of ar.units) list.push({ x: u.x, y: a.position[1] + (lift.get(a.assetId) ?? 0), z: u.z, rotY: u.rotY, scale: ar.scale });
     }
     return byModel;
-  }, [layout, arranged, lift]);
+  }, [layout, arranged, lift, tileIds]);
 
   return (
     <>
@@ -473,16 +491,25 @@ function Scene({
       <lineSegments geometry={buildingEdges} material={edgeMat} />
       {hazard && <HazardMarkings geometry={hazard} colours={P.hazard} />}
       {L.areas && <FloorSigns layout={layout} palette={P} />}
-      {/* The cloud zone floats gently while Factory life is on */}
-      <Float active={lifeOn}>
-        <CloudLayer layout={layout} theme={theme} />
-        {L.devices &&
-          [...units.entries()].map(([model, list]) => {
-            const cloud = list.filter((u) => u.cloud);
-            return cloud.length ? <ModelInstances key={`c-${model}`} model={model} units={cloud} material={vertexMat} theme={theme} /> : null;
-          })}
-        {L.devices && <Outlines units={units} material={edgeMat} theme={theme} cloud />}
-      </Float>
+      {/* The cloud: one pictogram above the back of the building, floating very slowly while Factory life is on */}
+      {cloud && (
+        <Float active={lifeOn}>
+          <Cloud3D
+            design={cloud}
+            theme={theme}
+            palette={P}
+            statuses={statuses}
+            showSign={L.areas}
+            showTiles={L.devices || (selectedAsset !== null && tileIds.has(selectedAsset))}
+            zoneActive={cloud.zoneIds.some((id) => id === activeZoneId || hover === `zone:${id}`)}
+            activeTiles={new Set([selectedAsset, hover].filter((x): x is string => !!x && tileIds.has(x)))}
+            pickZone={pick({ kind: 'zone', id: cloud.zoneId })}
+            pickTile={(id) => pick({ kind: 'asset', id })}
+            hoverOn={hoverOn}
+            hoverOff={hoverOff}
+          />
+        </Float>
+      )}
       <CustomerSites layout={layout} arranged={arranged} material={vertexMat} theme={theme} />
       {rich && <Props props={props3d} material={vertexMat} theme={theme} />}
 
@@ -511,14 +538,14 @@ function Scene({
 
       {/* Zone highlight (hover/selection) and hit areas */}
       {[activeZone, hoverZone !== activeZone ? hoverZone : undefined].map((z, i) =>
-        z ? (
+        z && z.kind !== 'cloud' ? (
           <mesh key={i} position={[z.rect.x + z.rect.w / 2, z.elevation + 0.06, z.rect.z + z.rect.d / 2]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}>
             <planeGeometry args={[z.rect.w - 0.2, z.rect.d - 0.2]} />
             <meshBasicMaterial color={P.select} transparent opacity={i === 0 ? 0.12 : 0.06} depthWrite={false} />
           </mesh>
         ) : null,
       )}
-      {layout.zones.map((z) => (
+      {layout.zones.filter((z) => z.kind !== 'cloud').map((z) => (
         <mesh
           key={z.zoneId}
           position={[z.rect.x + z.rect.w / 2, z.elevation, z.rect.z + z.rect.d / 2]}
@@ -534,10 +561,9 @@ function Scene({
       {/* Assets: one instanced draw per category */}
       {L.devices &&
         [...units.entries()].map(([model, list]) => {
-          const ground = list.filter((u) => !u.cloud);
-          return ground.length ? <ModelInstances key={model} model={model} units={ground} material={vertexMat} theme={theme} /> : null;
+          return list.length ? <ModelInstances key={model} model={model} units={list} material={vertexMat} theme={theme} /> : null;
         })}
-      {L.devices && <StatusRings layout={layout} statuses={statuses} arranged={arranged} lift={lift} />}
+      {L.devices && <StatusRings layout={layout} statuses={statuses} arranged={arranged} lift={lift} skip={tileIds} />}
       {L.devices && <Outlines units={units} material={edgeMat} theme={theme} />}
       <VanOutlines layout={layout} material={edgeMat} />
       <CableRoutes
@@ -550,6 +576,7 @@ function Scene({
         session={session}
         colour={P.cable}
         hiColour={P.select}
+        lifeOn={lifeOn}
       />
       {highlight && <Brackets layout={layout} ids={highlight} colour={P.select} arranged={arranged} />}
       {assessorAt !== undefined && <Assessor layout={layout} at={assessorAt} reducedMotion={reducedMotion} labels={labels} />}
@@ -569,20 +596,24 @@ function Scene({
         ].filter((c): c is string => !!c);
         if (!L.devices && !selected) return null;
         const ar = arranged.get(a.assetId);
-        const size = { hw: ar?.half[0] ?? 0.9, hd: ar?.half[1] ?? 0.7, h: ar?.height ?? 1.8, r: Math.max(ar?.half[0] ?? 1, ar?.half[1] ?? 1) + 0.3 };
+        // Cloud tiles draw their own hit box and frames (Cloud3D); their labels sit just above the tile.
+        const tile = tileIds.has(a.assetId);
+        const size = tile ? { hw: 0, hd: 0, h: 0, r: 0 } : { hw: ar?.half[0] ?? 0.9, hd: ar?.half[1] ?? 0.7, h: ar?.height ?? 1.8, r: Math.max(ar?.half[0] ?? 1, ar?.half[1] ?? 1) + 0.3 };
         return (
           <group key={a.assetId} position={[a.position[0], a.position[1] + (lift.get(a.assetId) ?? 0), a.position[2]]}>
+            {!tile && (
             <mesh position={[0, size.h / 2, 0]} material={hitMat} onClick={pick({ kind: 'asset', id: a.assetId })} onPointerOver={hoverOn(a.assetId)} onPointerOut={hoverOff}>
               <boxGeometry args={[size.hw * 2 + 0.4, size.h + 0.2, size.hd * 2 + 0.4]} />
             </mesh>
-            {(selected || hovered) && (
+            )}
+            {!tile && (selected || hovered) && (
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.09, 0]} renderOrder={4}>
                 <ringGeometry args={[size.r + 0.15, size.r + (selected ? 0.38 : 0.28), 48]} />
                 <meshBasicMaterial color={P.select} transparent opacity={selected ? 1 : 0.6} depthWrite={false} />
               </mesh>
             )}
             {(status || showName || highlight?.has(a.assetId) || chips.length > 0) && (
-              <Html portal={labels as React.RefObject<HTMLElement>} position={[0, size.h + 0.55, 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 10]}>
+              <Html portal={labels as React.RefObject<HTMLElement>} position={[0, size.h + (tile ? 0.45 : 0.55), 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 10]}>
                 <div className="flex flex-col items-center gap-0.5" data-label={`asset:${a.assetId}`} data-priority={showName ? 4 : status?.state === 'compromised' ? 3 : 2}>
                   {showName && <span className="whitespace-nowrap border border-fg bg-surface px-1.5 text-xs font-semibold text-fg">{assetsById.get(a.assetId)?.name}</span>}
                   {status && compact && !showName && <StateMark state={status.state} />}
@@ -664,7 +695,7 @@ function Scene({
 
 const dummy = new THREE.Object3D();
 
-type UnitInstance = { x: number; y: number; z: number; rotY: number; scale: number; cloud: boolean };
+type UnitInstance = { x: number; y: number; z: number; rotY: number; scale: number };
 
 /** Every unit of one model (desks, machines, racks…) as a single InstancedMesh: one draw call per model. */
 const ModelInstances = memo(function ModelInstances({ model, units, material, theme }: { model: ModelKey; units: UnitInstance[]; material: THREE.Material; theme: 'light' | 'dark' }) {
@@ -784,45 +815,10 @@ const CustomerSites = memo(function CustomerSites({ layout, arranged, material, 
   );
 });
 
-/** Cloud zone: no plot on the ground, a floating layer of soft cloud above the building with the services on it. */
-const CloudLayer = memo(function CloudLayer({ layout, theme }: { layout: FactoryLayout; theme: 'light' | 'dark' }) {
-  const puffs = useMemo(() => {
-    const out: { x: number; y: number; z: number; r: number }[] = [];
-    for (const z of layout.zones.filter((x) => x.kind === 'cloud')) {
-      const r = z.rect;
-      const n = Math.max(6, Math.min(26, Math.round((r.w * r.d) / 6)));
-      for (let i = 0; i < n; i++) {
-        const fx = ((i * 0.618) % 1) * 0.9 + 0.05;
-        const fz = ((i * 0.382 + 0.17) % 1) * 0.9 + 0.05;
-        out.push({ x: r.x + r.w * fx, y: z.elevation - 1.0 + ((i * 7) % 3) * 0.1, z: r.z + r.d * fz, r: 0.9 + ((i * 13) % 5) * 0.18 });
-      }
-    }
-    return out;
-  }, [layout]);
-  const geometry = useDisposable(useMemo(() => new THREE.SphereGeometry(1, 14, 10), []));
-  const material = useDisposable(useMemo(() => new THREE.MeshStandardMaterial({ color: theme === 'dark' ? '#5a6270' : '#ffffff', roughness: 1, transparent: true, opacity: theme === 'dark' ? 0.55 : 0.82, depthWrite: false }), [theme]));
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const mesh = ref.current;
-    if (!mesh) return;
-    puffs.forEach((p, i) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(p.r * 1.4, p.r * 0.55, p.r);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    });
-    dummy.scale.setScalar(1);
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [puffs]);
-  if (!puffs.length) return null;
-  return <instancedMesh key={puffs.length} ref={ref} args={[geometry, material, puffs.length]} renderOrder={1} />;
-});
-
 /** State rings round each device's cluster, one instanced draw with a colour per instance. */
-const StatusRings = memo(function StatusRings({ layout, statuses, arranged, lift }: { layout: FactoryLayout; statuses: Map<string, AssetStatus>; arranged: Map<string, Arranged>; lift: Map<string, number> }) {
-  const withState = useMemo(() => layout.assets.filter((a) => statuses.has(a.assetId)), [layout, statuses]);
+const StatusRings = memo(function StatusRings({ layout, statuses, arranged, lift, skip }: { layout: FactoryLayout; statuses: Map<string, AssetStatus>; arranged: Map<string, Arranged>; lift: Map<string, number>; skip: Set<string> }) {
+  // Cloud tiles show their state as a coloured frame round the tile instead (Cloud3D).
+  const withState = useMemo(() => layout.assets.filter((a) => statuses.has(a.assetId) && !skip.has(a.assetId)), [layout, statuses, skip]);
   const geometry = useDisposable(useMemo(() => new THREE.RingGeometry(1.0, 1.12, 56).rotateX(-Math.PI / 2), []));
   const material = useDisposable(useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []));
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -953,6 +949,7 @@ const CableRoutes = memo(function CableRoutes({
   session,
   colour,
   hiColour,
+  lifeOn,
 }: {
   routes: Route[];
   layout: FactoryLayout;
@@ -963,6 +960,7 @@ const CableRoutes = memo(function CableRoutes({
   session: string | null;
   colour: string;
   hiColour: string;
+  lifeOn: boolean;
 }) {
   const zoneOf = useMemo(() => new Map(company.assets.map((a) => [a.id, a.zoneId])), [company]);
   const groups = useMemo(() => {
@@ -974,29 +972,42 @@ const CableRoutes = memo(function CableRoutes({
     };
     const on = (r: Route) => (r.kind === 'supplier' ? layers.suppliers : r.kind === 'dataflow' ? layers.dataflows : layers.network);
     const out = { full: [] as Vec3[][], faded: [] as Vec3[][], hi: [] as Vec3[][] };
+    // The part of each line that's on the cloud's face floats with the cloud, so it's kept separately.
+    const face = { full: [] as Vec3[][], faded: [] as Vec3[][], hi: [] as Vec3[][] };
     for (const r of routes) {
       const live = session !== null && r.kind === 'supplier' && r.ids.includes(session);
       const vis = connectionVisibility(on(r), touches(r), selection !== null, live);
       if (vis === 'hidden') continue;
-      const path = route3d(r, layout, internet);
-      if (touches(r) || live) out.hi.push(path);
-      else out[vis === 'faded' ? 'faded' : 'full'].push(path);
+      const group = touches(r) || live ? 'hi' : vis === 'faded' ? 'faded' : 'full';
+      const onCloud = cloudRoute3d(r, layout);
+      if (onCloud) {
+        out[group].push(onCloud.ground);
+        face[group].push(onCloud.face);
+      } else out[group].push(route3d(r, layout, internet));
     }
-    return out;
+    return { ...out, face };
   }, [routes, layout, internet, layers, selection, session, zoneOf]);
   const full = useDisposable(useMemo(() => cableGeometry(groups.full, 0.14), [groups.full]));
   const faded = useDisposable(useMemo(() => cableGeometry(groups.faded, 0.14), [groups.faded]));
   const hi = useDisposable(useMemo(() => cableGeometry(groups.hi, 0.22), [groups.hi]));
+  const faceFull = useDisposable(useMemo(() => barGeometry(groups.face.full, 0.1), [groups.face.full]));
+  const faceFaded = useDisposable(useMemo(() => barGeometry(groups.face.faded, 0.1), [groups.face.faded]));
+  const faceHi = useDisposable(useMemo(() => barGeometry(groups.face.hi, 0.16), [groups.face.hi]));
   const fullMat = useDisposable(useMemo(() => new THREE.MeshBasicMaterial({ color: colour, toneMapped: false }), [colour]));
   const fadedMat = useDisposable(useMemo(() => new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.15, depthWrite: false, toneMapped: false }), [colour]));
   const hiMat = useDisposable(useMemo(() => new THREE.MeshBasicMaterial({ color: hiColour, toneMapped: false }), [hiColour]));
   const invalidate = useThree((st) => st.invalidate);
-  useEffect(() => invalidate(), [full, faded, hi, invalidate]);
+  useEffect(() => invalidate(), [full, faded, hi, faceFull, faceFaded, faceHi, invalidate]);
   return (
     <>
       {full && <mesh geometry={full} material={fullMat} renderOrder={2} />}
       {faded && <mesh geometry={faded} material={fadedMat} renderOrder={2} />}
       {hi && <mesh geometry={hi} material={hiMat} renderOrder={3} />}
+      <Float active={lifeOn}>
+        {faceFull && <mesh geometry={faceFull} material={fullMat} renderOrder={2} />}
+        {faceFaded && <mesh geometry={faceFaded} material={fadedMat} renderOrder={2} />}
+        {faceHi && <mesh geometry={faceHi} material={hiMat} renderOrder={3} />}
+      </Float>
     </>
   );
 });
@@ -1043,14 +1054,14 @@ function StateMark({ state }: { state: keyof typeof BADGE }) {
   );
 }
 
-/** Outlines for every device unit (or every cloud service): one merged line geometry, one draw. */
-const Outlines = memo(function Outlines({ units, material, theme, cloud = false }: { units: Map<ModelKey, UnitInstance[]>; material: THREE.Material; theme: 'light' | 'dark'; cloud?: boolean }) {
+/** Outlines for every device unit: one merged line geometry, one draw. */
+const Outlines = memo(function Outlines({ units, material, theme }: { units: Map<ModelKey, UnitInstance[]>; material: THREE.Material; theme: 'light' | 'dark' }) {
   const geometry = useDisposable(
     useMemo(() => {
       const items: { geometry: THREE.BufferGeometry; position: Vec3; rotationY?: number; scale?: number }[] = [];
       const made: THREE.BufferGeometry[] = [];
       for (const [model, list] of units) {
-        const mine = list.filter((u) => u.cloud === cloud);
+        const mine = list;
         if (!mine.length) continue;
         const g = modelGeometry(MODELS[model], theme);
         made.push(g);
@@ -1059,7 +1070,7 @@ const Outlines = memo(function Outlines({ units, material, theme, cloud = false 
       const merged = placedEdges(items);
       made.forEach((g) => g.dispose());
       return merged;
-    }, [units, cloud, theme]),
+    }, [units, theme]),
   );
   return <lineSegments geometry={geometry} material={material} />;
 });
@@ -1109,11 +1120,6 @@ const HazardMarkings = memo(function HazardMarkings({ geometry, colours }: { geo
 });
 
 /** The page font's family list from the CSS variable next/font sets, for drawing on canvases. */
-function pageFont(): string {
-  if (typeof document === 'undefined') return 'sans-serif';
-  const v = getComputedStyle(document.documentElement).getPropertyValue('--font-archivo').trim();
-  return v ? `${v}, sans-serif` : 'sans-serif';
-}
 
 /**
  * Floor signage plates (from the shop-floor signage direction): "01 OFFICE" painted on the floor at the front
@@ -1137,7 +1143,9 @@ const FloorSigns = memo(function FloorSigns({ layout, palette }: { layout: Facto
   const signs = useMemo(() => {
     if (!fontReady) return [];
     const family = pageFont();
-    return layout.zones.map((z, i) => {
+    return layout.zones.flatMap((z, i) => {
+      // The cloud's sign is a plate on the cloud itself (Cloud3D).
+      if (z.kind === 'cloud') return [];
       const code = String(i + 1).padStart(2, '0');
       const name = z.name.split(/[,&]/)[0]!.trim().toUpperCase();
       const W = 1024;
@@ -1179,7 +1187,7 @@ const FloorSigns = memo(function FloorSigns({ layout, palette }: { layout: Facto
       const r = z.rect;
       const plateW = Math.min(r.w - 1, 6, Math.max(2.6, (textW / W) * 7.5));
       const plateH = (plateW * H) / textW;
-      return { id: z.zoneId, tex, w: plateW, h: plateH, x: r.x + 0.55 + plateW / 2, y: z.elevation + 0.06, z: r.z + r.d - 0.55 - plateH / 2 };
+      return [{ id: z.zoneId, tex, w: plateW, h: plateH, x: r.x + 0.55 + plateW / 2, y: z.elevation + 0.06, z: r.z + r.d - 0.55 - plateH / 2 }];
     });
   }, [layout, palette, fontReady]);
   useEffect(() => {
@@ -1335,24 +1343,27 @@ const RiskTint = memo(function RiskTint({ layout, risk, labels }: { layout: Fact
   );
   const items = useDisposable(
     useMemo(() => {
-      const list = layout.zones.flatMap((z) => {
+      const list = layout.zones.flatMap((z): { z: typeof z; level: 'high' | 'medium' | 'low'; geometry: THREE.PlaneGeometry | null }[] => {
         const r = risk.get(z.zoneId);
         if (!r || r.level === 'none') return [];
+        if (z.kind === 'cloud') return [{ z, level: r.level as 'high' | 'medium' | 'low', geometry: null }];
         const g = new THREE.PlaneGeometry(z.rect.w - 0.3, z.rect.d - 0.3);
         const uv = g.getAttribute('uv') as THREE.BufferAttribute;
         for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * z.rect.w) / 2.2, (uv.getY(i) * z.rect.d) / 2.2);
         return [{ z, level: r.level as 'high' | 'medium' | 'low', geometry: g }];
       });
-      return { list, dispose: () => list.forEach((i) => i.geometry.dispose()) };
+      return { list, dispose: () => list.forEach((i) => i.geometry?.dispose()) };
     }, [layout, risk]),
   );
   return (
     <>
       {items.list.map(({ z, level, geometry }) => (
         <group key={z.zoneId}>
+          {geometry && (
           <mesh geometry={geometry} position={[z.rect.x + z.rect.w / 2, z.elevation + 0.07, z.rect.z + z.rect.d / 2]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
             <meshBasicMaterial map={textures[level]} transparent depthWrite={false} toneMapped={false} />
           </mesh>
+          )}
           <Html portal={labels as React.RefObject<HTMLElement>} position={[z.rect.x + z.rect.w - 1.2, z.elevation + 0.6, z.rect.z + 0.9]} center style={{ pointerEvents: 'none' }} zIndexRange={[15, 5]}>
             <span data-label={`risk:${z.zoneId}`} data-priority="2" className={`badge ${level === 'high' ? 'badge-alarm' : level === 'medium' ? 'badge-warn' : 'badge-ok bg-surface'}`}>
               <span aria-hidden="true">{RISK_TEXT[level].mark}</span>

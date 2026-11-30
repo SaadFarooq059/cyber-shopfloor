@@ -1,6 +1,6 @@
 /**
  * Geometry builders for the 3D factory. Everything static is merged so the scene needs very few draw calls:
- * one mesh per asset category (instanced), one mesh for the whole building, one for the glass cloud deck.
+ * one mesh per asset category (instanced), one mesh for the whole building; the cloud is in Cloud3D.tsx.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -10,6 +10,7 @@ import { siteExtras } from '@/lib/factory/site';
 import type { Part } from './models';
 import type { Route } from '@/lib/factory/routing';
 import { PALETTE, toGrey } from './palette';
+import { cloudPath3d } from '@/lib/factory/cloud';
 
 const tmpColor = new THREE.Color();
 
@@ -202,10 +203,10 @@ export function hazardFrameGeometry(items: { position: Vec3; half?: [number, num
 }
 
 /** Overhead cable-tray lines (right angles, see trayPath) for many links as one line-segment geometry (one draw call). */
-export function linkGeometry(links: { from: Vec3; to: Vec3 }[], lift = 2): THREE.BufferGeometry {
+export function linkGeometry(links: { from: Vec3; to: Vec3; path?: Vec3[] }[], lift = 2): THREE.BufferGeometry {
   const positions: number[] = [];
-  for (const { from, to } of links) {
-    const p = trayPath(from, to, lift);
+  for (const { from, to, path } of links) {
+    const p = path ?? trayPath(from, to, lift);
     for (let i = 0; i < p.length - 1; i++) positions.push(...p[i]!, ...p[i + 1]!);
   }
   const g = new THREE.BufferGeometry();
@@ -226,6 +227,8 @@ export function route3d(r: Route, layout: FactoryLayout, internet: Vec3): Vec3[]
     const a = asset(r.from);
     return a ? [[a.position[0], a.position[1] + 1.9, a.position[2]], internet] : ground;
   }
+  const onCloud = cloudRoute3d(r, layout);
+  if (onCloud) return [...onCloud.ground, ...onCloud.face];
   if (r.kind === 'cloud' || r.kind === 'dataflow') {
     const from = asset(r.from);
     const to = r.to === 'internet' ? undefined : asset(r.to);
@@ -237,7 +240,34 @@ export function route3d(r: Route, layout: FactoryLayout, internet: Vec3): Vec3[]
   return ground;
 }
 
-/** Thin flat strips (or posts, for vertical runs) along orthogonal 3D paths, merged into one geometry. */
+/** A line to a cloud service in the scene (see cloudPath3d), or null for any other route. */
+export function cloudRoute3d(r: Route, layout: FactoryLayout): { ground: Vec3[]; face: Vec3[] } | null {
+  return cloudPath3d(layout, r.from, r.to);
+}
+
+const tmpM = new THREE.Matrix4();
+const tmpA = new THREE.Vector3();
+const tmpB = new THREE.Vector3();
+
+/** A square bar from a to b (for sloping runs, such as up the leaning face of the cloud). */
+function bar(a: Vec3, b: Vec3, width: number): THREE.BufferGeometry {
+  tmpA.set(...a);
+  tmpB.set(...b);
+  const g = new THREE.BoxGeometry(width, width, tmpA.distanceTo(tmpB));
+  tmpM.lookAt(tmpA, tmpB, Math.abs(b[1] - a[1]) > 0.99 * tmpA.distanceTo(tmpB) ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0));
+  g.applyMatrix4(tmpM);
+  g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  return withColor(g, '#ffffff');
+}
+
+/** Square bars along 3D paths (the lines on the cloud's leaning face), merged into one geometry. */
+export function barGeometry(paths: Vec3[][], width: number): THREE.BufferGeometry | null {
+  const pieces: THREE.BufferGeometry[] = [];
+  for (const p of paths) for (let i = 0; i < p.length - 1; i++) if (Math.hypot(p[i + 1]![0] - p[i]![0], p[i + 1]![1] - p[i]![1], p[i + 1]![2] - p[i]![2]) > 1e-4) pieces.push(bar(p[i]!, p[i + 1]!, width));
+  return pieces.length ? merge(pieces) : null;
+}
+
+/** Thin flat strips (or posts, for vertical runs; bars for sloping ones) along 3D paths, merged into one geometry. */
 export function cableGeometry(paths: Vec3[][], width: number): THREE.BufferGeometry | null {
   const pieces: THREE.BufferGeometry[] = [];
   for (const p of paths) {
@@ -248,6 +278,10 @@ export function cableGeometry(paths: Vec3[][], width: number): THREE.BufferGeome
       const dy = Math.abs(b[1] - a[1]);
       const dz = Math.abs(b[2] - a[2]);
       if (dx + dy + dz < 1e-4) continue;
+      if ([dx, dy, dz].filter((d) => d > 1e-3).length > 1) {
+        pieces.push(bar(a, b, width * 0.6));
+        continue;
+      }
       const vertical = dy > dx && dy > dz;
       pieces.push(box(dx + width, vertical ? dy : 0.012, dz + width, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, '#ffffff'));
     }

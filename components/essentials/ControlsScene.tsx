@@ -14,7 +14,7 @@ export type FixEvent = { key: string; assetId: string; control: ControlKey; verd
 export default function ControlsScene({ events, zoneId }: { events: FixEvent[]; zoneId: string | null }) {
   const company = useCompany();
   const progress = useCompanyProgress();
-  const layout = useMemo(() => buildLayout(company), [company]);
+  const layout = useMemo(() => buildLayout(company, 'scene'), [company]);
   const cues = useMemo(() => events.map((e) => controlCue({ company, layout }, e.key, e.assetId, e.control, e.verdict)).filter((c): c is Cue => !!c), [events, company, layout]);
   const statuses = useMemo(() => assetStatuses(company, [], progress), [company, progress]);
   return (

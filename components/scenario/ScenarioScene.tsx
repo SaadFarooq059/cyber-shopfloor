@@ -23,7 +23,7 @@ export default function ScenarioScene({
   onLatest?: (text: string) => void;
 }) {
   const company = useCompany();
-  const layout = useMemo(() => buildLayout(company), [company]);
+  const layout = useMemo(() => buildLayout(company, 'scene'), [company]);
   const { scenario, run, step } = ctl;
   const pending = ctl.feedbackShown && ctl.pendingChoiceId && step.type === 'decision' ? { stepId: step.id, choiceId: ctl.pendingChoiceId } : null;
   const raw = collectCues(scenario, run.path, run.decisions, pending);
