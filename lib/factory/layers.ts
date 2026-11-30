@@ -11,7 +11,7 @@ export const LAYER_INFO: Record<LayerKey, { label: string; hint: string; group: 
   devices: { label: 'Devices', hint: 'Computers, machines, network kit and online services', group: 'site' },
   people: { label: 'People', hint: 'Who works where, by job title', group: 'site' },
   network: { label: 'Network', hint: 'Cabling from each device to the router, and out to the cloud and the internet', group: 'connections' },
-  suppliers: { label: 'Suppliers', hint: 'Supplier vans and the systems each one can reach', group: 'connections' },
+  suppliers: { label: 'Suppliers', hint: 'Lines from each supplier van to the systems it can reach', group: 'connections' },
   dataflows: { label: 'Data flows', hint: 'Data moving along the network, and sensors reporting to the cloud', group: 'connections' },
   scope: { label: 'Scope (B1)', hint: 'Your Module B scope decisions: in, out or check', group: 'modules' },
   findings: { label: 'Findings (B2)', hint: 'Open Module B findings on each device', group: 'modules' },

@@ -539,7 +539,7 @@ function Scene({
         })}
       {L.devices && <StatusRings layout={layout} statuses={statuses} arranged={arranged} lift={lift} />}
       {L.devices && <Outlines units={units} material={edgeMat} theme={theme} />}
-      {(L.suppliers || selectedSupplier) && <VanOutlines layout={layout} material={edgeMat} />}
+      <VanOutlines layout={layout} material={edgeMat} />
       <CableRoutes
         routes={routes}
         layout={layout}
@@ -626,20 +626,21 @@ function Scene({
         );
       })}
 
-      {/* Suppliers: vans at the site edge, with access lines */}
-      {(L.suppliers || selectedSupplier) && <Vans layout={layout} material={vertexMat} theme={theme} />}
+      {/* Suppliers: vans always parked in their bays; only their access lines follow the Suppliers layer or a selection */}
+      <Vans layout={layout} material={vertexMat} theme={theme} />
       <RemoteSessions company={company} layout={layout} hiColour={P.select} life={lifeOn && (legacy || L.suppliers)} onActive={setSession} />
       {layout.suppliers.map((s) => {
         const supplier = company.suppliers.find((x) => x.id === s.supplierId);
         const sel = s.supplierId === selectedSupplier;
-        if (!L.suppliers && !sel) return null;
         const live = session === s.supplierId;
+        // Names stay off the busy default view: shown with the Suppliers layer, on selection, hover or a live session.
+        const named = L.suppliers || sel || live || hover === `sup:${s.supplierId}`;
         return (
           <group key={s.supplierId}>
             <mesh position={[s.position[0], 0.8, s.position[2]]} material={hitMat} onClick={pick({ kind: 'supplier', id: s.supplierId })} onPointerOver={hoverOn(`sup:${s.supplierId}`)} onPointerOut={hoverOff}>
               <boxGeometry args={[1.4, 1.7, 2.8]} />
             </mesh>
-            {(interactive || live) && (!compact || sel || live || hover === `sup:${s.supplierId}`) && (
+            {(interactive || live) && named && (!compact || sel || live || hover === `sup:${s.supplierId}`) && (
             <Html portal={labels as React.RefObject<HTMLElement>} position={[s.position[0], 2.1, s.position[2]]} center style={{ pointerEvents: 'none' }} zIndexRange={[10, 0]}>
               {/* A live remote session is shown as part of the supplier's own label, never as a separate tag on top of it. */}
               <span data-label={`supplier:${s.supplierId}`} data-priority={sel || live ? 4 : 1} className="flex flex-col items-stretch">

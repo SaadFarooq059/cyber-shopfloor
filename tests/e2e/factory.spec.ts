@@ -44,6 +44,8 @@ test('layers: connections are hidden by default, shown by their layer or for the
   const plan = page.getByTestId('floor-plan');
   await expect(plan.locator('[data-asset]').first()).toBeVisible();
   await expect(plan.locator('[data-route]')).toHaveCount(0);
+  // Supplier vans are always parked in their bays; only their access lines wait for the layer.
+  await expect(plan.getByRole('button', { name: /supplier van$/ }).first()).toBeVisible();
   const layers = page.getByRole('group', { name: 'Layers' });
   await expect(layers.getByRole('checkbox', { name: /^Areas/ })).toBeChecked();
   await expect(layers.getByRole('checkbox', { name: /^Network/ })).not.toBeChecked();

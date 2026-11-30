@@ -81,7 +81,8 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
   const view: Rect = { x: minX, z: minZ, w: maxX - minX, d: maxZ - minZ };
 
   const showDevices = layers.devices || selection?.kind === 'asset';
-  const supplierVisible = (id: string) => layers.suppliers || isSel('supplier', id) || routing.routes.some((r) => r.kind === 'supplier' && r.ids.includes(id) && routeVis(r) !== 'hidden');
+  // Vans are always drawn; their names follow the Suppliers layer, a selection or a visible access line.
+  const supplierNamed = (id: string) => layers.suppliers || isSel('supplier', id) || routing.routes.some((r) => r.kind === 'supplier' && r.ids.includes(id) && routeVis(r) !== 'hidden');
 
   // Labels under each device (status and module chips), supplier names, and the focused/selected thing's name.
   const labels = useMemo(() => {
@@ -103,7 +104,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
       }
     }
     for (const s of layout.suppliers) {
-      if (!supplierVisible(s.supplierId)) continue;
+      if (!supplierNamed(s.supplierId)) continue;
       const name = clean(company.suppliers.find((x) => x.id === s.supplierId)?.name ?? '');
       req.push({ id: `s:${s.supplierId}`, anchor: vanBox(s.position), w: textWidth(name, LABEL_FONT) + 0.4, h: LINE_H + 0.15, priority: isSel('supplier', s.supplierId) ? 3 : 0, lines: [{ text: name, tone: 'ink' }] });
     }
@@ -118,7 +119,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
     const blockers: Rect[] = [
       ...(layers.areas ? layout.zones.map((z, i) => zoneTitle(z, i).box) : []),
       ...(showDevices ? layout.assets.map((a) => routing.badges.get(a.assetId)!.box) : []),
-      ...layout.suppliers.filter((s) => supplierVisible(s.supplierId)).map((s) => vanBox(s.position)),
+      ...layout.suppliers.map((s) => vanBox(s.position)),
     ];
     const placed = new Map(placeLabels(req, blockers, view).map((p) => [p.id, p]));
     return req.map((r) => ({ ...r, box: placed.get(r.id)!.box, leader: placed.get(r.id)!.leader }));
@@ -328,9 +329,8 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
           </g>
         )}
 
-        {/* Suppliers: vans outside the site */}
+        {/* Suppliers: vans always parked in their bays */}
         {layout.suppliers.map((s) => {
-          if (!supplierVisible(s.supplierId)) return null;
           const supplier = company.suppliers.find((x) => x.id === s.supplierId);
           const sel = isSel('supplier', s.supplierId);
           const box = vanBox(s.position);
