@@ -5,7 +5,7 @@ import { DoorOpen, Globe, Truck, type LucideIcon } from 'lucide-react';
 import type { Company } from '@/lib/schema/company';
 import type { AssetStatus } from '@/lib/engine/progress';
 import type { FactoryLayout, Rect } from '@/lib/factory/layout';
-import { BADGE_FONT, BADGE_H, BADGE_ICON, deviceBadge, roundedPath, textWidth, vanBox, zoneTitle, type Route, type RoutingResult } from '@/lib/factory/routing';
+import { BADGE_FONT, BADGE_ICON, CATEGORY_SHORT, roundedPath, textWidth, vanBox, zoneTitle, type Route, type RoutingResult } from '@/lib/factory/routing';
 import { connectionVisibility, type Layers } from '@/lib/factory/layers';
 import { initials, RISK_TEXT, SCOPE_TEXT, type AssetOverlay, type ZoneRisk } from '@/lib/factory/overlays';
 import { placeLabels, type LabelRequest } from '@/lib/factory/labels2d';
@@ -93,7 +93,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
         if (layers.sample && ov && ov.sampled) lines.push({ text: `◎ Sampled${ov.sampled > 1 ? ` ×${ov.sampled}` : ''}`, tone: 'ink' });
         if (!lines.length) continue;
         const w = Math.max(...lines.map((l) => textWidth(l.text, LABEL_FONT))) + 0.4;
-        req.push({ id: `a:${a.assetId}`, anchor: deviceBadge(a).box, w, h: lines.length * LINE_H + 0.15, priority: named ? 3 : st?.state === 'compromised' ? 2 : 1, lines });
+        req.push({ id: `a:${a.assetId}`, anchor: routing.badges.get(a.assetId)!.box, w, h: lines.length * LINE_H + 0.15, priority: named ? 3 : st?.state === 'compromised' ? 2 : 1, lines });
       }
     }
     for (const s of layout.suppliers) {
@@ -111,7 +111,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
     }
     const blockers: Rect[] = [
       ...(layers.areas ? layout.zones.map((z, i) => zoneTitle(z, i).box) : []),
-      ...(showDevices ? layout.assets.map((a) => deviceBadge(a).box) : []),
+      ...(showDevices ? layout.assets.map((a) => routing.badges.get(a.assetId)!.box) : []),
       ...layout.suppliers.filter((s) => supplierVisible(s.supplierId)).map((s) => vanBox(s.position)),
     ];
     const placed = new Map(placeLabels(req, blockers, view).map((p) => [p.id, p]));
@@ -236,7 +236,8 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
           layout.assets.map((a) => {
             const st = statuses.get(a.assetId);
             const sel = isSel('asset', a.assetId);
-            const { label, box } = deviceBadge(a);
+            const { label, box, compact } = routing.badges.get(a.assetId)!;
+            const icon = compact ? Math.min(BADGE_ICON, box.w * 0.7) : BADGE_ICON;
             const Icon = CATEGORY_ICON[a.category];
             const asset = assetsById.get(a.assetId);
             const ov = overlays.get(a.assetId);
@@ -247,7 +248,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
                 data-asset={a.assetId}
                 role="button"
                 tabIndex={0}
-                aria-label={`${asset?.name}, ${label}${st ? `, ${st.label}` : ''}`}
+                aria-label={`${asset?.name}, ${CATEGORY_SHORT[a.category]}${st ? `, ${st.label}` : ''}`}
                 aria-pressed={sel}
                 onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'asset', id: a.assetId }))}
                 onKeyDown={keySelect({ kind: 'asset', id: a.assetId })}
@@ -270,11 +271,13 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
                   stroke={st ? STATE_COLOURS[st.state] : fg}
                   strokeWidth={sel || isFocus(a.assetId) ? 0.32 : st ? 0.22 : 0.1}
                 />
-                <Icon x={box.x + 0.25} y={a.position[2] - BADGE_ICON / 2} width={BADGE_ICON} height={BADGE_ICON} color={fg} strokeWidth={2.2} aria-hidden="true" />
-                <text x={box.x + 0.25 + BADGE_ICON + 0.2} y={a.position[2] + BADGE_FONT * 0.36} fontSize={BADGE_FONT} fontWeight={700} fill={fg}>
-                  {label}
-                </text>
-                {sel && <rect x={box.x - 0.15} y={box.z - 0.15} width={box.w + 0.3} height={BADGE_H + 0.3} rx={0.2} fill="none" stroke={fg} strokeWidth={0.08} />}
+                <Icon x={compact ? a.position[0] - icon / 2 : box.x + 0.25} y={a.position[2] - icon / 2} width={icon} height={icon} color={fg} strokeWidth={2.2} aria-hidden="true" />
+                {label && (
+                  <text x={box.x + 0.25 + BADGE_ICON + 0.2} y={a.position[2] + BADGE_FONT * 0.36} fontSize={BADGE_FONT} fontWeight={700} fill={fg}>
+                    {label}
+                  </text>
+                )}
+                {sel && <rect x={box.x - 0.15} y={box.z - 0.15} width={box.w + 0.3} height={box.d + 0.3} rx={0.2} fill="none" stroke={fg} strokeWidth={0.08} />}
               </g>
             );
           })}

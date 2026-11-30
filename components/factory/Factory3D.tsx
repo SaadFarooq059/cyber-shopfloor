@@ -29,6 +29,7 @@ import { RISK_TEXT, SCOPE_TEXT, type AssetOverlay, type ZoneRisk } from '@/lib/f
 import { PALETTE, ROLE_GREYS, STATE_COLOURS, STATE_MARK, type FactoryPalette } from './palette';
 import type { Selection } from './types';
 import { suspendLife, useMotionSettings } from '@/lib/client/motion';
+import { softwareWebGL } from '@/lib/client/env';
 import { internetPoint } from '@/lib/factory/network';
 import { LabelsContext } from './labelsContext';
 import { Conveyors, DeliveryVan, Float, Forklifts, LifeClock, Machines, NetworkFlow, SessionLines, activeSupplier, type MachineAt } from './life';
@@ -119,7 +120,13 @@ function markIntroSeen() {
 }
 
 export default function Factory3D(props: Factory3DProps) {
-  const [quality, setQuality] = useState<Quality>('high');
+  // Software WebGL (no GPU) starts in low quality; otherwise high, stepping down if frames are slow.
+  const [quality, setQuality] = useState<Quality>(() => {
+    // ?quality=high or ?quality=low in the address forces a level (design screenshots, measuring).
+    const forced = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('quality');
+    if (forced === 'high' || forced === 'low') return forced;
+    return softwareWebGL() ? 'low' : 'high';
+  });
   const sky = PALETTE[props.theme].sky;
   const { settings, suspended } = useMotionSettings();
   const visible = usePageVisible();
@@ -203,6 +210,8 @@ export default function Factory3D(props: Factory3DProps) {
         camera={{ position: [0, 32, 36], fov: 45, near: 0.5, far: 400 }}
         gl={{ antialias: quality === 'high', powerPreference: 'high-performance', alpha: true, preserveDrawingBuffer: true }}
         onPointerMissed={() => props.onSelect(null)}
+        // Touch gestures (one finger turns, two pinch and pan) go to the camera, not the page.
+        style={{ touchAction: 'none' }}
         aria-hidden="true"
       >
         {/* Adaptive quality only while frames run continuously (Factory life): with render-on-demand the frame

@@ -50,7 +50,7 @@ export function MiniMap({
           <>
             <line x1={p[0]} y1={p[1]} x2={t[0]} y2={t[1]} stroke="var(--fg)" strokeWidth={0.5} strokeDasharray="1 0.6" />
             <circle cx={p[0]} cy={p[1]} r={1.3} fill="var(--fg)" />
-            <circle cx={t[0]} cy={t[1]} r={1.6} fill="var(--brand)" stroke="#111111" strokeWidth={0.5} />
+            <circle cx={t[0]} cy={t[1]} r={1.6} fill="var(--brand)" stroke="#111111" strokeWidth={0.5} data-target={`${t[0].toFixed(1)},${t[1].toFixed(1)}`} />
           </>
         )}
       </svg>

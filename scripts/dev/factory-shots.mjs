@@ -37,7 +37,7 @@ async function shoot(companyId, theme, viewport, sizeName) {
     } catch {}
   }, seed(companyId));
   const page = await ctx.newPage();
-  await page.goto(`${base}/company/`);
+  await page.goto(`${base}/company/?quality=high`);
   await page.waitForLoadState('networkidle');
   const name = (view, what) => path.join(out, `${companyId}-${view}-${what}-${sizeName}-${theme}.png`);
   const canvas = page.getByTestId('factory-canvas');

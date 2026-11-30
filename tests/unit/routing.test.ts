@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadValidContent } from '@/lib/content/load';
 import { buildLayout } from '@/lib/factory/layout';
-import { computeRoutes, deviceBadge, inset, pointAlong, roundedPath, routeLength, segmentHitsRect, vanBox, zoneTitle, type Route } from '@/lib/factory/routing';
+import { computeRoutes, deviceBadges, inset, pointAlong, roundedPath, routeLength, segmentHitsRect, vanBox, zoneTitle, type Route } from '@/lib/factory/routing';
 import type { Company } from '@/lib/schema/company';
 
 const { companies } = loadValidContent();
@@ -9,6 +9,7 @@ const { companies } = loadValidContent();
 function problems(company: Company): string[] {
   const layout = buildLayout(company);
   const { routes } = computeRoutes(company, layout);
+  const badges = deviceBadges(company, layout);
   const out: string[] = [];
   const zoneOf = new Map(layout.assets.map((a) => [a.assetId, a.zoneId]));
   for (const r of routes) {
@@ -22,7 +23,7 @@ function problems(company: Company): string[] {
         if (segmentHitsRect(p, q, zoneTitle(z, zi).box)) out.push(`${r.id}: crosses the title of ${z.name}`);
         if (!endZones.has(z.zoneId) && segmentHitsRect(p, q, inset(z.rect, 0.05))) out.push(`${r.id}: crosses the floor of ${z.name}`);
       });
-      for (const a of layout.assets) if (!ends.has(a.assetId) && segmentHitsRect(p, q, deviceBadge(a).box)) out.push(`${r.id}: crosses device ${a.assetId}`);
+      for (const a of layout.assets) if (!ends.has(a.assetId) && segmentHitsRect(p, q, badges.get(a.assetId)!.box)) out.push(`${r.id}: crosses device ${a.assetId}`);
       for (const s of layout.suppliers) if (!ends.has(s.supplierId) && segmentHitsRect(p, q, vanBox(s.position))) out.push(`${r.id}: crosses van ${s.supplierId}`);
     }
   }

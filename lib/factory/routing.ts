@@ -32,6 +32,8 @@ export type RoutingResult = {
   internet: Pt;
   /** Router asset id, if the company has a network device. */
   routerId?: string;
+  /** Device badges as drawn on the plan (compact, icon-only ones in crowded areas). */
+  badges: Map<string, Badge>;
 };
 
 // ---- Shared geometry: what the 2D plan draws and the router avoids -----------------------------------------------
@@ -61,11 +63,14 @@ export function zoneTitle(zone: ZoneLayout, index: number): { text: string; size
   const text = `${String(index + 1).padStart(2, '0')} ${zone.name.toUpperCase()}`;
   const avail = Math.max(1, zone.rect.w - 0.8);
   let size = TITLE_SIZE_MAX;
-  while (size > TITLE_SIZE_MIN && textWidth(text, size) > avail) size -= 0.05;
-  const w = Math.min(avail, textWidth(text, size)) + 0.3;
+  let shown = text;
+  while (size > TITLE_SIZE_MIN && textWidth(shown, size) > avail) size -= 0.05;
+  // Still too long at the smallest size: cut it short with an ellipsis (the full name is in the list and details).
+  while (shown.length > 4 && textWidth(shown, size) > avail) shown = `${shown.slice(0, -2).trimEnd()}…`;
+  const w = Math.min(avail, textWidth(shown, size)) + 0.3;
   const subtitle = zone.kind === 'cloud' ? '(online services, above the site)' : undefined;
   const h = size * 1.25 + (subtitle ? 0.85 : 0) + 0.2;
-  return { text, size, box: { x: zone.rect.x + 0.3, z: zone.rect.z + 0.3, w, d: h }, ...(subtitle ? { subtitle } : {}) };
+  return { text: shown, size, box: { x: zone.rect.x + 0.3, z: zone.rect.z + 0.3, w: Math.min(w, zone.rect.w - 0.6), d: h }, ...(subtitle ? { subtitle } : {}) };
 }
 
 export const BADGE_H = 1.25;
@@ -77,6 +82,41 @@ export function deviceBadge(a: Pick<AssetLayout, 'category' | 'position'>): { la
   const label = CATEGORY_SHORT[a.category];
   const w = 0.25 + BADGE_ICON + 0.2 + textWidth(label, BADGE_FONT) + 0.3;
   return { label, box: { x: a.position[0] - w / 2, z: a.position[2] - BADGE_H / 2, w, d: BADGE_H } };
+}
+
+export type Badge = { label: string | null; box: Rect; compact: boolean };
+
+/**
+ * Every device's badge on the plan. Areas where full badges would touch get compact, icon-only badges, sized to the
+ * space between devices (the name is still on hover, focus, selection and in the list).
+ */
+export function deviceBadges(company: Company, layout: FactoryLayout): Map<string, Badge> {
+  const out = new Map<string, Badge>();
+  void company;
+  for (const z of layout.zones) {
+    const here = layout.assets.filter((a) => a.zoneId === z.zoneId);
+    const full = here.map((a) => ({ a, b: deviceBadge(a) }));
+    let crowded = false;
+    let minGap = Infinity;
+    for (let i = 0; i < full.length; i++)
+      for (let j = i + 1; j < full.length; j++) {
+        const A = full[i]!;
+        const B = full[j]!;
+        const dx = Math.abs(A.a.position[0] - B.a.position[0]);
+        const dz = Math.abs(A.a.position[2] - B.a.position[2]);
+        if (dx < (A.b.box.w + B.b.box.w) / 2 + 0.3 && dz < BADGE_H + 0.3) crowded = true;
+        minGap = Math.min(minGap, Math.max(dx, dz));
+      }
+    for (const { a, b } of full) {
+      if (!crowded) {
+        out.set(a.assetId, { ...b, compact: false });
+        continue;
+      }
+      const size = Math.max(0.6, Math.min(BADGE_H, minGap - 0.45));
+      out.set(a.assetId, { label: null, compact: true, box: { x: a.position[0] - size / 2, z: a.position[2] - size / 2, w: size, d: size } });
+    }
+  }
+  return out;
 }
 
 export const VAN_W = 2.6;
@@ -335,7 +375,13 @@ function dedupe(pts: Pt[]): Pt[] {
 
 const LANE = 0.16;
 
-function bundle(routes: Route[]): void {
+/** Spreads corridor runs into lanes; runs inside an area stay put (devices there can be packed tight). */
+function bundle(routes: Route[], zones: Rect[]): void {
+  const insideZone = (p: Pt, q: Pt) => {
+    const mx = (p[0] + q[0]) / 2;
+    const mz = (p[1] + q[1]) / 2;
+    return zones.some((r) => mx > r.x && mx < r.x + r.w && mz > r.z && mz < r.z + r.d);
+  };
   type Seg = { route: number; seg: number; horizontal: boolean; at: number; lo: number; hi: number };
   const segs: Seg[] = [];
   routes.forEach((r, ri) => {
@@ -344,6 +390,7 @@ function bundle(routes: Route[]): void {
       if (i === 0 || i === r.points.length - 2) continue;
       const p = r.points[i]!;
       const q = r.points[i + 1]!;
+      if (insideZone(p, q)) continue;
       const horizontal = Math.abs(p[1] - q[1]) < 1e-6;
       segs.push({ route: ri, seg: i, horizontal, at: horizontal ? p[1] : p[0], lo: Math.min(horizontal ? p[0] : p[1], horizontal ? q[0] : q[1]), hi: Math.max(horizontal ? p[0] : p[1], horizontal ? q[0] : q[1]) });
     }
@@ -387,17 +434,21 @@ function bundle(routes: Route[]): void {
 // ---- Building the routes ---------------------------------------------------------------------------------------------
 
 /** Hard obstacles: every area title, device badge and van (with a small margin). */
-export function obstacles(company: Company, layout: FactoryLayout): Obstacle[] {
+export function obstacles(company: Company, layout: FactoryLayout, badges = deviceBadges(company, layout)): Obstacle[] {
   const list: Obstacle[] = [];
   layout.zones.forEach((z, i) => list.push({ id: `title:${z.zoneId}`, rect: grow(zoneTitle(z, i).box, 0.1) }));
-  for (const a of layout.assets) list.push({ id: `asset:${a.assetId}`, rect: grow(deviceBadge(a).box, 0.12) });
+  for (const a of layout.assets) {
+    const b = badges.get(a.assetId)!;
+    list.push({ id: `asset:${a.assetId}`, rect: grow(b.box, b.compact ? 0.04 : 0.12) });
+  }
   for (const s of layout.suppliers) list.push({ id: `supplier:${s.supplierId}`, rect: grow(vanBox(s.position), 0.12) });
   void company;
   return list;
 }
 
 export function computeRoutes(company: Company, layout: FactoryLayout): RoutingResult {
-  const hard = obstacles(company, layout);
+  const badges = deviceBadges(company, layout);
+  const hard = obstacles(company, layout, badges);
   const entrance = siteEntrance(layout);
   const internet = internetSpot(layout);
   const b = layout.bounds;
@@ -457,8 +508,8 @@ export function computeRoutes(company: Company, layout: FactoryLayout): RoutingR
       add('supplier', s.supplierId, l.assetId, [s.supplierId, l.assetId], dedupe([...toGate, ...inside.slice(1)]));
     }
   }
-  bundle(routes);
-  return { routes, entrance, internet, ...(router ? { routerId: router.assetId } : {}) };
+  bundle(routes, layout.zones.map((z) => z.rect));
+  return { routes, entrance, internet, badges, ...(router ? { routerId: router.assetId } : {}) };
 }
 
 // ---- Geometry helpers used by renderers and tests -----------------------------------------------------------------
