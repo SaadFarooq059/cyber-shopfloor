@@ -22,13 +22,17 @@ import type { FactoryLayout, Rect, Vec3 } from '@/lib/factory/layout';
 import { ASSET_CATEGORIES } from '@/lib/schema/keys';
 import type { AssetCategory } from '@/lib/schema/common';
 import { ASSET_MODELS, PERSON_REST, PERSON_TORSO, VAN_PARTS } from './models';
-import { buildingGeometry, cloudDeckGeometry, cloudPostsGeometry, edgesOf, hazardFrameGeometry, linkGeometry, modelGeometry, placedEdges } from './geometry';
+import { buildingGeometry, cableGeometry, cloudDeckGeometry, cloudPostsGeometry, edgesOf, hazardFrameGeometry, modelGeometry, placedEdges, route3d } from './geometry';
+import { computeRoutes, type Route, type RoutingResult } from '@/lib/factory/routing';
+import { ALL_SITE_LAYERS, connectionVisibility, type Layers } from '@/lib/factory/layers';
+import { SCOPE_TEXT, type AssetOverlay } from '@/lib/factory/overlays';
 import { PALETTE, ROLE_GREYS, STATE_COLOURS, STATE_MARK, type FactoryPalette } from './palette';
 import type { Selection } from './types';
 import { suspendLife, useMotionSettings } from '@/lib/client/motion';
 import { internetPoint } from '@/lib/factory/network';
 import { LabelsContext } from './labelsContext';
 import { Conveyors, DeliveryVan, Float, Forklifts, LifeClock, Machines, NetworkFlow, SessionLines, activeSupplier, type MachineAt } from './life';
+import { LabelDeclutter } from './LabelDeclutter';
 
 export type Factory3DProps = {
   company: Company;
@@ -62,6 +66,12 @@ export type Factory3DProps = {
   children?: React.ReactNode;
   /** Area the camera should frame instead of the zone/site (e.g. where an effect is happening). */
   focusBox?: (Rect & { y: number }) | null;
+  /** Map layers (the factory page). Without them, a scene shows the site and its suppliers as before. */
+  layers?: Layers;
+  /** Cable routes, if the page has already worked them out (shared with the 2D plan). */
+  routing?: RoutingResult;
+  /** Module layer details per device (scope, open findings, CE+ sample). */
+  overlays?: Map<string, AssetOverlay>;
 };
 
 type Quality = 'high' | 'low';
@@ -160,8 +170,16 @@ function Scene({
   lifeOn,
   tourOn,
   onIntro,
+  layers,
+  routing,
+  overlays,
 }: Factory3DProps & { labels: LabelsRef; quality: Quality; lifeOn: boolean; tourOn: boolean; onIntro: (playing: boolean) => void }) {
   const P = PALETTE[theme];
+  const L = layers ?? ALL_SITE_LAYERS;
+  const legacy = !layers;
+  const routes = useMemo(() => (routing ?? computeRoutes(company, layout)).routes, [routing, company, layout]);
+  const internet = useMemo(() => internetPoint(layout, company), [layout, company]);
+  const [session, setSession] = useState<string | null>(null);
   const controls = useRef<CameraControls>(null);
   const viewport = useThree((st) => st.size);
   const invalidate = useThree((st) => st.invalidate);
@@ -275,7 +293,7 @@ function Scene({
       <mesh geometry={building} material={vertexMat} />
       <lineSegments geometry={buildingEdges} material={edgeMat} />
       {hazard && <HazardMarkings geometry={hazard} colours={P.hazard} />}
-      <FloorSigns layout={layout} palette={P} />
+      {L.areas && <FloorSigns layout={layout} palette={P} />}
       {/* The cloud zone floats gently while Factory life is on */}
       <Float active={lifeOn}>
         {deck && <mesh geometry={deck} material={glassMat} renderOrder={2} />}
@@ -292,13 +310,19 @@ function Scene({
           <Conveyors layout={layout} material={vertexMat} machineAt={machineAt} />
           <Forklifts layout={layout} material={vertexMat} />
           <DeliveryVan layout={layout} material={vertexMat} />
-          <NetworkFlow company={company} layout={layout} palette={P} exclude={isolated} />
-          <Html portal={labels as React.RefObject<HTMLElement>} position={internetPoint(layout)} center style={{ pointerEvents: 'none' }} zIndexRange={[5, 0]}>
-            <span className="mono whitespace-nowrap border border-border-strong bg-surface px-1.5 text-[11px] uppercase text-muted">Internet</span>
-          </Html>
         </>
       )}
+      {/* Data flows: dashes along the network (moving while Factory life is on) */}
+      {(legacy ? lifeOn : L.dataflows) && <NetworkFlow company={company} layout={layout} palette={P} exclude={isolated} />}
+      {((legacy && lifeOn) || L.network || L.dataflows) && (
+        <Html portal={labels as React.RefObject<HTMLElement>} position={internet} center style={{ pointerEvents: 'none' }} zIndexRange={[5, 0]}>
+          <span data-label="internet" data-priority="1" className="mono whitespace-nowrap border border-border-strong bg-surface px-1.5 text-[11px] uppercase text-fg">
+            Internet
+          </span>
+        </Html>
+      )}
       <AutoTour controls={controls} enabled={tourOn} />
+      <LabelDeclutter labels={labels} />
       <LabelsContext.Provider value={labels as React.RefObject<HTMLElement | null>}>{children}</LabelsContext.Provider>
 
       {/* Zone highlight (hover/selection) and hit areas */}
@@ -324,11 +348,21 @@ function Scene({
       ))}
 
       {/* Assets: one instanced draw per category */}
-      {ASSET_CATEGORIES.filter((cat) => cat !== 'Cloud').map((cat) => (
-        <CategoryInstances key={cat} category={cat} layout={layout} material={vertexMat} />
-      ))}
-      <StatusRings layout={layout} statuses={statuses} />
-      <Outlines layout={layout} material={edgeMat} />
+      {L.devices &&
+        ASSET_CATEGORIES.filter((cat) => cat !== 'Cloud').map((cat) => <CategoryInstances key={cat} category={cat} layout={layout} material={vertexMat} />)}
+      {L.devices && <StatusRings layout={layout} statuses={statuses} />}
+      {L.devices && <Outlines layout={layout} material={edgeMat} />}
+      <CableRoutes
+        routes={routes}
+        layout={layout}
+        internet={internet}
+        company={company}
+        layers={L}
+        selection={selection}
+        session={session}
+        colour={P.cable}
+        hiColour={P.select}
+      />
       {highlight && <Brackets layout={layout} ids={highlight} colour={P.select} />}
       {assessorAt !== undefined && <Assessor layout={layout} at={assessorAt} reducedMotion={reducedMotion} labels={labels} />}
 
@@ -339,6 +373,13 @@ function Scene({
         const hovered = hover === a.assetId;
         const linked = selectedSupplier ? company.suppliers.find((s) => s.id === selectedSupplier)?.assetIds.includes(a.assetId) : false;
         const showName = selected || hovered || linked;
+        const ov = overlays?.get(a.assetId);
+        const chips = [
+          L.scope && ov?.scope ? `${SCOPE_TEXT[ov.scope].mark} ${SCOPE_TEXT[ov.scope].text}` : null,
+          L.findings && ov && ov.openFindings.length ? `◆ ${ov.openFindings.length} open finding${ov.openFindings.length === 1 ? '' : 's'}` : null,
+          L.sample && ov && ov.sampled ? `◎ Sampled${ov.sampled > 1 ? ` ×${ov.sampled}` : ''}` : null,
+        ].filter((c): c is string => !!c);
+        if (!L.devices && !selected) return null;
         return (
           <group key={a.assetId} position={a.position}>
             <mesh position={[0, 0.9, 0]} material={hitMat} onClick={pick({ kind: 'asset', id: a.assetId })} onPointerOver={hoverOn(a.assetId)} onPointerOut={hoverOff}>
@@ -350,9 +391,9 @@ function Scene({
                 <meshBasicMaterial color={P.select} transparent opacity={selected ? 1 : 0.6} depthWrite={false} />
               </mesh>
             )}
-            {(status || showName || highlight?.has(a.assetId)) && (
+            {(status || showName || highlight?.has(a.assetId) || chips.length > 0) && (
               <Html portal={labels as React.RefObject<HTMLElement>} position={[0, 2.35, 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 10]}>
-                <div className="flex flex-col items-center gap-0.5">
+                <div className="flex flex-col items-center gap-0.5" data-label={`asset:${a.assetId}`} data-priority={showName ? 4 : status?.state === 'compromised' ? 3 : 2}>
                   {showName && <span className="whitespace-nowrap border border-fg bg-surface px-1.5 text-xs font-semibold text-fg">{assetsById.get(a.assetId)?.name}</span>}
                   {status && compact && !showName && <StateMark state={status.state} />}
                   {status && (!compact || showName) && (
@@ -362,6 +403,7 @@ function Scene({
                     </span>
                   )}
                   {!status && highlight?.get(a.assetId) && (!compact || showName) && <span className="badge border-fg bg-surface text-fg">{highlight.get(a.assetId)}</span>}
+                  {(!compact || showName) && chips.map((c) => <span key={c} className="badge border-fg bg-surface text-fg">{c}</span>)}
                 </div>
               </Html>
             )}
@@ -370,8 +412,8 @@ function Scene({
       })}
 
       {/* People */}
-      <People company={company} layout={layout} material={vertexMat} walking={lifeOn} />
-      {layout.people.map((p) => {
+      {L.people && <People company={company} layout={layout} material={vertexMat} walking={lifeOn} />}
+      {L.people && layout.people.map((p) => {
         const sel = selection?.kind === 'person' && selection.id === p.personId;
         const show = sel || hover === `person:${p.personId}`;
         return (
@@ -387,7 +429,7 @@ function Scene({
             )}
             {show && (
               <Html portal={labels as React.RefObject<HTMLElement>} position={[0, 1.75, 0]} center style={{ pointerEvents: 'none' }}>
-                <span className="whitespace-nowrap border border-fg bg-surface px-1.5 text-xs font-semibold text-fg">{company.people.find((x) => x.id === p.personId)?.name}</span>
+                <span data-label={`person:${p.personId}`} data-priority="5" className="whitespace-nowrap border border-fg bg-surface px-1.5 text-xs font-semibold text-fg">{company.people.find((x) => x.id === p.personId)?.name}</span>
               </Html>
             )}
           </group>
@@ -395,24 +437,30 @@ function Scene({
       })}
 
       {/* Suppliers: vans at the site edge, with access lines */}
-      <Vans layout={layout} material={vertexMat} />
-      <SupplierLinks company={company} layout={layout} selectedSupplier={selectedSupplier} selectedAsset={selectedAsset} linkColour={P.link} hiColour={P.select} life={lifeOn} labels={labels} />
+      {(L.suppliers || selectedSupplier) && <Vans layout={layout} material={vertexMat} />}
+      <RemoteSessions company={company} layout={layout} hiColour={P.select} life={lifeOn && (legacy || L.suppliers)} onActive={setSession} />
       {layout.suppliers.map((s) => {
         const supplier = company.suppliers.find((x) => x.id === s.supplierId);
         const sel = s.supplierId === selectedSupplier;
+        if (!L.suppliers && !sel) return null;
+        const live = session === s.supplierId;
         return (
           <group key={s.supplierId}>
             <mesh position={[s.position[0], 0.8, s.position[2]]} material={hitMat} onClick={pick({ kind: 'supplier', id: s.supplierId })} onPointerOver={hoverOn(`sup:${s.supplierId}`)} onPointerOut={hoverOff}>
               <boxGeometry args={[1.4, 1.7, 2.8]} />
             </mesh>
-            {interactive && (!compact || sel || hover === `sup:${s.supplierId}`) && (
+            {(interactive || live) && (!compact || sel || live || hover === `sup:${s.supplierId}`) && (
             <Html portal={labels as React.RefObject<HTMLElement>} position={[s.position[0], 2.1, s.position[2]]} center style={{ pointerEvents: 'none' }} zIndexRange={[10, 0]}>
-              <span
-                className={`mono whitespace-nowrap border px-1.5 text-[11px] uppercase ${
-                  sel || hover === `sup:${s.supplierId}` ? 'border-primary-border bg-primary text-primary-fg' : 'border-border-strong bg-surface text-fg'
-                }`}
-              >
-                {supplier?.name.replace(/\s*\(fictional\)$/i, '')}
+              {/* A live remote session is shown as part of the supplier's own label, never as a separate tag on top of it. */}
+              <span data-label={`supplier:${s.supplierId}`} data-priority={sel || live ? 4 : 1} className="flex flex-col items-stretch">
+                <span
+                  className={`mono whitespace-nowrap border px-1.5 text-[11px] uppercase ${
+                    sel || hover === `sup:${s.supplierId}` ? 'border-primary-border bg-primary text-primary-fg' : 'border-border-strong bg-surface text-fg'
+                  }`}
+                >
+                  {supplier?.name.replace(/\s*\(fictional\)$/i, '')}
+                </span>
+                {live && <span className="mono whitespace-nowrap border border-t-0 border-fg bg-fg px-1.5 text-[11px] uppercase text-bg">Remote session active</span>}
               </span>
             </Html>
             )}
@@ -546,63 +594,98 @@ const Vans = memo(function Vans({ layout, material }: { layout: FactoryLayout; m
   return <instancedMesh key={layout.suppliers.length} ref={ref} args={[geometry, material, layout.suppliers.length]} />;
 });
 
-/** All access lines in one dashed draw; the selected supplier's (or asset's) lines in one bright draw. */
-const SupplierLinks = memo(function SupplierLinks({
+/**
+ * Cable routes (shared with the 2D plan): painted on the floor along the corridors, rising vertically to the cloud and
+ * the internet. Shown when their layer is on, for the selection, or while a supplier's remote session is live;
+ * faded to 15% when something else is selected. Three draws at most (normal, faded, highlighted).
+ */
+const CableRoutes = memo(function CableRoutes({
+  routes,
+  layout,
+  internet,
+  company,
+  layers,
+  selection,
+  session,
+  colour,
+  hiColour,
+}: {
+  routes: Route[];
+  layout: FactoryLayout;
+  internet: Vec3;
+  company: Company;
+  layers: Layers;
+  selection: Selection | null;
+  session: string | null;
+  colour: string;
+  hiColour: string;
+}) {
+  const zoneOf = useMemo(() => new Map(company.assets.map((a) => [a.id, a.zoneId])), [company]);
+  const groups = useMemo(() => {
+    const touches = (r: Route) => {
+      if (!selection) return false;
+      if (selection.kind === 'asset' || selection.kind === 'supplier') return r.ids.includes(selection.id);
+      if (selection.kind === 'zone') return [r.from, r.to].some((id) => zoneOf.get(id) === selection.id);
+      return false;
+    };
+    const on = (r: Route) => (r.kind === 'supplier' ? layers.suppliers : r.kind === 'dataflow' ? layers.dataflows : layers.network);
+    const out = { full: [] as Vec3[][], faded: [] as Vec3[][], hi: [] as Vec3[][] };
+    for (const r of routes) {
+      const live = session !== null && r.kind === 'supplier' && r.ids.includes(session);
+      const vis = connectionVisibility(on(r), touches(r), selection !== null, live);
+      if (vis === 'hidden') continue;
+      const path = route3d(r, layout, internet);
+      if (touches(r) || live) out.hi.push(path);
+      else out[vis === 'faded' ? 'faded' : 'full'].push(path);
+    }
+    return out;
+  }, [routes, layout, internet, layers, selection, session, zoneOf]);
+  const full = useDisposable(useMemo(() => cableGeometry(groups.full, 0.14), [groups.full]));
+  const faded = useDisposable(useMemo(() => cableGeometry(groups.faded, 0.14), [groups.faded]));
+  const hi = useDisposable(useMemo(() => cableGeometry(groups.hi, 0.22), [groups.hi]));
+  const fullMat = useDisposable(useMemo(() => new THREE.MeshBasicMaterial({ color: colour, toneMapped: false }), [colour]));
+  const fadedMat = useDisposable(useMemo(() => new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.15, depthWrite: false, toneMapped: false }), [colour]));
+  const hiMat = useDisposable(useMemo(() => new THREE.MeshBasicMaterial({ color: hiColour, toneMapped: false }), [hiColour]));
+  const invalidate = useThree((st) => st.invalidate);
+  useEffect(() => invalidate(), [full, faded, hi, invalidate]);
+  return (
+    <>
+      {full && <mesh geometry={full} material={fullMat} renderOrder={2} />}
+      {faded && <mesh geometry={faded} material={fadedMat} renderOrder={2} />}
+      {hi && <mesh geometry={hi} material={hiMat} renderOrder={3} />}
+    </>
+  );
+});
+
+/** Factory life: remote-support sessions take turns; the live one shows moving dashes along overhead trays. */
+const RemoteSessions = memo(function RemoteSessions({
   company,
   layout,
-  selectedSupplier,
-  selectedAsset,
-  linkColour,
   hiColour,
   life,
-  labels,
+  onActive,
 }: {
   company: Company;
   layout: FactoryLayout;
-  selectedSupplier: string | null;
-  selectedAsset: string | null;
-  linkColour: string;
   hiColour: string;
   life: boolean;
-  labels: LabelsRef;
+  onActive: (supplierId: string | null) => void;
 }) {
-  const all = useMemo(
-    () => layout.suppliers.flatMap((s) => s.links.map((l) => ({ supplierId: s.supplierId, assetId: l.assetId, from: [s.position[0], 1.0, s.position[2]] as Vec3, to: [l.to[0], l.to[1] + 1.2, l.to[2]] as Vec3 }))),
-    [layout],
-  );
-  const hiKey = all.filter((l) => l.supplierId === selectedSupplier || l.assetId === selectedAsset).map((h) => h.supplierId + '/' + h.assetId).join();
-  const highlighted = useMemo(() => all.filter((l) => hiKey.split(',').includes(l.supplierId + '/' + l.assetId)), [all, hiKey]);
-  const base = useDisposable(useMemo(() => linkGeometry(all), [all]));
-  const hi = useDisposable(useMemo(() => (highlighted.length ? linkGeometry(highlighted) : null), [highlighted]));
-  const baseMat = useDisposable(useMemo(() => new THREE.LineDashedMaterial({ color: linkColour, dashSize: 0.45, gapSize: 0.3, transparent: true, opacity: 0.8 }), [linkColour]));
-  const hiMat = useDisposable(useMemo(() => new THREE.LineBasicMaterial({ color: hiColour }), [hiColour]));
-  const baseRef = useRef<THREE.LineSegments>(null);
-  useLayoutEffect(() => void baseRef.current?.computeLineDistances(), [base, life]);
-  // Factory life: remote-access lines appear only while that supplier's session is active.
   const remote = useMemo(
     () => company.suppliers.filter((s) => s.access === 'remoteSupport' && layout.suppliers.some((l) => l.supplierId === s.id && l.links.length)).map((s) => s.id),
     [company, layout],
   );
   const [active, setActive] = useState<string | null>(null);
   useFrame(() => {
-    if (!life) return;
-    const a = activeSupplier(remote, performance.now() / 1000);
+    const a = life ? activeSupplier(remote, performance.now() / 1000) : null;
     if (a !== active) setActive(a);
   });
-  const sessionLinks = useMemo(() => (life && active ? all.filter((l) => l.supplierId === active) : []), [all, life, active]);
-  const van = layout.suppliers.find((s) => s.supplierId === active);
-  return (
-    <>
-      {all.length > 0 && !life && <lineSegments ref={baseRef} geometry={base} material={baseMat} />}
-      {sessionLinks.length > 0 && <SessionLines links={sessionLinks} colour={hiColour} />}
-      {life && van && (
-        <Html portal={labels as React.RefObject<HTMLElement>} position={[van.position[0], 2.85, van.position[2]]} center style={{ pointerEvents: 'none' }} zIndexRange={[12, 2]}>
-          <span className="mono whitespace-nowrap border border-fg bg-fg px-1.5 text-[11px] uppercase text-bg">Remote session active</span>
-        </Html>
-      )}
-      {hi && <lineSegments geometry={hi} material={hiMat} renderOrder={5} />}
-    </>
-  );
+  useEffect(() => onActive(active), [active, onActive]);
+  const links = useMemo(() => {
+    const van = layout.suppliers.find((s) => s.supplierId === active);
+    return van ? van.links.map((l) => ({ from: [van.position[0], 1.0, van.position[2]] as Vec3, to: [l.to[0], l.to[1] + 1.2, l.to[2]] as Vec3 })) : [];
+  }, [layout, active]);
+  return links.length > 0 ? <SessionLines links={links} colour={hiColour} /> : null;
 });
 
 const BADGE = { compromised: 'badge-alarm', atRisk: 'badge-warn', fixed: 'badge-ok bg-surface' } as const;

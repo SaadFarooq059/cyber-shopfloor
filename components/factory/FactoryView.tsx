@@ -7,7 +7,12 @@ import { buildLayout } from '@/lib/factory/layout';
 import { assetStatuses } from '@/lib/engine/progress';
 import { usePrefersReducedMotion, useResolvedTheme, useWebGL } from '@/lib/client/env';
 import { useProgress } from '@/lib/store/progress';
+import { computeRoutes } from '@/lib/factory/routing';
+import { DEFAULT_LAYERS, loadLayers, saveLayers, type Layers } from '@/lib/factory/layers';
+import { assetOverlays } from '@/lib/factory/overlays';
 import { SideList } from './SideList';
+import { LayersPanel } from './LayersPanel';
+import { Legend } from './Legend';
 import { Details } from './Details';
 import type { Selection } from './types';
 
@@ -47,6 +52,16 @@ export function FactoryView() {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [cameraToken, setCameraToken] = useState(0);
   const [playing, setPlaying] = useState<AvailableScenario | null>(null);
+  const [layers, setLayersState] = useState<Layers>(DEFAULT_LAYERS);
+  // Layer choices last for the visit (session storage); read after mount so the server render matches.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setLayersState(loadLayers()));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const setLayers = (next: Layers) => {
+    setLayersState(next);
+    saveLayers(next);
+  };
 
   // Warm up the lazily loaded pieces once the page is idle, so opening them later is instant.
   useEffect(() => {
@@ -70,6 +85,17 @@ export function FactoryView() {
 
   const layout = useMemo(() => buildLayout(company), [company]);
   const statuses = useMemo(() => assetStatuses(company, scenarios, progress), [company, scenarios, progress]);
+  const routing = useMemo(() => computeRoutes(company, layout), [company, layout]);
+  const overlays = useMemo(() => assetOverlays(company, progress), [company, progress]);
+  const layerAvailable = useMemo(
+    () => ({
+      scope: Object.keys(progress.scope).length > 0,
+      findings: company.assets.some((a) => a.findings.length > 0),
+      sample: (progress.plus?.sample?.length ?? 0) > 0,
+      suppliers: company.suppliers.length > 0,
+    }),
+    [company, progress],
+  );
 
   const can3d = webgl === true && !crashed;
   const view: '3d' | '2d' | null = webgl === null ? null : viewPref === '2d' || !can3d ? '2d' : '3d';
@@ -151,6 +177,10 @@ export function FactoryView() {
               : ''}
       </p>
 
+      <div className="mt-3">
+        <LayersPanel layers={layers} onChange={setLayers} available={layerAvailable} />
+      </div>
+
       <div className="mt-3 grid gap-4 lg:h-[calc(100vh-7rem)] lg:min-h-[480px] lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col">
           <div className="relative h-[52vh] min-h-[320px] overflow-hidden border border-border-strong bg-surface lg:h-auto lg:flex-1" data-testid="factory-canvas">
@@ -166,15 +196,28 @@ export function FactoryView() {
                   cameraToken={cameraToken}
                   reducedMotion={reducedMotion}
                   theme={theme}
+                  layers={layers}
+                  routing={routing}
+                  overlays={overlays}
                   intro
                 />
               </CanvasBoundary>
             )}
             {view === '2d' && (
-              <FloorPlan2D company={company} layout={layout} statuses={statuses} selection={selection} onSelect={setSelection} theme={theme} />
+              <FloorPlan2D
+                company={company}
+                layout={layout}
+                routing={routing}
+                statuses={statuses}
+                selection={selection}
+                onSelect={setSelection}
+                theme={theme}
+                layers={layers}
+                overlays={overlays}
+              />
             )}
           </div>
-          <Legend />
+          <Legend view={view ?? '3d'} layers={layers} />
         </div>
 
         {/* On wide screens this column scrolls on its own, so details and the picture stay in view. */}
@@ -195,37 +238,5 @@ export function FactoryView() {
 
       {playing && <ScenarioOverlay key={`${company.id}-${playing.raw.id}`} item={playing} companyId={company.id} onClose={() => setPlaying(null)} reducedMotion={reducedMotion} />}
     </main>
-  );
-}
-
-export function Legend({ hazard = true, suppliers = true }: { hazard?: boolean; suppliers?: boolean }) {
-  const items = [
-    { mark: '▲', label: 'Alarm: compromised', cls: 'text-bad' },
-    { mark: '◆', label: 'Warning: at risk', cls: 'text-warn-strong' },
-    { mark: '✓', label: 'Verified: fixed or protected', cls: 'text-ok-strong' },
-  ];
-  return (
-    <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Legend">
-      {items.map(({ mark, label, cls }) => (
-        <li key={label} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`mono font-bold ${cls}`}>
-            {mark}
-          </span>
-          {label}
-        </li>
-      ))}
-      <li className="text-muted">No marker: normal</li>
-      {hazard && (
-        <li className="flex items-center gap-1.5 text-muted">
-          <span className="inline-block h-2.5 w-6 border border-fg bg-[repeating-linear-gradient(-45deg,var(--brand)_0_4px,#111111_4px_8px)]" aria-hidden="true" />
-          Hazard markings: machinery (OT)
-        </li>
-      )}
-      {suppliers && (
-        <li className="flex items-center gap-1.5 text-muted">
-          <span className="inline-block w-5 border-t-2 border-dashed border-border-strong" aria-hidden="true" /> Supplier access
-        </li>
-      )}
-    </ul>
   );
 }

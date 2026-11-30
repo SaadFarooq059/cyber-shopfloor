@@ -1,58 +1,137 @@
 'use client';
 
+import { useMemo, useState } from 'react';
+import { DoorOpen, Globe, Truck, type LucideIcon } from 'lucide-react';
 import type { Company } from '@/lib/schema/company';
 import type { AssetStatus } from '@/lib/engine/progress';
-import type { FactoryLayout } from '@/lib/factory/layout';
+import type { FactoryLayout, Rect } from '@/lib/factory/layout';
+import { BADGE_FONT, BADGE_H, BADGE_ICON, deviceBadge, roundedPath, textWidth, vanBox, zoneTitle, type Route, type RoutingResult } from '@/lib/factory/routing';
+import { connectionVisibility, type Layers } from '@/lib/factory/layers';
+import { initials, RISK_TEXT, SCOPE_TEXT, type AssetOverlay, type ZoneRisk } from '@/lib/factory/overlays';
+import { placeLabels, type LabelRequest } from '@/lib/factory/labels2d';
 import { PALETTE, ROLE_GREYS, STATE_COLOURS, STATE_MARK } from './palette';
 import type { Selection } from './types';
+import { CATEGORY_ICON } from './icons';
 
-const CAT_SHORT = { IT: 'IT', OT: 'OT', Network: 'Net', Mobile: 'Mob', Cloud: 'Cld', IoT: 'IoT' } as const;
 
-/** Shrinks a label's font size (in world units) so it fits the width, using an average glyph width. */
-function fitFont(text: string, width: number, max: number): number {
-  return Math.max(0.55, Math.min(max, width / (text.length * 0.56)));
-}
+const clean = (s: string) => s.replace(/\s*\(fictional\)$/i, '');
+const LABEL_FONT = 0.55;
+const LINE_H = 0.78;
 
-/**
- * 2D floor plan (SPEC §16): shown when WebGL isn't available or the learner picks "Simple view".
- * Uses the same layout as the 3D view. It's a picture for mouse and touch users; keyboard and
- * screen-reader users use the side list, which mirrors everything here.
- */
-export function FloorPlan2D({
-  company,
-  layout,
-  statuses,
-  selection,
-  onSelect,
-  theme,
-}: {
+export type FloorPlanProps = {
   company: Company;
   layout: FactoryLayout;
+  routing: RoutingResult;
   statuses: Map<string, AssetStatus>;
   selection: Selection | null;
   onSelect: (s: Selection | null) => void;
   theme: 'light' | 'dark';
-}) {
-  const pad = 2;
-  const b = layout.bounds;
-  const minX = Math.min(b.x, ...layout.zones.map((z) => z.rect.x)) - pad - 6; // room for supplier names
-  const minZ = Math.min(b.z, ...layout.zones.map((z) => z.rect.z)) - pad;
-  const maxX = Math.max(b.x + b.w, ...layout.zones.map((z) => z.rect.x + z.rect.w)) + pad;
-  const maxZ = Math.max(b.z + b.d, ...layout.zones.map((z) => z.rect.z + z.rect.d)) + pad;
+  layers: Layers;
+  overlays: Map<string, AssetOverlay>;
+  /** Risk tint per area (risk overlay); undefined = off. */
+  risk?: Map<string, ZoneRisk>;
+  /** Ids involved in an effect that is playing: their connections show whatever the layers say. */
+  activeIds?: Set<string>;
+};
+
+/**
+ * 2D floor plan (SPEC §16): the same layout and cable routes as the 3D view, drawn as a plan. Layers decide what's
+ * shown; connections for the selection (or a playing effect) always show. Devices, people and vans can be focused
+ * with the keyboard; the side list mirrors everything for screen-reader users.
+ */
+export function FloorPlan2D({ company, layout, routing, statuses, selection, onSelect, theme, layers, overlays, risk, activeIds }: FloorPlanProps) {
   const P = PALETTE[theme];
   const fg = theme === 'dark' ? '#ffffff' : '#111111';
   const bg = theme === 'dark' ? '#1a1a1a' : '#ffffff';
-  const sel = (kind: Selection['kind'], id: string) => selection?.kind === kind && selection.id === id;
-  const assetsById = new Map(company.assets.map((a) => [a.id, a]));
-  const selectedSupplier = selection?.kind === 'supplier' ? selection.id : null;
+  const muted = theme === 'dark' ? '#b3b3b3' : '#4d4d4d';
+  const [focus, setFocus] = useState<string | null>(null);
+
+  const assetsById = useMemo(() => new Map(company.assets.map((a) => [a.id, a])), [company]);
+  const zoneOfAsset = useMemo(() => new Map(company.assets.map((a) => [a.id, a.zoneId])), [company]);
+  const isSel = (kind: Selection['kind'], id: string) => selection?.kind === kind && selection.id === id;
+  const selectedZone = selection?.kind === 'zone' ? selection.id : null;
+
+  const touches = (r: Route) => {
+    if (!selection) return false;
+    if (selection.kind === 'asset' || selection.kind === 'supplier') return r.ids.includes(selection.id);
+    if (selection.kind === 'zone') return [r.from, r.to].some((id) => zoneOfAsset.get(id) === selection.id);
+    return false;
+  };
+  const layerOf = (r: Route): boolean => (r.kind === 'supplier' ? layers.suppliers : r.kind === 'dataflow' ? layers.dataflows : layers.network);
+  const routeVis = (r: Route) => connectionVisibility(layerOf(r), touches(r), selection !== null, !!activeIds && r.ids.some((id) => activeIds.has(id)));
+
+  // View box: the site plus room for the vans, the internet marker and labels.
+  const pad = 2;
+  const b = layout.bounds;
+  const minX = Math.min(b.x, routing.internet[0] - 3) - pad - 4;
+  const minZ = Math.min(b.z, routing.internet[1] - 1.5) - pad;
+  const maxX = b.x + b.w + pad;
+  const maxZ = b.z + b.d + pad + 1.5;
+  const view: Rect = { x: minX, z: minZ, w: maxX - minX, d: maxZ - minZ };
+
+  const showDevices = layers.devices || selection?.kind === 'asset';
+  const supplierVisible = (id: string) => layers.suppliers || isSel('supplier', id) || routing.routes.some((r) => r.kind === 'supplier' && r.ids.includes(id) && routeVis(r) !== 'hidden');
+
+  // Labels under each device (status and module chips), supplier names, and the focused/selected thing's name.
+  const labels = useMemo(() => {
+    const req: (LabelRequest & { lines: { text: string; tone?: 'bad' | 'warn' | 'ok' | 'ink' }[] })[] = [];
+    if (showDevices) {
+      for (const a of layout.assets) {
+        const lines: { text: string; tone?: 'bad' | 'warn' | 'ok' | 'ink' }[] = [];
+        const st = statuses.get(a.assetId);
+        const ov = overlays.get(a.assetId);
+        const named = isSel('asset', a.assetId) || focus === a.assetId;
+        if (named) lines.push({ text: clean(assetsById.get(a.assetId)?.name ?? ''), tone: 'ink' });
+        if (st) lines.push({ text: `${STATE_MARK[st.state]} ${st.label}`, tone: st.state === 'compromised' ? 'bad' : st.state === 'atRisk' ? 'warn' : 'ok' });
+        if (layers.scope && ov?.scope) lines.push({ text: `${SCOPE_TEXT[ov.scope].mark} ${SCOPE_TEXT[ov.scope].text}`, tone: ov.scope === 'advice' ? 'warn' : 'ink' });
+        if (layers.findings && ov && ov.openFindings.length) lines.push({ text: `◆ ${ov.openFindings.length} open finding${ov.openFindings.length === 1 ? '' : 's'}`, tone: 'warn' });
+        if (layers.sample && ov && ov.sampled) lines.push({ text: `◎ Sampled${ov.sampled > 1 ? ` ×${ov.sampled}` : ''}`, tone: 'ink' });
+        if (!lines.length) continue;
+        const w = Math.max(...lines.map((l) => textWidth(l.text, LABEL_FONT))) + 0.4;
+        req.push({ id: `a:${a.assetId}`, anchor: deviceBadge(a).box, w, h: lines.length * LINE_H + 0.15, priority: named ? 3 : st?.state === 'compromised' ? 2 : 1, lines });
+      }
+    }
+    for (const s of layout.suppliers) {
+      if (!supplierVisible(s.supplierId)) continue;
+      const name = clean(company.suppliers.find((x) => x.id === s.supplierId)?.name ?? '');
+      req.push({ id: `s:${s.supplierId}`, anchor: vanBox(s.position), w: textWidth(name, LABEL_FONT) + 0.4, h: LINE_H + 0.15, priority: isSel('supplier', s.supplierId) ? 3 : 0, lines: [{ text: name, tone: 'ink' }] });
+    }
+    if (layers.people) {
+      for (const p of layout.people) {
+        if (!(isSel('person', p.personId) || focus === p.personId)) continue;
+        const person = company.people.find((x) => x.id === p.personId);
+        const text = person ? `${person.name} · ${person.jobTitle}` : '';
+        req.push({ id: `p:${p.personId}`, anchor: { x: p.position[0] - 0.6, z: p.position[2] - 0.6, w: 1.2, d: 1.2 }, w: textWidth(text, LABEL_FONT) + 0.4, h: LINE_H + 0.15, priority: 4, lines: [{ text, tone: 'ink' }] });
+      }
+    }
+    const blockers: Rect[] = [
+      ...(layers.areas ? layout.zones.map((z, i) => zoneTitle(z, i).box) : []),
+      ...(showDevices ? layout.assets.map((a) => deviceBadge(a).box) : []),
+      ...layout.suppliers.filter((s) => supplierVisible(s.supplierId)).map((s) => vanBox(s.position)),
+    ];
+    const placed = new Map(placeLabels(req, blockers, view).map((p) => [p.id, p]));
+    return req.map((r) => ({ ...r, box: placed.get(r.id)!.box, leader: placed.get(r.id)!.leader }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, statuses, overlays, layers, selection, focus, company, theme]);
+
+  const tone = (t?: string) => (t === 'bad' ? STATE_COLOURS.compromised : t === 'warn' ? (theme === 'dark' ? '#ffa366' : '#a8410a') : t === 'ok' ? (theme === 'dark' ? '#86d68b' : '#1d5e21') : fg);
+  const keySelect = (s: Selection) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect(s);
+    }
+  };
+  const visibleRoutes = routing.routes.map((r) => ({ r, vis: routeVis(r) })).filter((x) => x.vis !== 'hidden');
+  const anyNetwork = visibleRoutes.some((x) => x.r.kind === 'internet' || x.r.kind === 'dataflow');
+  const anySupplier = visibleRoutes.some((x) => x.r.kind === 'supplier');
 
   return (
-    <div className="h-full w-full overflow-auto">
+    <div className="h-full w-full overflow-auto" data-testid="floor-plan">
       <svg
-        viewBox={`${minX} ${minZ} ${maxX - minX} ${maxZ - minZ}`}
-        className="h-full min-h-[360px] w-full min-w-[600px]"
-        role="img"
-        aria-label={`Floor plan of ${company.name}. Use the list beside it to explore with a keyboard or screen reader.`}
+        viewBox={`${view.x} ${view.z} ${view.w} ${view.d}`}
+        className="h-full min-h-[360px] w-full min-w-[640px]"
+        role="group"
+        aria-label={`Floor plan of ${company.name}. Devices, people and vans can be selected; the list beside the plan has everything as text.`}
         onClick={() => onSelect(null)}
       >
         <defs>
@@ -60,120 +139,247 @@ export function FloorPlan2D({
             <rect width="0.8" height="0.8" fill={P.hazard[0]} />
             <rect width="0.4" height="0.8" fill={P.hazard[1]} />
           </pattern>
+          <pattern id="risk-high" width="0.7" height="0.7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="0.7" height="0.7" fill={STATE_COLOURS.compromised} fillOpacity="0.1" />
+            <rect width="0.14" height="0.7" fill={STATE_COLOURS.compromised} fillOpacity="0.4" />
+          </pattern>
+          <pattern id="risk-medium" width="0.9" height="0.9" patternUnits="userSpaceOnUse">
+            <rect width="0.9" height="0.9" fill={STATE_COLOURS.atRisk} fillOpacity="0.08" />
+            <circle cx="0.45" cy="0.45" r="0.12" fill={STATE_COLOURS.atRisk} fillOpacity="0.5" />
+          </pattern>
+          <pattern id="risk-low" width="1" height="1" patternUnits="userSpaceOnUse">
+            <rect width="1" height="1" fill={STATE_COLOURS.fixed} fillOpacity="0.06" />
+          </pattern>
         </defs>
-        <rect x={minX} y={minZ} width={maxX - minX} height={maxZ - minZ} fill={P.bg} />
-        {layout.zones.map((z) => (
-          <g key={z.zoneId} onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'zone', id: z.zoneId }))} className="cursor-pointer">
-            <rect
-              x={z.rect.x}
-              y={z.rect.z}
-              width={z.rect.w}
-              height={z.rect.d}
-              fill={P.zone[z.type]}
-              stroke={fg}
-              strokeWidth={sel('zone', z.zoneId) ? 0.35 : 0.12}
-              strokeDasharray={z.kind === 'cloud' ? '0.8 0.5' : undefined}
-            />
-            {z.kind === 'floor' && (
-              // Painted safety-yellow boundary line, as on the shop floor
-              <rect x={z.rect.x + 0.3} y={z.rect.z + 0.3} width={z.rect.w - 0.6} height={z.rect.d - 0.6} fill="none" stroke={P.walkway} strokeWidth={0.14} pointerEvents="none" />
-            )}
-            <text x={z.rect.x + 0.5} y={z.rect.z + 1.3} fontSize={fitFont(z.name, z.rect.w - 1, 1.05)} fontWeight={700} fill={fg} fontStretch="condensed">
-              {String(layout.zones.indexOf(z) + 1).padStart(2, '0')} {z.name.toUpperCase()}
-            </text>
-            {z.kind === 'cloud' && (
-              <text x={z.rect.x + 0.5} y={z.rect.z + 2.3} fontSize={fitFont('(cloud, above the site)', z.rect.w - 1, 0.75)} fill={fg}>
-                (cloud, above the site)
-              </text>
-            )}
-          </g>
-        ))}
+        <rect x={view.x} y={view.z} width={view.w} height={view.d} fill={P.bg} />
 
-        {/* Supplier links first so markers sit on top */}
-        {layout.suppliers.map((s) => {
-          const supplier = company.suppliers.find((x) => x.id === s.supplierId);
-          return s.links.map((l) => (
-            <line
-              key={`${s.supplierId}-${l.assetId}`}
-              x1={s.position[0] + 1.2}
-              y1={s.position[2]}
-              x2={l.to[0]}
-              y2={l.to[2]}
-              stroke={selectedSupplier === s.supplierId ? P.select : P.link}
-              strokeWidth={selectedSupplier === s.supplierId ? 0.3 : 0.12}
-              data-access={supplier?.access}
-              strokeDasharray="0.6 0.4"
-              opacity={!selectedSupplier || selectedSupplier === s.supplierId ? 0.9 : 0.25}
-            />
-          ));
-        })}
-
-        {layout.assets.map((a) => {
-          const st = statuses.get(a.assetId);
-          const s = sel('asset', a.assetId);
-          const [x, , z] = a.position;
+        {/* Areas */}
+        {layout.zones.map((z, i) => {
+          const t = zoneTitle(z, i);
+          const r = risk?.get(z.zoneId);
+          const sel = selectedZone === z.zoneId;
           return (
-            <g key={a.assetId} onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'asset', id: a.assetId }))} className="cursor-pointer">
-              {a.category === 'OT' && <rect x={x - 1.45} y={z - 1.25} width={2.9} height={2.5} fill="none" stroke="url(#hazard2d)" strokeWidth={0.3} />}
-              {st && <circle cx={x} cy={z} r={1.0} fill="none" stroke={STATE_COLOURS[st.state]} strokeWidth={0.3} />}
-              <rect x={x - 0.8} y={z - 0.6} width={1.6} height={1.2} fill={bg} stroke={fg} strokeWidth={s ? 0.3 : 0.1} />
-              <text x={x} y={z + 0.3} fontSize={0.75} textAnchor="middle" fontWeight={700} fill={fg}>
-                {CAT_SHORT[a.category]}
-              </text>
-              {st && (
-                <text x={x} y={z + 1.9} fontSize={0.7} textAnchor="middle" fontWeight={700} fill={fg}>
-                  {STATE_MARK[st.state]} {st.label}
-                </text>
+            <g key={z.zoneId} data-zone={z.zoneId} onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'zone', id: z.zoneId }))} className="cursor-pointer">
+              <rect
+                x={z.rect.x}
+                y={z.rect.z}
+                width={z.rect.w}
+                height={z.rect.d}
+                fill={layers.areas ? P.zone[z.type] : 'none'}
+                stroke={fg}
+                strokeOpacity={layers.areas || sel ? 1 : 0.35}
+                strokeWidth={sel ? 0.35 : 0.12}
+                strokeDasharray={z.kind === 'cloud' ? '0.8 0.5' : undefined}
+              />
+              {r && r.level !== 'none' && <rect x={z.rect.x} y={z.rect.z} width={z.rect.w} height={z.rect.d} fill={`url(#risk-${r.level})`} pointerEvents="none" data-risk={r.level} />}
+              {layers.areas && z.kind === 'floor' && (
+                <rect x={z.rect.x + 0.3} y={z.rect.z + 0.3} width={z.rect.w - 0.6} height={z.rect.d - 0.6} fill="none" stroke={P.walkway} strokeWidth={0.14} pointerEvents="none" />
               )}
-              {s && (
-                <text x={x} y={z - 1.0} fontSize={0.75} textAnchor="middle" fontWeight={700} fill={fg}>
-                  {assetsById.get(a.assetId)?.name}
+              {(layers.areas || sel) && (
+                <>
+                  <rect x={t.box.x} y={t.box.z} width={t.box.w} height={t.box.d} fill={layers.areas ? P.zone[z.type] : bg} />
+                  <text x={t.box.x + 0.15} y={t.box.z + t.size * 1.02} fontSize={t.size} fontWeight={700} fill={fg} fontStretch="condensed">
+                    {t.text}
+                  </text>
+                  {t.subtitle && (
+                    <text x={t.box.x + 0.15} y={t.box.z + t.size * 1.02 + 0.75} fontSize={0.55} fill={muted}>
+                      {t.subtitle}
+                    </text>
+                  )}
+                </>
+              )}
+              {r && r.level !== 'none' && (
+                <text x={z.rect.x + z.rect.w - 0.4} y={z.rect.z + z.rect.d - 0.45} fontSize={0.6} fontWeight={700} textAnchor="end" fill={tone(r.level === 'high' ? 'bad' : r.level === 'medium' ? 'warn' : 'ok')} paintOrder="stroke" stroke={bg} strokeWidth={0.25}>
+                  {RISK_TEXT[r.level].mark} {RISK_TEXT[r.level].text}
                 </text>
               )}
             </g>
           );
         })}
 
-        {layout.people.map((p) => {
-          const person = company.people.find((x) => x.id === p.personId);
-          return (
-            <circle
-              key={p.personId}
-              cx={p.position[0]}
-              cy={p.position[2]}
-              r={0.45}
-              fill={person ? ROLE_GREYS[person.role] : '#9e9e9e'}
-              stroke={fg}
-              strokeWidth={sel('person', p.personId) ? 0.3 : 0.08}
-              className="cursor-pointer"
-              onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'person', id: p.personId }))}
-            />
-          );
-        })}
-
-        {layout.suppliers.map((s) => {
-          const supplier = company.suppliers.find((x) => x.id === s.supplierId);
-          return (
-            <g key={s.supplierId} onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'supplier', id: s.supplierId }))} className="cursor-pointer">
-              <rect
-                x={s.position[0] - 1.2}
-                y={s.position[2] - 0.7}
-                width={2.4}
-                height={1.4}
-                fill={bg}
-                stroke={fg}
-                strokeWidth={sel('supplier', s.supplierId) ? 0.3 : 0.1}
+        {/* Connections: routed along the corridors, drawn under everything else */}
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
+          {visibleRoutes.map(({ r, vis }) => {
+            const hi = touches(r);
+            return (
+              <path
+                key={r.id}
+                d={roundedPath(r.points)}
+                data-route={r.kind}
+                stroke={hi ? fg : P.link}
+                strokeWidth={hi ? 0.2 : 0.12}
+                strokeOpacity={vis === 'faded' ? 0.15 : 1}
+                strokeDasharray={r.kind === 'supplier' ? '0.6 0.35' : r.kind === 'dataflow' ? '0.15 0.35' : undefined}
+                className={layers.dataflows && r.kind !== 'supplier' ? 'flow-dash' : undefined}
               />
-              <text x={s.position[0]} y={s.position[2] + 0.3} fontSize={0.7} textAnchor="middle" fontWeight={700} fill={fg}>
+            );
+          })}
+          {layers.dataflows &&
+            visibleRoutes
+              .filter(({ r }) => r.kind === 'network' || r.kind === 'cloud' || r.kind === 'internet')
+              .map(({ r, vis }) => <path key={`f-${r.id}`} d={roundedPath(r.points)} stroke={fg} strokeWidth={0.12} strokeDasharray="0.15 0.9" strokeOpacity={vis === 'faded' ? 0.15 : 0.9} className="flow-dash" />)}
+        </g>
+
+        {/* Internet and the site entrance, when something connects to them */}
+        {(anyNetwork || layers.network) && routing.routerId && (
+          <Marker x={routing.internet[0]} z={routing.internet[1]} icon={Globe} label="Internet" fg={fg} bg={bg} />
+        )}
+        {(anySupplier || layers.suppliers) && <Marker x={routing.entrance[0]} z={routing.entrance[1]} icon={DoorOpen} label="Site entrance" fg={fg} bg={bg} small />}
+
+        {/* Devices */}
+        {showDevices &&
+          layout.assets.map((a) => {
+            const st = statuses.get(a.assetId);
+            const sel = isSel('asset', a.assetId);
+            const { label, box } = deviceBadge(a);
+            const Icon = CATEGORY_ICON[a.category];
+            const asset = assetsById.get(a.assetId);
+            const ov = overlays.get(a.assetId);
+            const sampled = layers.sample && ov && ov.sampled > 0;
+            return (
+              <g
+                key={a.assetId}
+                data-asset={a.assetId}
+                role="button"
+                tabIndex={0}
+                aria-label={`${asset?.name}, ${label}${st ? `, ${st.label}` : ''}`}
+                aria-pressed={sel}
+                onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'asset', id: a.assetId }))}
+                onKeyDown={keySelect({ kind: 'asset', id: a.assetId })}
+                onFocus={() => setFocus(a.assetId)}
+                onBlur={() => setFocus(null)}
+                onMouseEnter={() => setFocus(a.assetId)}
+                onMouseLeave={() => setFocus(null)}
+                className="cursor-pointer outline-none focus-visible:[&>rect.badge-box]:stroke-[0.35]"
+              >
+                {a.category === 'OT' && <rect x={box.x - 0.35} y={box.z - 0.35} width={box.w + 0.7} height={box.d + 0.7} fill="none" stroke="url(#hazard2d)" strokeWidth={0.3} />}
+                {sampled && <rect x={box.x - 0.6} y={box.z - 0.6} width={box.w + 1.2} height={box.d + 1.2} fill="none" stroke={fg} strokeWidth={0.12} strokeDasharray="0.5 0.3" />}
+                <rect
+                  className="badge-box"
+                  x={box.x}
+                  y={box.z}
+                  width={box.w}
+                  height={box.d}
+                  rx={0.12}
+                  fill={bg}
+                  stroke={st ? STATE_COLOURS[st.state] : fg}
+                  strokeWidth={sel || focus === a.assetId ? 0.32 : st ? 0.22 : 0.1}
+                />
+                <Icon x={box.x + 0.25} y={a.position[2] - BADGE_ICON / 2} width={BADGE_ICON} height={BADGE_ICON} color={fg} strokeWidth={2.2} aria-hidden="true" />
+                <text x={box.x + 0.25 + BADGE_ICON + 0.2} y={a.position[2] + BADGE_FONT * 0.36} fontSize={BADGE_FONT} fontWeight={700} fill={fg}>
+                  {label}
+                </text>
+                {sel && <rect x={box.x - 0.15} y={box.z - 0.15} width={box.w + 0.3} height={BADGE_H + 0.3} rx={0.2} fill="none" stroke={fg} strokeWidth={0.08} />}
+              </g>
+            );
+          })}
+
+        {/* People: initials in a circle; name on hover, focus or selection */}
+        {layers.people &&
+          layout.people.map((p) => {
+            const person = company.people.find((x) => x.id === p.personId);
+            const sel = isSel('person', p.personId);
+            const [x, , z] = p.position;
+            return (
+              <g
+                key={p.personId}
+                role="button"
+                tabIndex={0}
+                aria-label={person ? `${person.name}, ${person.jobTitle}` : 'Person'}
+                aria-pressed={sel}
+                onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'person', id: p.personId }))}
+                onKeyDown={keySelect({ kind: 'person', id: p.personId })}
+                onFocus={() => setFocus(p.personId)}
+                onBlur={() => setFocus(null)}
+                onMouseEnter={() => setFocus(p.personId)}
+                onMouseLeave={() => setFocus(null)}
+                className="cursor-pointer outline-none"
+              >
+                <circle cx={x} cy={z} r={0.55} fill={person ? ROLE_GREYS[person.role] : '#9e9e9e'} stroke={fg} strokeWidth={sel || focus === p.personId ? 0.24 : 0.08} />
+              </g>
+            );
+          })}
+
+        {/* Initials drawn on top of the person markers, outside the buttons (their accessible name is the full name) */}
+        {layers.people && (
+          <g pointerEvents="none" aria-hidden="true">
+            {layout.people.map((p) => {
+              const person = company.people.find((x) => x.id === p.personId);
+              return (
+                <text key={p.personId} x={p.position[0]} y={p.position[2] + 0.18} fontSize={0.48} fontWeight={700} textAnchor="middle" fill={person && ['manager', 'operator'].includes(person.role) ? '#ffffff' : '#111111'}>
+                  {initials(person?.name ?? '', person?.jobTitle)}
+                </text>
+              );
+            })}
+          </g>
+        )}
+
+        {/* Suppliers: vans outside the site */}
+        {layout.suppliers.map((s) => {
+          if (!supplierVisible(s.supplierId)) return null;
+          const supplier = company.suppliers.find((x) => x.id === s.supplierId);
+          const sel = isSel('supplier', s.supplierId);
+          const box = vanBox(s.position);
+          return (
+            <g
+              key={s.supplierId}
+              role="button"
+              tabIndex={0}
+              aria-label={`${clean(supplier?.name ?? '')}, supplier van`}
+              aria-pressed={sel}
+              onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'supplier', id: s.supplierId }))}
+              onKeyDown={keySelect({ kind: 'supplier', id: s.supplierId })}
+              className="cursor-pointer outline-none"
+            >
+              <rect x={box.x} y={box.z} width={box.w} height={box.d} rx={0.12} fill={sel ? P.walkway : bg} stroke={fg} strokeWidth={sel ? 0.3 : 0.1} />
+              <Truck x={box.x + 0.2} y={s.position[2] - 0.38} width={0.76} height={0.76} color={sel ? '#111111' : fg} strokeWidth={2.2} aria-hidden="true" />
+              <text x={box.x + 1.1} y={s.position[2] + 0.2} fontSize={0.55} fontWeight={700} fill={sel ? '#111111' : fg}>
                 Van
               </text>
-              <text x={s.position[0]} y={s.position[2] + 1.6} fontSize={0.7} textAnchor="middle" fill={fg}>
-                {supplier?.name.replace(/\s*\(fictional\)$/i, '')}
-              </text>
             </g>
           );
         })}
+
+        {/* Labels last, on solid backgrounds, so lines never run through text */}
+        <g pointerEvents="none">
+          {labels.map((l) => (
+            <g key={l.id} data-label={l.id}>
+              {l.leader && <Leader from={l.box} to={l.anchor} stroke={fg} />}
+              <rect x={l.box.x} y={l.box.z} width={l.box.w} height={l.box.d} rx={0.1} fill={bg} stroke={fg} strokeOpacity={0.35} strokeWidth={0.05} />
+              {l.lines.map((line, i) => (
+                <text key={i} x={l.box.x + 0.2} y={l.box.z + 0.1 + (i + 1) * LINE_H - 0.2} fontSize={LABEL_FONT} fontWeight={700} fill={tone(line.tone)}>
+                  {line.text}
+                </text>
+              ))}
+            </g>
+          ))}
+        </g>
       </svg>
     </div>
+  );
+}
+
+/** A thin line from a label that had to move back to the thing it belongs to. */
+function Leader({ from, to, stroke }: { from: Rect; to: Rect; stroke: string }) {
+  const tx = to.x + to.w / 2;
+  const tz = to.z + to.d / 2;
+  const fx = Math.max(from.x, Math.min(tx, from.x + from.w));
+  const fz = Math.max(from.z, Math.min(tz, from.z + from.d));
+  const ex = Math.max(to.x, Math.min(fx, to.x + to.w));
+  const ez = Math.max(to.z, Math.min(fz, to.z + to.d));
+  return <line x1={fx} y1={fz} x2={ex} y2={ez} stroke={stroke} strokeWidth={0.06} strokeOpacity={0.7} />;
+}
+
+function Marker({ x, z, icon: Icon, label, fg, bg, small = false }: { x: number; z: number; icon: LucideIcon; label: string; fg: string; bg: string; small?: boolean }) {
+  const w = 0.25 + 0.75 + 0.2 + textWidth(label, 0.55) + 0.3;
+  const h = small ? 1.1 : 1.25;
+  return (
+    <g pointerEvents="none" data-marker={label}>
+      <rect x={x - w / 2} y={z - h / 2} width={w} height={h} rx={h / 2} fill={bg} stroke={fg} strokeWidth={0.1} />
+      <Icon x={x - w / 2 + 0.25} y={z - 0.375} width={0.75} height={0.75} color={fg} strokeWidth={2.2} aria-hidden="true" />
+      <text x={x - w / 2 + 1.2} y={z + 0.2} fontSize={0.55} fontWeight={700} fill={fg}>
+        {label}
+      </text>
+    </g>
   );
 }

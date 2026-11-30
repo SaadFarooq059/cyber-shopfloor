@@ -97,7 +97,7 @@ export function resolveSelector(sel: Selector, ctx: FxContext): FxNode[] {
       const s = company.suppliers.find((x) => x.kind === sel.key);
       const l = s && layout.suppliers.find((x) => x.supplierId === s.id);
       if (s && l) return [{ key: `sup:${s.id}`, name: clean(s.name), pos: [l.position[0], 1.3, l.position[2]] }];
-      return [{ key: 'internet', name: 'the internet', pos: internetPoint(layout) }];
+      return [{ key: 'internet', name: 'the internet', pos: internetPoint(layout, ctx.company) }];
     }
     case 'person': {
       const p = company.people.find((x) => (sel.key === 'board' ? x.isBoardLevel : x.role === sel.key));
@@ -129,7 +129,7 @@ export function resolveSelector(sel: Selector, ctx: FxContext): FxNode[] {
       return [{ key: 'router', name: 'the router', pos: [b.x + b.w / 2, 2.2, b.z + 0.5] }];
     }
     case 'internet':
-      return [{ key: 'internet', name: 'the internet', pos: internetPoint(layout) }];
+      return [{ key: 'internet', name: 'the internet', pos: internetPoint(layout, ctx.company) }];
     case 'carpark':
       return [{ key: 'carpark', name: 'the car park', pos: carParkPoint(layout) }];
   }

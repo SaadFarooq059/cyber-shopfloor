@@ -24,6 +24,8 @@ export type FactoryPalette = {
   post: string;
   select: string;
   link: string;
+  /** Painted cable routes on the floor */
+  cable: string;
   plate: { bg: string; fg: string; border: string };
   hazard: [string, string];
 };
@@ -45,6 +47,7 @@ export const PALETTE: Record<Theme, FactoryPalette> = {
     post: '#7a7a7a',
     select: SIGN_BLACK,
     link: '#6e6e6e',
+    cable: '#2b2b2b',
     plate: { bg: SAFETY_YELLOW, fg: SIGN_BLACK, border: SIGN_BLACK },
     hazard: [SAFETY_YELLOW, SIGN_BLACK],
   },
@@ -61,6 +64,7 @@ export const PALETTE: Record<Theme, FactoryPalette> = {
     post: '#5a5a5a',
     select: '#ffffff',
     link: '#8c8c8c',
+    cable: '#c4c4c4',
     plate: { bg: SIGN_BLACK, fg: SAFETY_YELLOW, border: SAFETY_YELLOW },
     hazard: [SAFETY_YELLOW, SIGN_BLACK],
   },

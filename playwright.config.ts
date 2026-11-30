@@ -1,14 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Smoke tests run against the static export in /out (run `npm run build` first).
+// Smoke tests run against the static export in /out (run `npm run build` first). E2E_PORT picks another port if 4173 is busy.
+const port = Number(process.env.E2E_PORT ?? 4173);
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4173' },
+  use: { baseURL: `http://localhost:${port}` },
   webServer: {
-    command: 'npx serve out -l 4173 --no-clipboard',
-    url: 'http://localhost:4173',
+    command: `npx serve out -l ${port} --no-clipboard`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
   },
   projects: [

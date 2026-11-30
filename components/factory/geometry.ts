@@ -5,7 +5,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { FactoryLayout, Vec3 } from '@/lib/factory/layout';
+import { trayPath } from '@/lib/factory/network';
 import type { Part } from './models';
+import type { Route } from '@/lib/factory/routing';
 import { PALETTE, toGrey } from './palette';
 
 const tmpColor = new THREE.Color();
@@ -199,16 +201,56 @@ export function cloudPostsGeometry(layout: FactoryLayout): THREE.BufferGeometry 
   return pieces.length ? merge(pieces) : null;
 }
 
-/** Arched supplier access lines as one line-segment geometry (one draw call for all of them). */
-export function linkGeometry(links: { from: Vec3; to: Vec3 }[]): THREE.BufferGeometry {
+/** Overhead cable-tray lines (right angles, see trayPath) for many links as one line-segment geometry (one draw call). */
+export function linkGeometry(links: { from: Vec3; to: Vec3 }[], lift = 2): THREE.BufferGeometry {
   const positions: number[] = [];
   for (const { from, to } of links) {
-    const mid = new THREE.Vector3((from[0] + to[0]) / 2, Math.max(from[1], to[1]) + 2, (from[2] + to[2]) / 2);
-    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(...from), mid, new THREE.Vector3(...to));
-    const p = curve.getPoints(24);
-    for (let i = 0; i < p.length - 1; i++) positions.push(p[i]!.x, p[i]!.y, p[i]!.z, p[i + 1]!.x, p[i + 1]!.y, p[i + 1]!.z);
+    const p = trayPath(from, to, lift);
+    for (let i = 0; i < p.length - 1; i++) positions.push(...p[i]!, ...p[i + 1]!);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   return g;
+}
+
+/**
+ * A route from lib/factory/routing.ts in 3D: floor routes are painted on the ground; links to the cloud and the
+ * internet rise vertically from the router (or a field sensor), then run at height in straight lines.
+ */
+export function route3d(r: Route, layout: FactoryLayout, internet: Vec3): Vec3[] {
+  const y = 0.075;
+  const ground = r.points.map(([x, z]) => [x, y, z] as Vec3);
+  const asset = (id: string) => layout.assets.find((a) => a.assetId === id);
+  const rise = (from: Vec3, to: Vec3, h: number): Vec3[] => [from, [from[0], h, from[2]], [to[0], h, from[2]], [to[0], h, to[2]]];
+  if (r.kind === 'internet') {
+    const a = asset(r.from);
+    return a ? [[a.position[0], a.position[1] + 1.9, a.position[2]], internet] : ground;
+  }
+  if (r.kind === 'cloud' || r.kind === 'dataflow') {
+    const from = asset(r.from);
+    const to = r.to === 'internet' ? undefined : asset(r.to);
+    if (!from) return ground;
+    const start: Vec3 = [from.position[0], from.position[1] + 1.4, from.position[2]];
+    if (!to) return rise(start, internet, internet[1]);
+    return rise(start, to.position, to.position[1] + 0.4);
+  }
+  return ground;
+}
+
+/** Thin flat strips (or posts, for vertical runs) along orthogonal 3D paths, merged into one geometry. */
+export function cableGeometry(paths: Vec3[][], width: number): THREE.BufferGeometry | null {
+  const pieces: THREE.BufferGeometry[] = [];
+  for (const p of paths) {
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[i]!;
+      const b = p[i + 1]!;
+      const dx = Math.abs(b[0] - a[0]);
+      const dy = Math.abs(b[1] - a[1]);
+      const dz = Math.abs(b[2] - a[2]);
+      if (dx + dy + dz < 1e-4) continue;
+      const vertical = dy > dx && dy > dz;
+      pieces.push(box(dx + width, vertical ? dy : 0.012, dz + width, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, '#ffffff'));
+    }
+  }
+  return pieces.length ? merge(pieces) : null;
 }

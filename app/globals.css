@@ -682,6 +682,35 @@ body {
   animation: fx-fade-out 400ms var(--ease-out) both;
 }
 
+/* Data-flow dashes on the floor plan: dashes drift along the cable (static under reduced motion). */
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -2.1;
+  }
+}
+.flow-dash {
+  animation: flow-dash 1.4s linear infinite;
+}
+
+/* 3D labels moved out of the way get a thin leader back to their thing (components/factory/LabelDeclutter.tsx). */
+[data-label] {
+  position: relative;
+}
+[data-lead]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: max(0px, var(--lead, 0px));
+  background: var(--fg);
+}
+[data-lead='up']::after {
+  top: 100%;
+}
+[data-lead='down']::after {
+  bottom: 100%;
+}
+
 .print-only,
 .print-url {
   display: none;
