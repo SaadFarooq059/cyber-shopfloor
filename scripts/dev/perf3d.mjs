@@ -1,6 +1,6 @@
 // Dev tool: measures the 3D factory from outside the app (no app code needed).
 // Counts WebGL draw calls per rendered frame, frames rendered while idle, and frames rendered per second
-// during a continuous camera orbit. Usage: node scripts/dev/perf3d.mjs <baseURL> [--gpu]
+// during a continuous camera orbit. Usage: [QUALITY=high|low] node scripts/dev/perf3d.mjs <baseURL> [--gpu] [--uncapped]
 import { chromium } from '@playwright/test';
 
 const base = process.argv[2] ?? 'http://localhost:4173';
@@ -24,7 +24,9 @@ await page.addInitScript(() => {
   requestAnimationFrame(tick);
 });
 const t0 = Date.now();
-await page.goto(base + '/company/' + (process.env.F3D ? '?f3d=' + process.env.F3D : ''));
+// QUALITY=high|low forces the 3D quality level (?quality=…); otherwise the app chooses.
+const query = [process.env.F3D ? `f3d=${process.env.F3D}` : '', process.env.QUALITY ? `quality=${process.env.QUALITY}` : ''].filter(Boolean).join('&');
+await page.goto(base + '/company/' + (query ? `?${query}` : ''));
 await page.locator('canvas').first().waitFor({ timeout: 20000 });
 await page.waitForFunction(() => window.__perf.frames.length > 0, null, { timeout: 20000 });
 const firstFrameMs = Date.now() - t0;

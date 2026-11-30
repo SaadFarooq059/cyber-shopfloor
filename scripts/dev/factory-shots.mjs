@@ -63,6 +63,8 @@ async function shoot(companyId, theme, viewport, sizeName) {
     const count = await zones.count();
     for (let i = 0; i < count; i++) {
       await zones.nth(i).click();
+      // Clicking the list scrolls the page: bring the picture back under the sticky header.
+      await canvas.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70));
       await settle(page, view === '3d' ? 1500 : 500);
       await canvas.screenshot({ path: name(view, `zone${String(i + 1).padStart(2, '0')}`) });
     }

@@ -90,7 +90,7 @@ them all and fails the build on any error.
 | `import/` | The company adapter (`companyAdapter.ts`), overrides (`overrides.ts`), Module C defaults (`plusDefaults.ts`) and the Node helper used by the import script |
 | `engine/` | Pure engines: `tokens.ts` (fill scenario roles from a company), `run.ts` (scenario runs and impact meters), `progress.ts` (saved-progress shapes and derived views such as asset status), `essentials.ts` (Module B scoring), `plus.ts` (Module C results and sampling), `shapes.ts` (empty progress) |
 | `fx/` | The effects system: `engine.ts` (resolve, schedule, draw-at-time), `select.ts` (target selectors), `useFxTimeline.ts` (plays cues, announces them), `sound.ts` (optional synthesised tones) |
-| `factory/` | `layout.ts` turns any company into positions for the 3D scene and the 2D plan; `network.ts` works out the router, cloud and internet links the animations draw |
+| `factory/` | `layout.ts` turns any company into positions for both views; `routing.ts` routes every cable at right angles along the corridors (and defines the area titles and device badges it avoids); `layers.ts` the map layers; `overlays.ts` scope, findings, CE+ sample and per-area risk; `arrange.ts` which 3D model each device gets, its units and scale, and the filler props; `site.ts` the yard, road, gate, van bays and car park; `labels2d.ts` label placement on the plan; `network.ts` the router, internet and overhead tray paths effects follow |
 | `store/` | `progress.ts` is the Zustand store for progress (per company), saved to `localStorage` through `safeStorage.ts`, which never throws |
 | `own/` | "Your own company": draft types, validation, readiness answers to findings, conversion to the company template, the builder, the spreadsheet parser, .xlsx and JSON input and output, the IndexedDB store and the in-memory registry |
 | `report/` | `build.ts` assembles the readiness report from company and progress; `exports.ts` writes the .xlsx and JSON versions |
@@ -110,6 +110,33 @@ The 3D factory (`components/factory/Factory3D.tsx`) uses React Three Fiber and i
 and `ssr: false`, so three.js never runs during the build and only downloads on pages that show the factory. Its
 colours come from `components/factory/palette.ts`, which mirrors the CSS tokens. Everything is built from simple
 shapes (`models.ts`, `geometry.ts`); there are no downloaded models, textures or fonts.
+
+## The factory page
+
+`components/factory/FactoryView.tsx` holds the page's state and works everything out once, then hands it to
+whichever view is showing, so the 3D scene and the 2D plan always agree:
+
+- **Layers** (`LayersPanel.tsx`, `lib/factory/layers.ts`): areas, devices and people by default; network, suppliers,
+  data flows and the Module B/C layers on request. A connection shows when its layer is on, when it touches the
+  selection (everything else fades to 15%), or while an effect involves both its ends.
+- **Cable routes** (`lib/factory/routing.ts`): A* on a fine grid, right angles only, never across an area's title,
+  a device or another area's floor; suppliers come in through a site entrance; routes sharing a corridor are spread
+  into lanes. The 2D plan draws them with rounded corners under the labels; the 3D view paints them on the floor
+  and runs cloud and internet links straight up from the router. A unit test checks the rules for every company.
+- **Labels**: placed round their device on the plan (`labels2d.ts`); in 3D, `LabelDeclutter.tsx` nudges HTML labels
+  apart after each frame and draws a leader when one has to move.
+- **3D look**: `arrange.ts` picks a model from each device's name, shows multi-unit devices as several units scaled
+  to their area, and fills free floor with props; `site.ts` builds the site round the building; lighting is a
+  Lightformer environment with contact shadows. Software WebGL starts in low quality (`?quality=high|low` forces
+  a level).
+- **Tools**: search and fly-to (`SearchBox.tsx`), the inspector (`Details.tsx`), the risk overlay, incident replay
+  (`ReplayBar.tsx`, `lib/fx/replay.ts`: the effects clock is replaced by the scrubber), the guided tour
+  (`GuidedTour.tsx`), the mini-map (`MiniMap.tsx`, fed by a small camera store so the page doesn't re-render) and
+  PNG snapshots (`lib/client/snapshot.ts`). The readiness report includes the isometric still (`IsoFactory.tsx`).
+- **Robustness**: camera limits and keyboard controls on the 3D view; WebGL context loss is recovered without a
+  reload, falling back to the 2D plan if the graphics don't come back.
+
+`docs/design/factory-v2/` has before and after screenshots and the frame-rate report.
 
 ### `scripts/`
 

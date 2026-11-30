@@ -14,6 +14,7 @@ It works in a workshop on a projector or on your own on a phone. Everything runs
 - **Your own company.** Model your own business with a guided form or a spreadsheet, then run every module against it. The data stays on your device.
 - **Readiness report** you can print to PDF or export as .xlsx or JSON.
 - **Danzell readiness.** Upload the official Cyber Essentials question set (it's read in your browser, not bundled) and get a per-question readiness workbook.
+- **The factory** in 3D or as a floor plan: switch layers on and off (network, suppliers, data flows, Module B and C results), search and fly to anything, see a device's connections, suppliers, data and findings, tint areas by risk, replay a finished incident on a timeline, and save a snapshot.
 - **Facilitator mode** with playlists, large type and keyboard shortcuts for running a session.
 
 | The factory | Module B: fixing findings | Feedback (dark theme) |

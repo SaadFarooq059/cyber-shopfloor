@@ -13,6 +13,17 @@ export function LabelDeclutter({ labels }: { labels: React.RefObject<HTMLElement
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const last = useRef('');
+  const again = useRef(0);
+  useEffect(() => () => window.clearTimeout(again.current), []);
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) last.current = '';
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   // Labels can appear without a new frame (a layer switched on, a hover): watch the label layer too.
   useEffect(() => {
     const root = labels.current;
@@ -41,6 +52,9 @@ export function LabelDeclutter({ labels }: { labels: React.RefObject<HTMLElement
       if (key === last.current) return;
       last.current = key;
       declutter(els);
+      // Sizes can settle a moment later (web fonts, badges re-rendering): check once more when things are still.
+      window.clearTimeout(again.current);
+      again.current = window.setTimeout(() => declutter(Array.from(root.querySelectorAll<HTMLElement>('[data-label]'))), 300);
     });
   });
   return null;

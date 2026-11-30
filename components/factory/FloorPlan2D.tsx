@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DoorOpen, Globe, Truck, type LucideIcon } from 'lucide-react';
 import type { Company } from '@/lib/schema/company';
 import type { AssetStatus } from '@/lib/engine/progress';
@@ -46,6 +46,12 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
   const muted = theme === 'dark' ? '#b3b3b3' : '#4d4d4d';
   // Keyboard focus and mouse hover are kept apart, so a mouse leaving something never clears keyboard focus.
   const [kbFocus, setKbFocus] = useState<string | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  // Narrow screens scroll the plan sideways: start with the building in view, not the empty edge.
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = (el.scrollWidth - el.clientWidth) * 0.6;
+  }, []);
   const [hover, setHover] = useState<string | null>(null);
   const isFocus = (id: string) => kbFocus === id || hover === id;
 
@@ -131,7 +137,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
   const anySupplier = visibleRoutes.some((x) => x.r.kind === 'supplier');
 
   return (
-    <div className="h-full w-full overflow-auto" data-testid="floor-plan">
+    <div ref={scroller} className="h-full w-full overflow-auto" data-testid="floor-plan">
       <svg
         viewBox={`${view.x} ${view.z} ${view.w} ${view.d}`}
         className="h-full min-h-[360px] w-full min-w-[640px]"
