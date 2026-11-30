@@ -6,6 +6,7 @@
  * editable and saved on this device.
  */
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 import { isOwnCompany, useCompany, useCompanyProgress, useCompanyReady, useContent, useDanzellContent, useOwnContent } from '@/components/providers/ContentProvider';
 import { Disclaimer } from '@/components/ui/Disclaimer';
@@ -16,6 +17,10 @@ import { buildReport, DANZELL_STATUS, FINDING_STATUS, type Report, type FindingS
 import { download, fileSafe } from '@/lib/own/exportJson';
 import type { DanzellStatus } from '@/lib/engine/progress';
 import { ResourceLinks } from '@/components/resources/ResourceLinks';
+import { assetStatuses } from '@/lib/engine/progress';
+
+// Factory snapshot for the report: the isometric still (SVG, prints cleanly, no 3D needed). Loaded with the report.
+const IsoFactory = dynamic(() => import('@/components/factory/IsoFactory').then((m) => m.IsoFactory), { ssr: false });
 
 const FIND_TONE: Record<FindingStatus, 'ok' | 'warn' | 'bad'> = { fixed: 'ok', partly: 'warn', ineffective: 'bad', open: 'bad' };
 const SECTION_TONE: Record<DanzellStatus, 'ok' | 'warn' | 'bad' | 'norm'> = { ready: 'ok', check: 'warn', gap: 'bad', notAssessed: 'norm' };
@@ -34,6 +39,7 @@ export function ReportPage() {
     // The date only changes the "generated" stamp; rebuild when the data does.
     [company, progress, scenarios, essentials, plus, danzell, own],
   );
+  const statuses = useMemo(() => assetStatuses(company, scenarios, progress), [company, scenarios, progress]);
   const date = new Date(report.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const storage = mine ? own.privacyNote : 'Fictional company model. Your progress is stored on this device only.';
   const notes = { disclaimer: mine ? site.disclaimer.ownCompanyText : site.disclaimer.text, storage, notCertification: own.notCertification };
@@ -57,7 +63,17 @@ export function ReportPage() {
         </p>
       ) : (
         <>
-          <Summary r={report} />
+          <Summary
+            r={report}
+            still={
+              <figure className="report-block mt-4 border border-border bg-[#f5f6f7] p-2" data-testid="report-factory">
+                <IsoFactory company={company} statuses={statuses} theme="light" className="mx-auto block h-72 w-full max-w-3xl" />
+                <figcaption className="mt-1 text-sm text-[#4d4d4d]">
+                  Factory snapshot: {company.name}, with each device’s status from your scenario results (▲ compromised, ◆ at risk, ✓ protected).
+                </figcaption>
+              </figure>
+            }
+          />
           <Scope r={report} />
           <Findings r={report} />
           <Danzell r={report} />
@@ -161,7 +177,7 @@ function Table({ caption, head, rows }: { caption: string; head: string[]; rows:
   );
 }
 
-function Summary({ r }: { r: Report }) {
+function Summary({ r, still }: { r: Report; still?: React.ReactNode }) {
   const c = r.company;
   const items: [string, string | number][] = [
     ['What you make', c.description],
@@ -183,6 +199,7 @@ function Summary({ r }: { r: Report }) {
           </div>
         ))}
       </dl>
+      {still}
     </Section>
   );
 }

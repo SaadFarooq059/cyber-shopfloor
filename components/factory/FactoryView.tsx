@@ -9,8 +9,18 @@ import { usePrefersReducedMotion, useResolvedTheme, useWebGL } from '@/lib/clien
 import { useProgress } from '@/lib/store/progress';
 import { computeRoutes } from '@/lib/factory/routing';
 import { DEFAULT_LAYERS, loadLayers, saveLayers, type Layers } from '@/lib/factory/layers';
-import { assetOverlays } from '@/lib/factory/overlays';
+import { assetOverlays, zoneRisks } from '@/lib/factory/overlays';
+import { siteExtras } from '@/lib/factory/site';
+import { activeIdsAt, buildReplay, type Replay } from '@/lib/fx/replay';
+import { snapshotFactory } from '@/lib/client/snapshot';
+import { createCameraStore } from '@/lib/client/cameraStore';
 import { SideList } from './SideList';
+import { SearchBox } from './SearchBox';
+import { MiniMap } from './MiniMap';
+import { GuidedTour, tourSeen } from './GuidedTour';
+import { ReplayBar } from './ReplayBar';
+import { PALETTE } from './palette';
+import type { FactoryCamera } from './Factory3D';
 import { LayersPanel } from './LayersPanel';
 import { Legend } from './Legend';
 import { Details } from './Details';
@@ -24,6 +34,8 @@ const Factory3D = dynamic(() => import('./Factory3D'), {
   ssr: false,
   loading: () => <p className="p-4">Loading the 3D factory…</p>,
 });
+// The 3D factory with the effects layer, for incident replay (loaded only when a replay starts).
+const FxCanvas = dynamic(() => import('@/components/fx/FxCanvas'), { ssr: false, loading: () => <p className="p-4">Loading the replay…</p> });
 
 class CanvasBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -53,6 +65,23 @@ export function FactoryView() {
   const [cameraToken, setCameraToken] = useState(0);
   const [playing, setPlaying] = useState<AvailableScenario | null>(null);
   const [layers, setLayersState] = useState<Layers>(DEFAULT_LAYERS);
+  const [riskOn, setRiskOn] = useState(false);
+  const [flyBox, setFlyBox] = useState<{ x: number; z: number; w: number; d: number; y: number } | null>(null);
+  const [camStore] = useState(createCameraStore);
+  const [tour, setTour] = useState(false);
+  const [notice, setNotice] = useState('');
+  const cameraRef = useRef<FactoryCamera | null>(null);
+  const canvasBox = useRef<HTMLDivElement>(null);
+  // Incident replay: which scenario, the timeline, where we are on it, and whether it's playing.
+  const [replayId, setReplayId] = useState<string | null>(null);
+  const [replayT, setReplayT] = useState(0);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const replayClock = useRef(0);
+  // First visit: offer the guided tour (after mount, so the server render matches).
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setTour(!tourSeen()));
+    return () => cancelAnimationFrame(id);
+  }, []);
   // Layer choices last for the visit (session storage); read after mount so the server render matches.
   useEffect(() => {
     const id = requestAnimationFrame(() => setLayersState(loadLayers()));
@@ -87,6 +116,47 @@ export function FactoryView() {
   const statuses = useMemo(() => assetStatuses(company, scenarios, progress), [company, scenarios, progress]);
   const routing = useMemo(() => computeRoutes(company, layout), [company, layout]);
   const overlays = useMemo(() => assetOverlays(company, progress), [company, progress]);
+  const risk = useMemo(() => (riskOn ? zoneRisks(company, statuses, overlays) : undefined), [riskOn, company, statuses, overlays]);
+  const extent = useMemo(() => siteExtras(layout).extent, [layout]);
+  const finished = useMemo(() => available.filter((a) => progress.awareness[a.raw.id]?.completedAt), [available, progress]);
+  const replayItem = finished.find((a) => a.raw.id === replayId) ?? null;
+  const replay = useMemo<Replay | null>(
+    () => (replayItem ? buildReplay(replayItem.scenario, progress.awareness[replayItem.raw.id]!.actions, { company, layout }) : null),
+    [replayItem, progress, company, layout],
+  );
+  const activeIds = useMemo(() => (replay ? activeIdsAt(replay.scheduled, replayT) : undefined), [replay, replayT]);
+
+  // Replay clock: advances while playing; the slider shows it a few times a second.
+  useEffect(() => {
+    if (!replay || !replayPlaying) return;
+    let last = performance.now();
+    let shown = 0;
+    let id = 0;
+    const tick = (now: number) => {
+      replayClock.current = Math.min(replay.total, replayClock.current + (now - last) / 1000);
+      last = now;
+      if (now - shown > 100 || replayClock.current >= replay.total) {
+        shown = now;
+        setReplayT(replayClock.current);
+      }
+      if (replayClock.current >= replay.total) setReplayPlaying(false);
+      else id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [replay, replayPlaying]);
+  const seek = (t: number) => {
+    replayClock.current = t;
+    setReplayT(t);
+  };
+  const startReplay = (id: string) => {
+    setReplayId(id || null);
+    seek(0);
+    setReplayPlaying(false);
+    const item = finished.find((a) => a.raw.id === id);
+    const zone = item && company.zones.find((z) => z.type === item.scenario.zoneType);
+    if (zone) select({ kind: 'zone', id: zone.id });
+  };
   const layerAvailable = useMemo(
     () => ({
       scope: Object.keys(progress.scope).length > 0,
@@ -109,10 +179,38 @@ export function FactoryView() {
           ? (company.people.find((p) => p.id === selection.id)?.zoneId ?? null)
           : null;
 
+  /** Any selection from the picture, the list or the tour: drop the search fly-to so the camera frames the area. */
+  const select = (s: Selection | null) => {
+    setFlyBox(null);
+    setSelection(s);
+  };
+  /** Search: select it and fly the camera to it (3D), or scroll it into view (2D). */
+  const flyTo = (s: Selection) => {
+    setSelection(s);
+    const spot = (): [number, number, number] | null => {
+      if (s.kind === 'asset') return layout.assets.find((a) => a.assetId === s.id)?.position ?? null;
+      if (s.kind === 'person') return layout.people.find((p) => p.personId === s.id)?.position ?? null;
+      if (s.kind === 'supplier') return layout.suppliers.find((x) => x.supplierId === s.id)?.position ?? null;
+      return null;
+    };
+    const p = spot();
+    setFlyBox(p ? { x: p[0] - 3, z: p[2] - 3, w: 6, d: 6, y: p[1] } : null);
+    if (view === '2d') {
+      const attr = s.kind === 'asset' ? `[data-asset="${s.id}"]` : s.kind === 'zone' ? `[data-zone="${s.id}"]` : null;
+      requestAnimationFrame(() => (attr ? canvasBox.current?.querySelector(attr) : null)?.scrollIntoView({ block: 'center', inline: 'center', behavior: reducedMotion ? 'auto' : 'smooth' }));
+    }
+  };
+  const snapshot = async () => {
+    const box = canvasBox.current;
+    if (!box) return;
+    const ok = await snapshotFactory(box, { company: company.name, sky: PALETTE[theme].sky, fileBase: company.id });
+    setNotice(ok ? 'Snapshot saved as a PNG in your downloads.' : 'The snapshot couldn’t be made in this browser.');
+  };
+
   const detailsRef = useRef<HTMLDivElement>(null);
   // On narrow screens the details panel sits above the list: bring it into view after a list selection.
   const selectFromList = (s: Selection) => {
-    setSelection(s);
+    select(s);
     if (window.matchMedia?.('(max-width: 1023px)').matches) {
       requestAnimationFrame(() => detailsRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' }));
     }
@@ -120,7 +218,7 @@ export function FactoryView() {
 
   const play = (item: AvailableScenario) => {
     const zone = company.zones.find((z) => z.type === item.scenario.zoneType);
-    if (zone) setSelection({ kind: 'zone', id: zone.id });
+    if (zone) select({ kind: 'zone', id: zone.id });
     setPlaying(item);
   };
 
@@ -159,7 +257,7 @@ export function FactoryView() {
             type="button"
             className="btn btn-sm"
             onClick={() => {
-              setSelection(null);
+              select(null);
               setCameraToken((t) => t + 1);
             }}
           >
@@ -167,13 +265,45 @@ export function FactoryView() {
           </button>
         </div>
       </div>
+
+      {/* Tools: search and fly, risk overlay, incident replay, snapshot, tour */}
+      <div className="mt-3 flex flex-wrap items-center gap-2" role="toolbar" aria-label="Factory tools">
+        <SearchBox company={company} onPick={flyTo} />
+        <button type="button" className={`btn btn-sm ${riskOn ? 'btn-primary' : ''}`} aria-pressed={riskOn} onClick={() => setRiskOn((r) => !r)}>
+          Risk overlay
+        </button>
+        {finished.length > 0 && (
+          <label className="flex items-center gap-2 text-sm">
+            <span className="font-semibold">Replay</span>
+            <select className="field min-h-10 w-auto py-1" value={replayId ?? ''} onChange={(e) => startReplay(e.target.value)} aria-label="Replay a finished incident">
+              <option value="">Choose an incident…</option>
+              {finished.map((a) => (
+                <option key={a.raw.id} value={a.raw.id}>
+                  {a.raw.id}: {a.scenario.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button type="button" className="btn btn-sm" onClick={() => void snapshot()}>
+          Save snapshot (PNG)
+        </button>
+        {!tour && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTour(true)}>
+            Take the tour
+          </button>
+        )}
+      </div>
+      <p className={notice ? 'mt-1 text-sm text-muted' : 'sr-only'} role="status">
+        {notice}
+      </p>
       <p className="mt-2 text-sm text-muted" role="status">
         {webgl === false
           ? '3D isn’t available in this browser, so the floor plan is shown.'
           : crashed
             ? 'The 3D view couldn’t start, so the floor plan is shown.'
             : view === '3d'
-              ? 'Drag to turn the view, scroll or pinch to zoom, and select anything for details.'
+              ? 'Drag to turn the view, scroll or pinch to zoom (or focus the picture and use the arrow keys, + and −, and W A S D), and select anything for details.'
               : ''}
       </p>
 
@@ -183,25 +313,67 @@ export function FactoryView() {
 
       <div className="mt-3 grid gap-4 lg:h-[calc(100vh-7rem)] lg:min-h-[480px] lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col">
-          <div className="relative h-[52vh] min-h-[320px] overflow-hidden border border-border-strong bg-surface lg:h-auto lg:flex-1" data-testid="factory-canvas">
+          <div ref={canvasBox} className="relative h-[52vh] min-h-[320px] overflow-hidden border border-border-strong bg-surface lg:h-auto lg:flex-1" data-testid="factory-canvas">
             {view === '3d' && (
               <CanvasBoundary onError={() => setCrashed(true)}>
-                <Factory3D
-                  company={company}
-                  layout={layout}
-                  statuses={statuses}
-                  selection={selection}
-                  onSelect={setSelection}
-                  focusZoneId={focusZoneId}
-                  cameraToken={cameraToken}
-                  reducedMotion={reducedMotion}
-                  theme={theme}
-                  layers={layers}
-                  routing={routing}
-                  overlays={overlays}
-                  intro
-                />
+                {replay ? (
+                  <FxCanvas
+                    company={company}
+                    layout={layout}
+                    statuses={statuses}
+                    selection={selection}
+                    onSelect={select}
+                    focusZoneId={focusZoneId}
+                    cameraToken={cameraToken}
+                    reducedMotion={reducedMotion}
+                    theme={theme}
+                    layers={layers}
+                    routing={routing}
+                    overlays={overlays}
+                    risk={risk}
+                    cameraRef={cameraRef}
+                    onCamera={camStore.set}
+                    onGlFailed={() => setCrashed(true)}
+                    life={false}
+                    scheduled={replay.scheduled}
+                    scale={1}
+                    clock={() => replayClock.current}
+                    clockTick={replayT}
+                  />
+                ) : (
+                  <Factory3D
+                    company={company}
+                    layout={layout}
+                    statuses={statuses}
+                    selection={selection}
+                    onSelect={select}
+                    focusZoneId={focusZoneId}
+                    focusBox={flyBox}
+                    cameraToken={cameraToken}
+                    reducedMotion={reducedMotion}
+                    theme={theme}
+                    layers={layers}
+                    routing={routing}
+                    overlays={overlays}
+                    risk={risk}
+                    cameraRef={cameraRef}
+                    onCamera={camStore.set}
+                    onGlFailed={() => setCrashed(true)}
+                    intro
+                  />
+                )}
               </CanvasBoundary>
+            )}
+            {view === '3d' && <MiniMap layout={layout} extent={extent} store={camStore} onMove={(x, z) => cameraRef.current?.moveTarget(x, z)} />}
+            {tour && (
+              <GuidedTour
+                company={company}
+                onStep={(sel) => {
+                  select(sel);
+                  if (!sel) setCameraToken((t) => t + 1);
+                }}
+                onClose={() => setTour(false)}
+              />
             )}
             {view === '2d' && (
               <FloorPlan2D
@@ -210,13 +382,36 @@ export function FactoryView() {
                 routing={routing}
                 statuses={statuses}
                 selection={selection}
-                onSelect={setSelection}
+                onSelect={select}
                 theme={theme}
                 layers={layers}
                 overlays={overlays}
+                risk={risk}
+                activeIds={activeIds}
               />
             )}
           </div>
+          {replay && replayItem && (
+            <ReplayBar
+              title={`${replayItem.raw.id}: ${replayItem.scenario.title}`}
+              t={replayT}
+              total={replay.total}
+              playing={replayPlaying}
+              events={replay.events}
+              onPlay={(p) => {
+                if (p && replayClock.current >= replay.total - 0.05) seek(0);
+                setReplayPlaying(p);
+              }}
+              onSeek={(t) => {
+                setReplayPlaying(false);
+                seek(t);
+              }}
+              onClose={() => {
+                setReplayId(null);
+                setReplayPlaying(false);
+              }}
+            />
+          )}
           <Legend view={view ?? '3d'} layers={layers} />
         </div>
 
@@ -228,8 +423,12 @@ export function FactoryView() {
             selection={selection}
             statuses={statuses}
             scenarios={available}
-            onSelect={setSelection}
+            onSelect={select}
             onPlay={play}
+            layout={layout}
+            routing={routing}
+            overlays={overlays}
+            progress={progress}
           />
           </div>
           <SideList company={company} statuses={statuses} selection={selection} onSelect={selectFromList} scenarios={available} />

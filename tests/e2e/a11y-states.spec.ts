@@ -22,6 +22,8 @@ test('interactive states pass axe: tagging, feedback, sequence, outcome', async 
 });
 
 test('factory overlay dialog and Module B feedback pass axe', async ({ page }) => {
+  // Five pages (three with the 3D scene) and an axe scan on each: more than the default 30 s under a full parallel run.
+  test.slow();
   await freshStart(page);
   await page.goto('/company/');
   await page.getByTestId('factory-list').getByRole('button', { name: /^Stores & Dispatch/ }).click();

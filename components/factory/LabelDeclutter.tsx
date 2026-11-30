@@ -1,7 +1,7 @@
 'use client';
 
 import { useFrame, useThree } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
  * Keeps the 3D view's HTML labels from overlapping. After each rendered frame (labels are positioned by drei during
@@ -13,6 +13,24 @@ export function LabelDeclutter({ labels }: { labels: React.RefObject<HTMLElement
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const last = useRef('');
+  // Labels can appear without a new frame (a layer switched on, a hover): watch the label layer too.
+  useEffect(() => {
+    const root = labels.current;
+    if (!root || typeof MutationObserver === 'undefined') return;
+    let raf = 0;
+    const obs = new MutationObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        last.current = '';
+        declutter(Array.from(root.querySelectorAll<HTMLElement>('[data-label]')));
+      });
+    });
+    obs.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => {
+      obs.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [labels]);
   useFrame(() => {
     // drei's <Html> updates its position in its own frame callback: measure once they've all run.
     queueMicrotask(() => {

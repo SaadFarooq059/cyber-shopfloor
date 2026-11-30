@@ -46,15 +46,17 @@ export async function navTo(page: Page, name: string) {
 }
 
 /** Clears saved progress before a test. */
-export async function freshStart(page: Page) {
+export async function freshStart(page: Page, { tour = false }: { tour?: boolean } = {}) {
   await page.goto('/');
-  await page.evaluate(() => {
+  await page.evaluate((keepTour) => {
     try {
       localStorage.clear();
+      // The factory's first-visit tour has its own test; elsewhere it would only get in the way.
+      if (!keepTour) localStorage.setItem('css-tour-seen', '1');
     } catch {
       /* ignore */
     }
-  });
+  }, tour);
 }
 
 /** Picks a company model on the home page the way a person would: by clicking its card. */

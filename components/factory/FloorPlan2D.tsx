@@ -44,7 +44,10 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
   const fg = theme === 'dark' ? '#ffffff' : '#111111';
   const bg = theme === 'dark' ? '#1a1a1a' : '#ffffff';
   const muted = theme === 'dark' ? '#b3b3b3' : '#4d4d4d';
-  const [focus, setFocus] = useState<string | null>(null);
+  // Keyboard focus and mouse hover are kept apart, so a mouse leaving something never clears keyboard focus.
+  const [kbFocus, setKbFocus] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const isFocus = (id: string) => kbFocus === id || hover === id;
 
   const assetsById = useMemo(() => new Map(company.assets.map((a) => [a.id, a])), [company]);
   const zoneOfAsset = useMemo(() => new Map(company.assets.map((a) => [a.id, a.zoneId])), [company]);
@@ -58,7 +61,9 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
     return false;
   };
   const layerOf = (r: Route): boolean => (r.kind === 'supplier' ? layers.suppliers : r.kind === 'dataflow' ? layers.dataflows : layers.network);
-  const routeVis = (r: Route) => connectionVisibility(layerOf(r), touches(r), selection !== null, !!activeIds && r.ids.some((id) => activeIds.has(id)));
+  // An effect lights a cable only when every end of it is involved (the internet counts as involved).
+  const inEffect = (r: Route) => !!activeIds && activeIds.size > 0 && r.ids.every((id) => id === 'internet' || activeIds.has(id));
+  const routeVis = (r: Route) => connectionVisibility(layerOf(r), touches(r), selection !== null, inEffect(r));
 
   // View box: the site plus room for the vans, the internet marker and labels.
   const pad = 2;
@@ -80,7 +85,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
         const lines: { text: string; tone?: 'bad' | 'warn' | 'ok' | 'ink' }[] = [];
         const st = statuses.get(a.assetId);
         const ov = overlays.get(a.assetId);
-        const named = isSel('asset', a.assetId) || focus === a.assetId;
+        const named = isSel('asset', a.assetId) || isFocus(a.assetId);
         if (named) lines.push({ text: clean(assetsById.get(a.assetId)?.name ?? ''), tone: 'ink' });
         if (st) lines.push({ text: `${STATE_MARK[st.state]} ${st.label}`, tone: st.state === 'compromised' ? 'bad' : st.state === 'atRisk' ? 'warn' : 'ok' });
         if (layers.scope && ov?.scope) lines.push({ text: `${SCOPE_TEXT[ov.scope].mark} ${SCOPE_TEXT[ov.scope].text}`, tone: ov.scope === 'advice' ? 'warn' : 'ink' });
@@ -98,7 +103,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
     }
     if (layers.people) {
       for (const p of layout.people) {
-        if (!(isSel('person', p.personId) || focus === p.personId)) continue;
+        if (!(isSel('person', p.personId) || isFocus(p.personId))) continue;
         const person = company.people.find((x) => x.id === p.personId);
         const text = person ? `${person.name} · ${person.jobTitle}` : '';
         req.push({ id: `p:${p.personId}`, anchor: { x: p.position[0] - 0.6, z: p.position[2] - 0.6, w: 1.2, d: 1.2 }, w: textWidth(text, LABEL_FONT) + 0.4, h: LINE_H + 0.15, priority: 4, lines: [{ text, tone: 'ink' }] });
@@ -112,7 +117,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
     const placed = new Map(placeLabels(req, blockers, view).map((p) => [p.id, p]));
     return req.map((r) => ({ ...r, box: placed.get(r.id)!.box, leader: placed.get(r.id)!.leader }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, statuses, overlays, layers, selection, focus, company, theme]);
+  }, [layout, statuses, overlays, layers, selection, kbFocus, hover, company, theme]);
 
   const tone = (t?: string) => (t === 'bad' ? STATE_COLOURS.compromised : t === 'warn' ? (theme === 'dark' ? '#ffa366' : '#a8410a') : t === 'ok' ? (theme === 'dark' ? '#86d68b' : '#1d5e21') : fg);
   const keySelect = (s: Selection) => (e: React.KeyboardEvent) => {
@@ -246,10 +251,10 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
                 aria-pressed={sel}
                 onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'asset', id: a.assetId }))}
                 onKeyDown={keySelect({ kind: 'asset', id: a.assetId })}
-                onFocus={() => setFocus(a.assetId)}
-                onBlur={() => setFocus(null)}
-                onMouseEnter={() => setFocus(a.assetId)}
-                onMouseLeave={() => setFocus(null)}
+                onFocus={() => setKbFocus(a.assetId)}
+                onBlur={() => setKbFocus(null)}
+                onMouseEnter={() => setHover(a.assetId)}
+                onMouseLeave={() => setHover(null)}
                 className="cursor-pointer outline-none focus-visible:[&>rect.badge-box]:stroke-[0.35]"
               >
                 {a.category === 'OT' && <rect x={box.x - 0.35} y={box.z - 0.35} width={box.w + 0.7} height={box.d + 0.7} fill="none" stroke="url(#hazard2d)" strokeWidth={0.3} />}
@@ -263,7 +268,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
                   rx={0.12}
                   fill={bg}
                   stroke={st ? STATE_COLOURS[st.state] : fg}
-                  strokeWidth={sel || focus === a.assetId ? 0.32 : st ? 0.22 : 0.1}
+                  strokeWidth={sel || isFocus(a.assetId) ? 0.32 : st ? 0.22 : 0.1}
                 />
                 <Icon x={box.x + 0.25} y={a.position[2] - BADGE_ICON / 2} width={BADGE_ICON} height={BADGE_ICON} color={fg} strokeWidth={2.2} aria-hidden="true" />
                 <text x={box.x + 0.25 + BADGE_ICON + 0.2} y={a.position[2] + BADGE_FONT * 0.36} fontSize={BADGE_FONT} fontWeight={700} fill={fg}>
@@ -289,13 +294,13 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
                 aria-pressed={sel}
                 onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'person', id: p.personId }))}
                 onKeyDown={keySelect({ kind: 'person', id: p.personId })}
-                onFocus={() => setFocus(p.personId)}
-                onBlur={() => setFocus(null)}
-                onMouseEnter={() => setFocus(p.personId)}
-                onMouseLeave={() => setFocus(null)}
+                onFocus={() => setKbFocus(p.personId)}
+                onBlur={() => setKbFocus(null)}
+                onMouseEnter={() => setHover(p.personId)}
+                onMouseLeave={() => setHover(null)}
                 className="cursor-pointer outline-none"
               >
-                <circle cx={x} cy={z} r={0.55} fill={person ? ROLE_GREYS[person.role] : '#9e9e9e'} stroke={fg} strokeWidth={sel || focus === p.personId ? 0.24 : 0.08} />
+                <circle cx={x} cy={z} r={0.55} fill={person ? ROLE_GREYS[person.role] : '#9e9e9e'} stroke={fg} strokeWidth={sel || isFocus(p.personId) ? 0.24 : 0.08} />
               </g>
             );
           })}

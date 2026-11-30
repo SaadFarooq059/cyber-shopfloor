@@ -108,6 +108,8 @@ export const FxLayer = memo(function FxLayer({
   palette,
   reducedMotion,
   scale = 1,
+  clock,
+  clockTick,
 }: {
   scheduled: Scheduled[];
   layout: FactoryLayout;
@@ -115,6 +117,10 @@ export const FxLayer = memo(function FxLayer({
   reducedMotion: boolean;
   /** Trainer mode draws effects bigger for the room. */
   scale?: number;
+  /** Replay: the time to draw (seconds on the cues' own timeline) instead of the real clock. */
+  clock?: () => number;
+  /** Changes whenever the replay clock moves while paused (scrubbing), so a frame is drawn. */
+  clockTick?: number;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const portal = useLabelsPortal();
@@ -136,10 +142,10 @@ export const FxLayer = memo(function FxLayer({
   }, [scheduled]);
   const spot = useRef(new Map<string, THREE.Vector3>());
 
-  useEffect(() => invalidate(), [scheduled, invalidate]);
+  useEffect(() => invalidate(), [scheduled, invalidate, clockTick]);
 
   useFrame((_, dt) => {
-    const t = now();
+    const t = clock ? clock() : now();
     const sc = sceneAt(scheduled, t);
     const next = deriveUi(sc, layout, nodeByKey);
     const s = JSON.stringify(next);

@@ -25,7 +25,7 @@ import { siteExtras, type SiteExtras } from '@/lib/factory/site';
 import { buildingGeometry, cableGeometry, edgesOf, hazardFrameGeometry, modelGeometry, placedEdges, route3d, siteGeometry } from './geometry';
 import { computeRoutes, type Route, type RoutingResult } from '@/lib/factory/routing';
 import { ALL_SITE_LAYERS, connectionVisibility, type Layers } from '@/lib/factory/layers';
-import { SCOPE_TEXT, type AssetOverlay } from '@/lib/factory/overlays';
+import { RISK_TEXT, SCOPE_TEXT, type AssetOverlay, type ZoneRisk } from '@/lib/factory/overlays';
 import { PALETTE, ROLE_GREYS, STATE_COLOURS, STATE_MARK, type FactoryPalette } from './palette';
 import type { Selection } from './types';
 import { suspendLife, useMotionSettings } from '@/lib/client/motion';
@@ -72,6 +72,22 @@ export type Factory3DProps = {
   routing?: RoutingResult;
   /** Module layer details per device (scope, open findings, CE+ sample). */
   overlays?: Map<string, AssetOverlay>;
+  /** Risk overlay: tint, pattern and a label per area. */
+  risk?: Map<string, ZoneRisk>;
+  /** Filled in with camera controls (fly to a spot, move, turn, zoom) for search, the mini-map and the tour. */
+  cameraRef?: React.MutableRefObject<FactoryCamera | null>;
+  /** Camera target and position on the ground (x, z), and heading, whenever the camera moves. */
+  onCamera?: (c: { target: [number, number]; position: [number, number]; azimuth: number }) => void;
+  /** Called when WebGL can't be (re)started, so the page can fall back to the 2D plan. */
+  onGlFailed?: () => void;
+};
+
+export type FactoryCamera = {
+  flyTo: (x: number, z: number, y?: number, radius?: number) => void;
+  moveTarget: (x: number, z: number) => void;
+  rotate: (azimuth: number, polar: number) => void;
+  zoom: (factor: number) => void;
+  truck: (x: number, z: number) => void;
 };
 
 type Quality = 'high' | 'low';
@@ -112,16 +128,75 @@ export default function Factory3D(props: Factory3DProps) {
   const [introPlaying, setIntroPlaying] = useState(false);
   // Labels render into this overlay we own, rather than R3F's wrapper element: avoids a DOM removal conflict on unmount.
   const labels = useRef<HTMLDivElement>(null);
+  // WebGL context loss (GPU reset, driver update, too many tabs): wait for the browser to restore it, then start a
+  // fresh canvas. If it isn't back within a few seconds, or keeps getting lost, the page falls back to 2D.
+  const [glKey, setGlKey] = useState(0);
+  const [glLost, setGlLost] = useState(false);
+  const losses = useRef(0);
+  const ownCamera = useRef<FactoryCamera | null>(null);
+  const cameraRef = props.cameraRef ?? ownCamera;
+  const onGlFailed = props.onGlFailed;
+  useEffect(() => {
+    if (!glLost) return;
+    const t = window.setTimeout(() => onGlFailed?.(), 4000);
+    return () => window.clearTimeout(t);
+  }, [glLost, onGlFailed]);
+  const keys = (e: React.KeyboardEvent) => {
+    const cam = cameraRef.current;
+    if (!cam || props.interactive === false) return;
+    const step = e.shiftKey ? 0.35 : 0.15;
+    const act: Record<string, () => void> = {
+      ArrowLeft: () => cam.rotate(step, 0),
+      ArrowRight: () => cam.rotate(-step, 0),
+      ArrowUp: () => cam.rotate(0, step * 0.6),
+      ArrowDown: () => cam.rotate(0, -step * 0.6),
+      '+': () => cam.zoom(0.8),
+      '=': () => cam.zoom(0.8),
+      '-': () => cam.zoom(1.25),
+      _: () => cam.zoom(1.25),
+      w: () => cam.truck(0, -2),
+      s: () => cam.truck(0, 2),
+      a: () => cam.truck(-2, 0),
+      d: () => cam.truck(2, 0),
+    };
+    const f = act[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (f) {
+      e.preventDefault();
+      f();
+    }
+  };
   return (
     <div
-      className={`relative h-full w-full ${props.interactive === false ? 'pointer-events-none' : ''}`}
+      className={`relative h-full w-full outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--focus)] ${props.interactive === false ? 'pointer-events-none' : ''}`}
       style={{ background: `linear-gradient(180deg, ${sky[0]} 0%, ${sky[1]} 62%)` }}
       data-quality={quality}
       data-life={lifeOn ? '1' : '0'}
+      data-testid="factory-3d"
+      {...(props.interactive === false
+        ? {}
+        : { tabIndex: 0, role: 'group', 'aria-label': '3D view. Arrow keys turn the camera, plus and minus zoom, W A S D move. The list beside the picture has everything as text.', onKeyDown: keys })}
     >
+      {glLost && (
+        <p className="absolute inset-x-0 top-2 z-10 mx-auto w-fit border border-border-strong bg-surface px-2 py-1 text-sm" role="status">
+          The 3D view paused while the graphics restarted…
+        </p>
+      )}
       <Canvas
         // Antialiasing is fixed when the WebGL context is created, so the low-quality step recreates the canvas.
-        key={quality}
+        key={`${quality}-${glKey}`}
+        onCreated={({ gl }) => {
+          const el = gl.domElement;
+          el.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            losses.current += 1;
+            setGlLost(true);
+            if (losses.current > 2) onGlFailed?.();
+          });
+          el.addEventListener('webglcontextrestored', () => {
+            setGlLost(false);
+            setGlKey((k) => k + 1);
+          });
+        }}
         dpr={quality === 'high' ? [1, 1.5] : 1}
         frameloop="demand"
         shadows={false}
@@ -133,7 +208,7 @@ export default function Factory3D(props: Factory3DProps) {
         {/* Adaptive quality only while frames run continuously (Factory life): with render-on-demand the frame
             timing is irregular by design, and a false "decline" would recreate the canvas mid-effect. */}
         {quality === 'high' && lifeOn && <PerformanceMonitor onDecline={() => setQuality('low')} flipflops={2} onFallback={() => setQuality('low')} />}
-        <Scene {...props} labels={labels} quality={quality} lifeOn={lifeOn} tourOn={tourOn} onIntro={setIntroPlaying} />
+        <Scene {...props} cameraRef={cameraRef} labels={labels} quality={quality} lifeOn={lifeOn} tourOn={tourOn} onIntro={setIntroPlaying} />
       </Canvas>
       <div ref={labels} className="pointer-events-none absolute inset-0 overflow-hidden" />
       {introPlaying && (
@@ -177,6 +252,9 @@ function Scene({
   layers,
   routing,
   overlays,
+  risk,
+  cameraRef,
+  onCamera,
 }: Factory3DProps & { labels: LabelsRef; quality: Quality; lifeOn: boolean; tourOn: boolean; onIntro: (playing: boolean) => void }) {
   const P = PALETTE[theme];
   const L = layers ?? ALL_SITE_LAYERS;
@@ -245,6 +323,46 @@ function Scene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusZoneId, cameraToken, layout, reducedMotion, viewport.width, viewport.height, interactive, focusBox?.x, focusBox?.z, focusBox?.w, focusBox?.d, focusBox?.y]);
 
+  // Camera limits: never under the floor, never too close or flown away; the target stays over the site.
+  const extent = useMemo(() => siteExtras(layout).extent, [layout]);
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    const pad = 6;
+    c.setBoundary(new THREE.Box3(new THREE.Vector3(extent.x - pad, -1, extent.z - pad), new THREE.Vector3(extent.x + extent.w + pad, 14, extent.z + extent.d + pad)));
+    c.maxDistance = Math.max(40, Math.max(extent.w, extent.d) * 2.4);
+  }, [extent]);
+  // The camera handle for search, the mini-map, the tour and keyboard controls.
+  useEffect(() => {
+    if (!cameraRef) return;
+    const anim = !reducedMotion;
+    cameraRef.current = {
+      flyTo: (x, z, y = 0, radius = 3) => {
+        const dist = radius * 2.4 + 5;
+        void controls.current?.setLookAt(x + dist * 0.12, y + dist * 0.72, z + dist * 0.66, x, y, z, anim);
+      },
+      moveTarget: (x, z) => void controls.current?.moveTo(x, 0, z, anim),
+      rotate: (az, pol) => void controls.current?.rotate(az, pol, anim),
+      zoom: (f) => void controls.current?.dollyTo((controls.current?.distance ?? 30) * f, anim),
+      truck: (x, z) => void controls.current?.truck(x, z, anim),
+    };
+    return () => {
+      if (cameraRef) cameraRef.current = null;
+    };
+  }, [cameraRef, reducedMotion]);
+  const lastCam = useRef({ t: 0, key: '' });
+  const tmpV = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera }) => {
+    if (!onCamera || !controls.current) return;
+    const now = performance.now();
+    if (now - lastCam.current.t < 120) return;
+    controls.current.getTarget(tmpV);
+    const key = `${tmpV.x.toFixed(1)},${tmpV.z.toFixed(1)},${camera.position.x.toFixed(1)},${camera.position.z.toFixed(1)}`;
+    if (key === lastCam.current.key) return;
+    lastCam.current = { t: now, key };
+    onCamera({ target: [tmpV.x, tmpV.z], position: [camera.position.x, camera.position.z], azimuth: controls.current.azimuthAngle });
+  });
+
   const assetsById = useMemo(() => new Map(company.assets.map((a) => [a.id, a])), [company]);
   // Narrow canvases (phones): compact shape-coded state markers; full text on hover/selection and in the list.
   const compact = viewport.width < 700;
@@ -310,7 +428,8 @@ function Scene({
 
   return (
     <>
-      <CameraControls ref={controls} enabled={interactive} minDistance={4} maxDistance={120} maxPolarAngle={Math.PI / 2.2} smoothTime={reducedMotion ? 0 : 0.45} />
+      <CameraControls ref={controls} enabled={interactive} minDistance={4} maxDistance={120} minPolarAngle={0.12} maxPolarAngle={Math.PI / 2.3} smoothTime={reducedMotion ? 0 : 0.45} />
+      {risk && <RiskTint layout={layout} risk={risk} labels={labels} />}
 
       {/* Light: a studio-style environment built from Lightformers (no downloaded HDRI), a key light for value contrast */}
       {rich && (
@@ -1160,6 +1279,79 @@ const Assessor = memo(function Assessor({ layout, at, reducedMotion, labels }: {
         <span className="badge border-fg bg-fg text-bg">Assessor</span>
       </Html>
     </group>
+  );
+});
+
+/** Risk overlay: each area tinted by risk with a pattern (hatching, dots or plain) and a written label, never colour alone. */
+const RiskTint = memo(function RiskTint({ layout, risk, labels }: { layout: FactoryLayout; risk: Map<string, ZoneRisk>; labels: LabelsRef }) {
+  const textures = useDisposable(
+    useMemo(() => {
+      const make = (level: 'high' | 'medium' | 'low') => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const g = c.getContext('2d');
+        if (g) {
+          const col = level === 'high' ? STATE_COLOURS.compromised : level === 'medium' ? STATE_COLOURS.atRisk : STATE_COLOURS.fixed;
+          g.fillStyle = col;
+          g.globalAlpha = level === 'low' ? 0.18 : 0.22;
+          g.fillRect(0, 0, 64, 64);
+          g.globalAlpha = 0.75;
+          if (level === 'high') {
+            g.lineWidth = 9;
+            g.strokeStyle = col;
+            for (let k = -64; k < 128; k += 22) {
+              g.beginPath();
+              g.moveTo(k, 64);
+              g.lineTo(k + 64, 0);
+              g.stroke();
+            }
+          } else if (level === 'medium') {
+            g.fillStyle = col;
+            for (const [x, y] of [[16, 16], [48, 48], [48, 16], [16, 48]]) {
+              g.beginPath();
+              g.arc(x!, y!, 5, 0, Math.PI * 2);
+              g.fill();
+            }
+          }
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      };
+      const all = { high: make('high'), medium: make('medium'), low: make('low') };
+      return { ...all, dispose: () => Object.values(all).forEach((t) => t.dispose()) };
+    }, []),
+  );
+  const items = useDisposable(
+    useMemo(() => {
+      const list = layout.zones.flatMap((z) => {
+        const r = risk.get(z.zoneId);
+        if (!r || r.level === 'none') return [];
+        const g = new THREE.PlaneGeometry(z.rect.w - 0.3, z.rect.d - 0.3);
+        const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * z.rect.w) / 2.2, (uv.getY(i) * z.rect.d) / 2.2);
+        return [{ z, level: r.level as 'high' | 'medium' | 'low', geometry: g }];
+      });
+      return { list, dispose: () => list.forEach((i) => i.geometry.dispose()) };
+    }, [layout, risk]),
+  );
+  return (
+    <>
+      {items.list.map(({ z, level, geometry }) => (
+        <group key={z.zoneId}>
+          <mesh geometry={geometry} position={[z.rect.x + z.rect.w / 2, z.elevation + 0.07, z.rect.z + z.rect.d / 2]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+            <meshBasicMaterial map={textures[level]} transparent depthWrite={false} toneMapped={false} />
+          </mesh>
+          <Html portal={labels as React.RefObject<HTMLElement>} position={[z.rect.x + z.rect.w - 1.2, z.elevation + 0.6, z.rect.z + 0.9]} center style={{ pointerEvents: 'none' }} zIndexRange={[15, 5]}>
+            <span data-label={`risk:${z.zoneId}`} data-priority="2" className={`badge ${level === 'high' ? 'badge-alarm' : level === 'medium' ? 'badge-warn' : 'badge-ok bg-surface'}`}>
+              <span aria-hidden="true">{RISK_TEXT[level].mark}</span>
+              {RISK_TEXT[level].text}
+            </span>
+          </Html>
+        </group>
+      ))}
+    </>
   );
 });
 
