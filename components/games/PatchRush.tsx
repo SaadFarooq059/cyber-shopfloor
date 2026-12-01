@@ -74,7 +74,7 @@ export default function PatchRush({ game: g, answer, trainer, onDone }: KindProp
             const ok = patchOk(game, u, plan[u.id]);
             return (
               <tr key={u.id} data-testid="patch-row" data-result={show ? (ok ? 'right' : 'wrong') : undefined}>
-                <th scope="row" className="font-normal">
+                <th scope="row" className="font-sans text-base font-normal normal-case tracking-normal text-fg">
                   <span className="font-semibold">{u.title}</span>
                   <span className="block text-sm text-muted">{u.device}</span>
                   {show && (
@@ -94,7 +94,7 @@ export default function PatchRush({ game: g, answer, trainer, onDone }: KindProp
                   </span>
                   {Number.isFinite(last) && <span className="mono block text-xs uppercase">by day {Math.max(0, last)}</span>}
                 </td>
-                <td className="mono">{u.daysSince === 0 ? 'today' : `${u.daysSince} day${u.daysSince === 1 ? '' : 's'} ago`}</td>
+                <td className="mono whitespace-nowrap">{u.daysSince === 0 ? 'today' : `${u.daysSince} day${u.daysSince === 1 ? '' : 's'} ago`}</td>
                 <td>
                   <label className="sr-only" htmlFor={`win-${u.id}`}>
                     Window for {u.title}

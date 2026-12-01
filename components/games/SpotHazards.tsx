@@ -178,7 +178,7 @@ export default function SpotHazards({ game: g, answers, answer, trainer, onDone,
               <li key={s.id}>
                 <button
                   type="button"
-                  className={`choice flex w-full items-center justify-between gap-2 border px-2 py-1.5 text-left ${selected === s.id ? 'border-fg bg-surface-2 font-semibold' : 'border-border hover:border-fg'}`}
+                  className={`choice flex min-h-11 w-full items-center justify-between gap-2 border px-2 py-1.5 text-left ${selected === s.id ? 'border-fg bg-surface-2 font-semibold' : 'border-border hover:border-fg'}`}
                   aria-current={selected === s.id ? 'true' : undefined}
                   onClick={() => pick(s.id)}
                 >

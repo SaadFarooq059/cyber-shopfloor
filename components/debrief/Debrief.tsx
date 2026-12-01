@@ -366,8 +366,7 @@ function GamesDebrief({
               {rows.map((r) => (
                 <tr key={r.game.id}>
                   <td>
-                    <span className="mono mr-2 font-semibold">{r.game.id}</span>
-                    {r.game.title}
+                    <span className="mono mr-2 font-semibold">{r.game.id}</span> {r.game.title}
                   </td>
                   <td className="mono">
                     {r.result.score} / {r.result.total}
