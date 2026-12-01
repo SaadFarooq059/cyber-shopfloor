@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useMemo, useRef, useState } from 'react';
 import type { PlusEvent } from './PlusScene';
 import { FullScreenRoot } from '@/components/ui/FullScreen';
+import { revealInPanel, SelectedAssetNote, useSceneSelection } from '@/components/fx/SelectedAsset';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pill } from '@/components/ui/Pill';
 import { RefChip } from '@/components/ui/RefChip';
@@ -108,6 +109,14 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
     }
     return m;
   }, [items, p.checked]);
+  // Clicking a device in the 3D view (full screen): the assessor walks to it, and its rows in this test come into view.
+  const pick = useSceneSelection((id) => {
+    setActiveAsset(id);
+    const row = list.find((i) => i.assetId === id);
+    if (row) revealInPanel(`plus-item-${row.key}`);
+  });
+  const pickedUnits = pick.selected ? sample.filter((k) => allUnits.find((u) => u.key === k)?.assetId === pick.selected).length : 0;
+  const pickedInTest = pick.selected ? list.some((i) => i.assetId === pick.selected) : false;
   const assessorAt = activeAsset !== undefined ? activeAsset : (list[0]?.assetId ?? null);
 
   const judge = (key: string, r: Result) => update((x) => ({ ...x, judgements: { ...x.judgements, [key]: r } }));
@@ -163,7 +172,7 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
             {/* The factory stays in view: the assessor walks to each device. */}
             <div className="min-w-0 lg:sticky lg:top-16 lg:h-fit">
               <div data-fs-scene="">
-                <PlusScene events={events} statuses={statuses} highlight={highlight} assessorAt={assessorAt} presenter={presenter} />
+                <PlusScene events={events} statuses={statuses} highlight={highlight} assessorAt={assessorAt} presenter={presenter} selectedAsset={pick.selected} onSelectAsset={pick.onSelectAsset} />
               </div>
               <div className="mt-3 scroll-mt-16 border border-border bg-surface" id="assessor-sample">
                 <div className="panel-h">
@@ -197,7 +206,8 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
   
             <div className="min-w-0" data-fs-order="first">
               {/* Full screen only: the sample code stays in sight above the tests. */}
-              <p className="fs-only mono flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold" data-fs-sticky="" data-testid="fs-sample-code">
+              <div className="fs-only flex-col" data-fs-sticky="">
+              <p className="mono flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold" data-testid="fs-sample-code">
                 <span>
                   Sample code <span className="border-2 border-fg bg-brand px-1.5 text-brand-fg">{code}</span>
                 </span>
@@ -208,6 +218,13 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
                   Why these devices
                 </a>
               </p>
+              <SelectedAssetNote
+                company={company}
+                selected={pick.selected}
+                detail={`${pickedUnits ? `in the sample${pickedUnits > 1 ? ` ×${pickedUnits}` : ''}` : 'not in the sample'}${pickedInTest ? `, checked in ${test}` : `, not checked in ${test}`}`}
+                onClear={pick.clear}
+              />
+              </div>
               <div role="group" aria-label="Tests" className="grid grid-cols-5 border border-border-strong bg-surface">
                 {PLUS_TESTS.map((tid, i) => (
                   <button
@@ -341,7 +358,7 @@ function ItemRow({
 }) {
   const right = judged === item.result;
   return (
-    <li className="border-b border-border py-3" onFocusCapture={onFocusAsset} onMouseEnter={onFocusAsset}>
+    <li id={`plus-item-${item.key}`} className="scroll-mt-24 border-b border-border py-3" onFocusCapture={onFocusAsset} onMouseEnter={onFocusAsset}>
       <fieldset>
         <legend className="font-semibold">{item.label}</legend>
         <div className="mt-2">

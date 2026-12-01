@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useRef, useState } from 'react';
 import type { ScopeEvent } from './ScopeScene';
 import { FullScreenRoot } from '@/components/ui/FullScreen';
+import { revealInPanel, SelectedAssetNote, useSceneSelection } from '@/components/fx/SelectedAsset';
 import { useCompany, useCompanyProgress, useContent } from '@/components/providers/ContentProvider';
 import { RefChip } from '@/components/ui/RefChip';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -36,6 +37,8 @@ export function ScopeMapping() {
     setScope(company.id, assetId, answer);
     setEvents((e) => [...e, { key: `s${++n.current}`, assetId, answer }]);
   };
+  // Clicking a device in the 3D view (full screen) brings its row into view.
+  const pick = useSceneSelection((id) => revealInPanel(`scope-${id}`));
   const placed = company.assets.filter((a) => progress.scope[a.id]);
   const best = placed.filter((a) => scopeVerdict(a, progress.scope[a.id] as ScopeAnswer).verdict === 'best').length;
 
@@ -56,13 +59,21 @@ export function ScopeMapping() {
       <p className="mt-4 max-w-[75ch] border border-l-4 border-border border-l-fg bg-surface p-3">{essentials.scope.teachingPoint}</p>
 
       <FullScreenRoot label="Scope mapping" className="mt-4">
-        <p className="mono bg-bg py-1 text-sm font-semibold uppercase" role="status" data-fs-sticky="">
-          Placed {placed.length} of {company.assets.length}
-          {placed.length > 0 && ` · ${best} match our guidance`}
-        </p>
+        <div className="bg-bg py-1" data-fs-sticky="">
+          <p className="mono text-sm font-semibold uppercase" role="status">
+            Placed {placed.length} of {company.assets.length}
+            {placed.length > 0 && ` · ${best} match our guidance`}
+          </p>
+          <SelectedAssetNote
+            company={company}
+            selected={pick.selected}
+            detail={pick.selected ? (progress.scope[pick.selected] ? SCOPE_LABELS[progress.scope[pick.selected] as ScopeAnswer] : 'not placed yet') : undefined}
+            onClear={pick.clear}
+          />
+        </div>
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]" data-fs-stack="">
         <div className="h-fit lg:sticky lg:top-16 lg:col-start-2 lg:row-start-1" data-fs-scene="">
-          <ScopeScene events={events} />
+          <ScopeScene events={events} selectedAsset={pick.selected} onSelectAsset={pick.onSelectAsset} />
         </div>
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
         {company.zones.map((z) => {
@@ -79,7 +90,7 @@ export function ScopeMapping() {
                   const answer = progress.scope[a.id];
                   const fb = answer ? scopeVerdict(a, answer) : null;
                   return (
-                    <li key={a.id} className="grid gap-x-6 gap-y-2 border-b border-border py-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                    <li key={a.id} id={`scope-${a.id}`} className="scroll-mt-24 grid gap-x-6 gap-y-2 border-b border-border py-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                       <fieldset className="min-w-0">
                         <legend className="font-bold">{a.name}</legend>
                         <p className="mono text-xs uppercase text-muted">

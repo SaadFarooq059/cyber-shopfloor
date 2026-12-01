@@ -8,6 +8,7 @@ import type { PlusEvent } from './PlusScene';
 // The factory with the retest spotlight loads with the 3D view.
 const PlusScene = dynamic(() => import('./PlusScene'), { ssr: false, loading: () => <div className="h-[280px] border border-border-strong bg-surface lg:h-[360px]" /> });
 import { FullScreenRoot } from '@/components/ui/FullScreen';
+import { SelectedAssetNote, useSceneSelection } from '@/components/fx/SelectedAsset';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pill } from '@/components/ui/Pill';
 import { RefChip } from '@/components/ui/RefChip';
@@ -48,6 +49,7 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
     return m;
   }, [report, allUnits]);
 
+  const pick = useSceneSelection();
   const choose = (t: PlusTestId, id: string) => update((x) => ({ ...x, retest: { ...x.retest, [t]: id }, retestDone: false }));
   const affordable = (t: PlusTestId, cost: number) => spent - (options[t].find((o) => o.id === p.retest[t])?.cost ?? 0) + cost <= budget;
 
@@ -97,6 +99,7 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
             <p className="mono text-lg font-bold" role="status">
               {text.retest.budgetLabel}: {spent} of {budget} used
             </p>
+            {report && <SelectedAssetNote company={company} selected={pick.selected} detail={pick.selected ? (highlight.get(pick.selected) ?? 'not checked at the retest') : undefined} onClear={pick.clear} />}
             <div className="mt-1 h-3 w-full max-w-md border border-border-strong bg-surface-2" aria-hidden="true">
               <div className={`h-full ${spent >= budget ? 'bg-warn' : 'bg-border-strong'}`} style={{ width: `${Math.min(100, budget ? (spent / budget) * 100 : 0)}%` }} />
             </div>
@@ -151,7 +154,7 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
 
           {report && (
             <div className="mt-8 max-w-4xl" data-fs-scene="">
-              <PlusScene events={events} highlight={highlight} presenter={presenter} className="relative h-[280px] lg:h-[360px]" />
+              <PlusScene events={events} highlight={highlight} presenter={presenter} className="relative h-[280px] lg:h-[360px]" selectedAsset={pick.selected} onSelectAsset={pick.onSelectAsset} />
             </div>
           )}
           {report && (

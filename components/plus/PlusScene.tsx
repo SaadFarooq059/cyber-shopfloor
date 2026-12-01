@@ -10,6 +10,7 @@ import { controlCue, mfaCue, radarCue, spotlightCue, testFileCue, type Cue, type
 import type { PlusItem, PlusTestId } from '@/lib/engine/plus';
 import type { AssetStatus } from '@/lib/engine/progress';
 import { FxStage } from '@/components/fx/FxStage';
+import type { SceneSelectProps } from '@/components/fx/SelectedAsset';
 import { usePrefersReducedMotion } from '@/lib/client/env';
 import { usePlus } from './usePlus';
 
@@ -48,7 +49,9 @@ export default function PlusScene({
   assessorAt,
   presenter = false,
   className = 'relative h-[300px] lg:h-[440px]',
-}: {
+  selectedAsset,
+  onSelectAsset,
+}: SceneSelectProps & {
   events: PlusEvent[];
   highlight?: Map<string, string>;
   statuses?: Map<string, AssetStatus>;
@@ -105,6 +108,9 @@ export default function PlusScene({
       assessorAt={assessorAt}
       presenter={presenter}
       followCamera
+      interactiveInFullScreen
+      selectedAsset={selectedAsset}
+      onSelectAsset={onSelectAsset}
       className={className}
       label={`The ${company.name} site on assessment day. The assessor and the sampled devices are marked; each check is described below the picture.`}
       logTitle="Assessor"

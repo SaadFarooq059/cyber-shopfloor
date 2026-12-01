@@ -7,6 +7,7 @@ import { useCompany, useCompanyProgress } from '@/components/providers/ContentPr
 import { buildLayout } from '@/lib/factory/layout';
 import { scopeCue, type Cue } from '@/lib/fx/engine';
 import { FxStage } from '@/components/fx/FxStage';
+import type { SceneSelectProps } from '@/components/fx/SelectedAsset';
 import { PALETTE } from '@/components/factory/palette';
 import { usePrefersReducedMotion, useResolvedTheme } from '@/lib/client/env';
 
@@ -14,7 +15,7 @@ const ScopeBoundary = dynamic(() => import('@/components/fx/ScopeBoundary'), { s
 
 export type ScopeEvent = { key: string; assetId: string; answer: 'in' | 'out' | 'advice' };
 
-export default function ScopeScene({ events }: { events: ScopeEvent[] }) {
+export default function ScopeScene({ events, selectedAsset, onSelectAsset }: { events: ScopeEvent[] } & SceneSelectProps) {
   const company = useCompany();
   const progress = useCompanyProgress();
   const theme = useResolvedTheme() ?? 'light';
@@ -29,6 +30,9 @@ export default function ScopeScene({ events }: { events: ScopeEvent[] }) {
       layout={layout}
       cues={cues}
       followCamera={false}
+      interactiveInFullScreen
+      selectedAsset={selectedAsset}
+      onSelectAsset={onSelectAsset}
       className="relative h-60 lg:h-80"
       label={`The ${company.name} site. A dashed line is drawn round the ${inScope.length} devices you placed in scope; ${advice.length} marked check / seek advice carry a question mark.`}
       logTitle="Scope"

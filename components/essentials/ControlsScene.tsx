@@ -8,10 +8,11 @@ import { controlCue, type Cue, type FixVerdict } from '@/lib/fx/engine';
 import { assetStatuses } from '@/lib/engine/progress';
 import type { ControlKey } from '@/lib/schema/common';
 import { FxStage } from '@/components/fx/FxStage';
+import type { SceneSelectProps } from '@/components/fx/SelectedAsset';
 
 export type FixEvent = { key: string; assetId: string; control: ControlKey; verdict: FixVerdict };
 
-export default function ControlsScene({ events, zoneId }: { events: FixEvent[]; zoneId: string | null }) {
+export default function ControlsScene({ events, zoneId, selectedAsset, onSelectAsset }: { events: FixEvent[]; zoneId: string | null } & SceneSelectProps) {
   const company = useCompany();
   const progress = useCompanyProgress();
   const layout = useMemo(() => buildLayout(company, 'scene'), [company]);
@@ -24,6 +25,9 @@ export default function ControlsScene({ events, zoneId }: { events: FixEvent[]; 
       cues={cues}
       statuses={statuses}
       focusZoneId={zoneId}
+      interactiveInFullScreen
+      selectedAsset={selectedAsset}
+      onSelectAsset={onSelectAsset}
       className="relative h-56"
       label={`The ${company.name} site. Each fix you choose is shown on its device; the result is described below the picture.`}
       logTitle="Fixes"

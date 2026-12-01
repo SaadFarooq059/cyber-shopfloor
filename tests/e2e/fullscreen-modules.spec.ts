@@ -79,7 +79,7 @@ for (const fallback of [false, true]) {
     const status = panel(page).getByRole('status').first();
     await expectOnTop(status);
     await expectSceneFills(page);
-    const first = panel(page).getByRole('group').first();
+    const first = panel(page).locator('fieldset').first();
     await first.getByText('In scope', { exact: true }).click();
     await expect(status).toContainText('Placed 1 of');
     await expectPageLocked(page);

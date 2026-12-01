@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useCountUp } from '@/components/ui/Meter';
 import type { FixEvent } from './ControlsScene';
 import { FullScreenRoot } from '@/components/ui/FullScreen';
+import { revealInPanel, SelectedAssetNote, useSceneSelection } from '@/components/fx/SelectedAsset';
 import { useCompany, useCompanyProgress, useContent } from '@/components/providers/ContentProvider';
 import { RefChip } from '@/components/ui/RefChip';
 import { ReadinessBars } from './ReadinessBars';
@@ -53,6 +54,13 @@ export function ControlsWalkthrough() {
   const hashAsset = /^#fix-(.+)--.+$/.exec(hash)?.[1];
   const hashZone = company.assets.find((x) => x.id === hashAsset)?.zoneId;
   const activeZone = zonesWithFindings.find((z) => z.id === (zoneId ?? hashZone)) ?? zonesWithFindings[0];
+  // Clicking a device in the 3D view (full screen) opens its area and brings its findings into view.
+  const pick = useSceneSelection((id) => {
+    const z = company.assets.find((a) => a.id === id)?.zoneId;
+    if (z && zonesWithFindings.some((x) => x.id === z)) setZoneId(z);
+    revealInPanel(`asset-${id}`);
+  });
+  const pickedRefs = pick.selected ? refs.filter((r) => r.asset.id === pick.selected) : [];
   const budget = budgetFor(company, essentials);
   const used = budgetUsed(company, progress.fixes);
   const usedShown = useCountUp(used);
@@ -106,6 +114,12 @@ export function ControlsWalkthrough() {
           </span>
           {used > budget * 0.85 && <span className="badge badge-warn"><span aria-hidden="true">◆</span>Nearly spent</span>}
         </div>
+        <SelectedAssetNote
+          company={company}
+          selected={pick.selected}
+          detail={pickedRefs.length ? `${pickedRefs.filter((r) => progress.fixes[r.key]).length} of ${pickedRefs.length} finding${pickedRefs.length === 1 ? '' : 's'} fixed` : 'no findings to fix here'}
+          onClear={pick.clear}
+        />
         <div className="mt-1 h-3 w-full max-w-md border border-border-strong bg-surface-2" aria-hidden="true">
           <div className={`h-full transition-[width] duration-[600ms] ease-out ${used > budget * 0.85 ? 'bg-warn' : 'bg-border-strong'}`} style={{ width: `${Math.min(100, (used / budget) * 100)}%` }} />
         </div>
@@ -136,7 +150,7 @@ export function ControlsWalkthrough() {
                     const learnerScope = progress.scope[a.id];
                     return (
                       <article key={a.id} className="mt-4" aria-labelledby={`asset-${a.id}`}>
-                        <h3 id={`asset-${a.id}`} className="text-lg font-bold">
+                        <h3 id={`asset-${a.id}`} className="scroll-mt-28 text-lg font-bold">
                           {a.name}
                         </h3>
                         {learnerScope === 'out' && (
@@ -220,7 +234,7 @@ export function ControlsWalkthrough() {
           <aside aria-labelledby="readiness-heading" className="order-first lg:order-none" data-fs-order="first">
             {/* The factory stays in view while you work down the findings; the bars follow it. */}
             <div className="z-10 bg-bg lg:sticky lg:top-[6.6rem] lg:pt-1" data-fs-scene="">
-              <ControlsScene events={events} zoneId={activeZone?.id ?? null} />
+              <ControlsScene events={events} zoneId={activeZone?.id ?? null} selectedAsset={pick.selected} onSelectAsset={pick.onSelectAsset} />
             </div>
             <div className="mt-3 border border-border bg-surface">
               <h2 id="readiness-heading" className="eyebrow panel-h">
