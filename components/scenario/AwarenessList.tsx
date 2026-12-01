@@ -36,6 +36,18 @@ export function AwarenessList() {
         </div>
       </div>
 
+      <aside aria-labelledby="games-cta" className="mt-6 flex flex-wrap items-center gap-4 border-2 border-fg bg-brand p-4 text-brand-fg" data-testid="games-cta">
+        <div className="min-w-0 flex-1">
+          <h2 id="games-cta" className="h3">
+            Awareness games
+          </h2>
+          <p>Six quick games, 1–3 minutes each: spot the hazards, sort the inbox, check links, rush the patches, run the remote access desk and build a passphrase.</p>
+        </div>
+        <Link className="btn border-2 border-brand-fg bg-surface text-fg" href="/games/">
+          Play the games
+        </Link>
+      </aside>
+
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <span className="eyebrow" id="role-filter">
           Show incidents for

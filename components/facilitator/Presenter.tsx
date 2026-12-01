@@ -11,6 +11,10 @@ import { PlusPrepare } from '@/components/plus/PlusPrepare';
 import { PlusAssessment } from '@/components/plus/PlusAssessment';
 import { PlusRetest } from '@/components/plus/PlusRetest';
 import { fxBusyNow, useFxBusy } from '@/lib/client/fxBusy';
+import dynamic from 'next/dynamic';
+import type { Game } from '@/lib/schema/games';
+
+const GamePlayer = dynamic(() => import('@/components/games/GamePlayer'), { ssr: false, loading: () => <p>Loading the game…</p> });
 
 function formatTime(s: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -46,7 +50,7 @@ export default function Presenter({ items, companyId, onExit }: { items: Playlis
     <main id="main" className="presenter sticky-offset mx-auto max-w-7xl px-4 py-4">
       <div className="no-print sticky top-0 z-20 -mx-4 mb-5 flex flex-wrap items-center gap-3 border-b border-border-strong bg-surface px-4 py-2" role="toolbar" aria-label="Presenter controls">
         <p ref={heading} tabIndex={-1} className="mono mr-auto flex items-center gap-3 font-bold uppercase">
-          {item.kind === 'plus' ? 'Step' : 'Scenario'} {index + 1} of {items.length}
+          {item.kind === 'plus' ? 'Step' : item.kind === 'game' ? 'Game' : 'Scenario'} {index + 1} of {items.length}
           <span className="flex gap-1" aria-hidden="true">
             {items.map((_, i) => (
               <span key={i} className={`h-2 w-6 border border-fg ${i <= index ? 'bg-brand' : ''}`} />
@@ -74,6 +78,16 @@ export default function Presenter({ items, companyId, onExit }: { items: Playlis
           onToggleTimer={() => setRunning((r) => !r)}
           onExit={() => onExit(log)}
           onDone={finishScenario}
+        />
+      ) : item.kind === 'game' ? (
+        <PresenterGame
+          key={item.id}
+          game={item.game}
+          companyId={companyId}
+          isLast={index + 1 === items.length}
+          onToggleTimer={() => setRunning((r) => !r)}
+          onExit={() => onExit(log)}
+          onDone={(score) => finishScenario({ scenarioId: item.id, title: `Game: ${item.game.title}${score ? ` (score ${score})` : ''}`, decisions: [], votes: {} })}
         />
       ) : (
         <PresenterPlus
@@ -202,4 +216,41 @@ function PresenterPlus({ step, isLast, onToggleTimer, onExit, onDone }: { step: 
       </div>
     </div>
   );
+}
+
+/**
+ * An awareness game on the projector: trainer mode (big type, the trainer clicks the room's answer, R reveals), with
+ * optional teams. T toggles the session timer, Esc exits; at the end → moves on.
+ */
+function PresenterGame({
+  game,
+  companyId,
+  isLast,
+  onToggleTimer,
+  onExit,
+  onDone,
+}: {
+  game: Game;
+  companyId: string;
+  isLast: boolean;
+  onToggleTimer: () => void;
+  onExit: () => void;
+  onDone: (score: string | null) => void;
+}) {
+  const latest = useRef({ onToggleTimer, onExit });
+  useEffect(() => {
+    latest.current = { onToggleTimer, onExit };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const action = shortcutFor(e, e.target);
+      if (!action || (action.type !== 'timer' && action.type !== 'exit')) return;
+      e.preventDefault();
+      if (action.type === 'timer') latest.current.onToggleTimer();
+      else latest.current.onExit();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return <GamePlayer game={game} companyId={companyId} presenter nextLabel={isLast ? 'Finish session' : 'Next in the playlist'} onNext={(r) => onDone(r ? `${r.score}/${r.total}` : null)} />;
 }

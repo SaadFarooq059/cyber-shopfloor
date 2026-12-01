@@ -244,6 +244,53 @@ export function buildContentReview(content: Content): string {
   }
   out.push('');
 
+  out.push(
+    '',
+    '### Awareness games — `content/games/*.json`',
+    '',
+    '- ☐ Reviewed. Six games of 1–3 minutes. Our own wording; fictional companies and `.example` domains only (company tokens such as {{company.name}} and {{domain}} are filled in per company; {{domain.swap}}, {{domain.hyphen}} and {{domain.extra}} make lookalikes of the company name, always on .example). No real brands or banks. Items marked *beyond* go beyond the workshop handout.',
+    '',
+  );
+  const refOf = (r: string) => (r === 'beyond' ? '*beyond the handout*' : r);
+  for (const g of content.games) {
+    out.push(`**${g.id} · ${g.title}** (~${g.minutes} min) — ${g.summary}`, '', `> ${g.intro}`, '', `- Takeaway: ${g.takeaway}`);
+    if ('options' in g) out.push(`- Answers: ${g.options.map((o) => `${o.label} (${o.hint})`).join(' · ')}`);
+    out.push('');
+    if (g.kind === 'spot') {
+      for (const sc of g.scenes) {
+        out.push(`*Scene: ${sc.zoneType}* — ${sc.intro}`, '');
+        for (const x of sc.spots) out.push(`- ${x.hazard ? '**Problem**' : 'Fine'} · ${x.label}: ${x.seen} — ${x.explanation} (${refOf(x.ref)})`);
+        out.push('');
+      }
+    } else if (g.kind === 'patch') {
+      out.push(...g.windows.map((w) => `- Window: ${w.label} (day ${w.day}, room for ${w.capacity}${w.stopsProduction ? ', stops production' : ''})`));
+      out.push(...g.items.map((u) => `- ${u.title} · ${u.device} · ${u.severity}, ${u.daysSince} days since release — ${u.explanation} (${refOf(u.ref)})`), '');
+    } else {
+      for (const it of g.items) {
+        const shown =
+          g.kind === 'inbox'
+            ? (() => {
+                const m = it as Extract<typeof g, { kind: 'inbox' }>['items'][number];
+                return `${m.channel} from ${m.from}${m.subject ? ` · “${m.subject}”` : ''}: ${m.body}${m.flags.length ? ` · flags: ${m.flags.map((f) => `${f.type} “${f.quote}”`).join(', ')}` : ''}`;
+              })()
+            : g.kind === 'links'
+              ? (() => {
+                  const m = it as Extract<typeof g, { kind: 'links' }>['items'][number];
+                  return `${m.context}: \`${m.shown}\` (tells: ${m.highlight})`;
+                })()
+              : g.kind === 'remote'
+                ? (() => {
+                    const m = it as Extract<typeof g, { kind: 'remote' }>['items'][number];
+                    return `${m.phase} · ${m.who}: ${m.request} (${m.facts.join('; ')})`;
+                  })()
+                : `\`${(it as { candidate: string }).candidate}\``;
+        out.push(`- ${shown} → **${g.options.find((o) => o.id === it.answer)?.label}**${it.accept?.length ? ` (also accepted: ${it.accept.join(', ')})` : ''} — ${it.explanation} (${refOf(it.ref)})`);
+      }
+      if (g.kind === 'words') out.push(`- Builder: ${g.builder.intro} Obvious words flagged: ${g.builder.obvious.join(', ')}. Minimum ${g.builder.minLength} letters. Tips: ${g.builder.tips.join(' ')}`);
+      out.push('');
+    }
+  }
+
   const r = content.resources;
   out.push('### Official resources — `content/resources.json` (SPEC §19.4)', '', '- ☐ Reviewed (URLs checked by `node scripts/dev/check-resources.mjs`)', '');
   for (const g of r.groups) {

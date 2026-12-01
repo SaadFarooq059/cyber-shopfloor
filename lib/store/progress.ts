@@ -12,6 +12,7 @@ import type {
 } from '@/lib/engine/progress';
 import type { QuestionnaireAnswer, ScopeAnswer } from '@/lib/engine/essentials';
 import type { PlusProgress } from '@/lib/engine/plus';
+import type { GameResult } from '@/lib/games/engine';
 
 export type ViewPreference = '3d' | '2d';
 
@@ -41,6 +42,8 @@ export type ProgressState = {
   updatePlus: (companyId: string, fn: (p: PlusProgress) => PlusProgress) => void;
   updateReport: (companyId: string, fn: (r: ReportEdits) => ReportEdits) => void;
   updateDanzell: (companyId: string, fn: (d: DanzellProgress) => DanzellProgress) => void;
+  /** Awareness games: save the latest result for a game. */
+  saveGame: (companyId: string, gameId: string, result: GameResult) => void;
   resetCompany: (companyId: string) => void;
   /** "Delete all my data" (SPEC §19): drops progress for every own company ("my-…") and deselects one. */
   forgetOwnCompanies: () => void;
@@ -75,6 +78,7 @@ export const useProgress = create<ProgressState>()(
         setEssentialsSheet: (cid, sheet) => update(cid, (p) => ({ ...p, sheets: { ...p.sheets, essentials: sheet } })),
         updatePlus: (cid, fn) => update(cid, (p) => ({ ...p, plus: fn(p.plus ?? emptyPlusProgress()) })),
         updateReport: (cid, fn) => update(cid, (p) => ({ ...p, report: fn(p.report ?? { plan: {} }) })),
+        saveGame: (cid, gid, result) => update(cid, (p) => ({ ...p, games: { ...p.games, [gid]: result } })),
         updateDanzell: (cid, fn) => update(cid, (p) => ({ ...p, danzell: fn(p.danzell ?? { notes: {}, status: {} }) })),
         resetCompany: (cid) => set((s) => ({ byCompany: without(s.byCompany, cid) })),
         forgetOwnCompanies: () =>

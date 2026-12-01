@@ -1,0 +1,89 @@
+{
+  "id": "G4",
+  "kind": "patch",
+  "title": "Patch rush",
+  "summary": "Schedule this week's updates so the high-risk ones are in within 14 days, without stopping production.",
+  "minutes": 3,
+  "intro": "Updates have arrived. Put each one into a maintenance window. Updates marked high or critical must be installed within 14 days of their release (days since release plus the day of the window). Each window only has room for so many. Avoid stopping the line unless there is no other way.",
+  "takeaway": "High-risk and critical updates go in within 14 days of release. Plan the windows ahead, so security and production both win.",
+  "windows": [
+    { "id": "tonight", "label": "Tonight, after the late shift (day 1)", "day": 1, "stopsProduction": false, "capacity": 2 },
+    { "id": "saturday", "label": "Saturday maintenance (day 4)", "day": 4, "stopsProduction": false, "capacity": 3 },
+    { "id": "shutdown", "label": "Monthly shutdown (day 21)", "day": 21, "stopsProduction": false, "capacity": 6 },
+    { "id": "now", "label": "Right now (stops production)", "day": 0, "stopsProduction": true, "capacity": 8 }
+  ],
+  "items": [
+    {
+      "id": "os-critical-12",
+      "ref": "CE-03-SU",
+      "title": "Operating system security update",
+      "device": "{{asset:IT.name}}",
+      "severity": "critical",
+      "daysSince": 12,
+      "explanation": "Released 12 days ago, so it must be in by day 2: only tonight works without stopping the line."
+    },
+    {
+      "id": "laptop-critical-13",
+      "ref": "CE-03-SU",
+      "title": "Laptop operating system security update",
+      "device": "Office laptops",
+      "severity": "critical",
+      "daysSince": 13,
+      "explanation": "Released 13 days ago, so day 1 is the last chance: tonight."
+    },
+    {
+      "id": "router-high-3",
+      "ref": "CE-03-SU",
+      "title": "Router firmware fix",
+      "device": "{{asset:Network.name}}",
+      "severity": "high",
+      "daysSince": 3,
+      "explanation": "Released 3 days ago: anything up to day 11. Saturday is the natural choice; the monthly shutdown (day 21) is too late."
+    },
+    {
+      "id": "browser-critical-1",
+      "ref": "CE-03-SU",
+      "title": "Web browser security update",
+      "device": "All computers",
+      "severity": "critical",
+      "daysSince": 1,
+      "explanation": "Released yesterday: in by day 13. Saturday works; browsers often update themselves too."
+    },
+    {
+      "id": "office-high-10",
+      "ref": "CE-03-SU",
+      "title": "Office software security update",
+      "device": "Office computers",
+      "severity": "high",
+      "daysSince": 10,
+      "explanation": "Released 10 days ago: it must be in by day 4. Saturday just makes it."
+    },
+    {
+      "id": "pdf-medium-5",
+      "ref": "CE-03-SU",
+      "title": "PDF reader update",
+      "device": "Office computers",
+      "severity": "medium",
+      "daysSince": 5,
+      "explanation": "Medium: not covered by the 14-day rule, so the monthly shutdown is fine. Keep the early windows free for the urgent ones."
+    },
+    {
+      "id": "design-low-2",
+      "ref": "CE-03-SU",
+      "title": "Design software feature update",
+      "device": "Design computers",
+      "severity": "low",
+      "daysSince": 2,
+      "explanation": "Low: plan it for the monthly shutdown. Turning on automatic updates means fewer to schedule by hand."
+    },
+    {
+      "id": "printer-medium-2",
+      "ref": "CE-03-SU",
+      "title": "Label printer firmware",
+      "device": "Label printers",
+      "severity": "medium",
+      "daysSince": 2,
+      "explanation": "Medium: the monthly shutdown is fine."
+    }
+  ]
+}

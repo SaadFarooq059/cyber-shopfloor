@@ -1,5 +1,7 @@
 'use client';
 
+import { usePlayableGames } from '@/components/games/usePlayableGames';
+import { gameMissCounts } from '@/lib/games/engine';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useId, useMemo } from 'react';
@@ -134,7 +136,11 @@ function AwarenessSheetView() {
   const { scenarios, actionSheets } = useContent();
   const save = useProgress((s) => s.setAwarenessSheet);
   const summaries = useMemo(() => awarenessSummaries(company, scenarios, progress), [company, scenarios, progress]);
-  const suggested = useMemo(() => prefillAwarenessSheet(summaries, actionSheets.awareness), [summaries, actionSheets]);
+  const games = usePlayableGames();
+  // Awareness sections only (the action sheet's suggestions are by awareness section).
+  const misses = useMemo(() => new Map([...gameMissCounts(games, progress.games)].filter(([ref]) => ref.startsWith('AW-'))), [games, progress.games]);
+  const suggested = useMemo(() => prefillAwarenessSheet(summaries, actionSheets.awareness, misses), [summaries, actionSheets, misses]);
+  const played = games.filter((g) => progress.games?.[g.id]);
   const sheet: AwarenessSheet = progress.sheets.awareness ?? suggested;
   const set = (k: keyof AwarenessSheet) => (v: string) => save(company.id, { ...sheet, [k]: v });
   const text = actionSheets.awareness;
@@ -146,7 +152,8 @@ function AwarenessSheetView() {
         {text.intro} <RefChip id="AW-06" />
       </p>
       <p className="mt-2 text-sm">
-        Incidents played: {summaries.length ? summaries.map((s) => `${s.scenario.id}`).join(', ') : 'none yet'}.{' '}
+        Incidents played: {summaries.length ? summaries.map((s) => `${s.scenario.id}`).join(', ') : 'none yet'}. Games played:{' '}
+        {played.length ? played.map((g) => `${g.title} (${progress.games![g.id]!.score}/${progress.games![g.id]!.total})`).join(', ') : 'none yet'}.{' '}
         <Link className="link no-print" href="/awareness/">
           Play the incidents
         </Link>

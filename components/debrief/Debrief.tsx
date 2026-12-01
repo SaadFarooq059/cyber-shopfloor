@@ -15,6 +15,8 @@ import { worstVerdict } from '@/lib/engine/run';
 import { budgetFor, budgetUsed, controlReadiness } from '@/lib/engine/essentials';
 import { evaluateRetest, PLUS_TESTS } from '@/lib/engine/plus';
 import { usePlus } from '@/components/plus/usePlus';
+import { usePlayableGames } from '@/components/games/usePlayableGames';
+import { resultItems, scoreGame } from '@/lib/games/engine';
 
 const VERDICT_PILL = { best: 'ok', acceptable: 'warn', risky: 'bad' } as const;
 
@@ -48,11 +50,18 @@ export function Debrief() {
   const flagsFound = summaries.reduce((n, s) => n + s.flags.found, 0);
   const flagsTotal = summaries.reduce((n, s) => n + s.flags.total, 0);
   const readiness = controlReadiness(company, progress.fixes).filter((r) => r.percent !== null);
+  const games = usePlayableGames();
+  const gameRows = games.filter((g) => progress.games?.[g.id]).map((g) => ({ game: g, result: progress.games![g.id]!, score: scoreGame(g, progress.games![g.id]!.answers, progress.games![g.id]!.scene) }));
+  const gameGroups = learningAidRefs
+    .map((ref) => ({ ref, items: gameRows.flatMap((r) => resultItems(r.game, r.result).filter((i) => i.ref === ref.id).map((i) => ({ key: `${r.game.id}-${i.id}`, gameId: r.game.id, ...i }))) }))
+    .filter((g) => g.items.length);
+  const beyond = gameRows.flatMap((r) => resultItems(r.game, r.result).filter((i) => i.ref === 'beyond').map((i) => ({ key: `${r.game.id}-${i.id}`, gameId: r.game.id, ...i })));
   const avgReadiness = readiness.length ? Math.round(readiness.reduce((n, r) => n + (r.percent ?? 0), 0) / readiness.length) : null;
   const figures = [
     { label: 'Incidents played', value: `${summaries.length} / ${available.length}` },
     { label: 'Best choices', value: decisions.length ? `${bestCount} / ${decisions.length}` : '—' },
     { label: 'Red flags spotted', value: flagsTotal ? `${flagsFound} / ${flagsTotal}` : '—' },
+    { label: 'Games played', value: games.length ? `${gameRows.length} / ${games.length}` : '—' },
     { label: 'Control readiness (avg)', value: anyB && avgReadiness !== null ? `${avgReadiness}%` : '—' },
   ];
 
@@ -81,7 +90,7 @@ export function Debrief() {
         <p>What your choices did, grouped by learning note section. Saved in this browser only.</p>
       </PageHeader>
 
-      <dl className="grid grid-cols-2 border-b border-l border-border lg:grid-cols-4" aria-label="Summary">
+      <dl className="grid grid-cols-2 border-b border-l border-border lg:grid-cols-5" aria-label="Summary">
         {figures.map(({ label, value }) => (
           <div key={label} className="border-r border-t border-border bg-surface px-4 py-3">
             <dt className="eyebrow">{label}</dt>
@@ -173,6 +182,7 @@ export function Debrief() {
             ))}
           </>
         )}
+        <GamesDebrief rows={gameRows} groups={gameGroups} beyond={beyond} total={games.length} />
       </Section>
 
       <Section mark="B" id="mod-b" title="Module B: Cyber Essentials readiness">
@@ -292,5 +302,105 @@ function PlusDebrief() {
         </div>
       )}
     </Section>
+  );
+}
+
+type GameItem = { key: string; gameId: string; label: string; correct: boolean; explanation: string };
+
+/** Awareness games in the debrief: score and accuracy per game, and every answer by learning note section. */
+function GamesDebrief({
+  rows,
+  groups,
+  beyond,
+  total,
+}: {
+  rows: { game: { id: string; title: string }; result: { score: number; total: number }; score: { accuracy: number | null } }[];
+  groups: { ref: { id: string; section: string; title: string }; items: GameItem[] }[];
+  beyond: GameItem[];
+  total: number;
+}) {
+  const list = (items: GameItem[]) => (
+    <ul className="mt-2">
+      {items.map((d) => (
+        <li key={d.key} className="grid gap-x-4 gap-y-1 border-b border-border py-2 md:grid-cols-[3rem_minmax(0,1fr)_10rem]">
+          <span className="mono font-semibold">{d.gameId}</span>
+          <div>
+            <p>{d.label}</p>
+            <p className="text-sm text-muted">{d.explanation}</p>
+          </div>
+          <span>
+            <Pill tone={d.correct ? 'ok' : 'bad'}>{d.correct ? 'Right' : 'Missed'}</Pill>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <section aria-labelledby="games-debrief" className="mt-8" data-testid="games-debrief">
+      <h3 id="games-debrief" className="eyebrow">
+        Awareness games
+      </h3>
+      {rows.length === 0 ? (
+        <p className="mt-2">
+          {total ? 'No games played yet. ' : ''}
+          <Link className="link" href="/games/">
+            Play the awareness games
+          </Link>
+          .
+        </p>
+      ) : (
+        <>
+          <table className="table mt-2 max-w-3xl">
+            <caption className="sr-only">Games played</caption>
+            <thead>
+              <tr>
+                <th scope="col">Game</th>
+                <th scope="col">Score</th>
+                <th scope="col">Accuracy</th>
+                <th scope="col">
+                  <span className="sr-only">Play again</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.game.id}>
+                  <td>
+                    <span className="mono mr-2 font-semibold">{r.game.id}</span>
+                    {r.game.title}
+                  </td>
+                  <td className="mono">
+                    {r.result.score} / {r.result.total}
+                  </td>
+                  <td className="mono">{r.score.accuracy === null ? '—' : `${Math.round(r.score.accuracy * 100)}%`}</td>
+                  <td className="text-right">
+                    <Link className="btn btn-sm" href={`/games/${r.game.id}/`}>
+                      Play again<span className="sr-only">: {r.game.title}</span>
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {groups.map((g) => (
+            <section key={g.ref.id} aria-labelledby={`gg-${g.ref.id}`} className="mt-4 border-t border-border-strong pt-3">
+              <h4 id={`gg-${g.ref.id}`} className="flex flex-wrap items-center gap-2 text-lg font-bold">
+                <span className="mono text-sm text-muted">{g.ref.section}</span>
+                {g.ref.title} <RefChip id={g.ref.id} />
+              </h4>
+              {list(g.items)}
+            </section>
+          ))}
+          {beyond.length > 0 && (
+            <section aria-labelledby="gg-beyond" className="mt-4 border-t border-border-strong pt-3">
+              <h4 id="gg-beyond" className="text-lg font-bold">
+                Beyond the handout
+              </h4>
+              {list(beyond)}
+            </section>
+          )}
+        </>
+      )}
+    </section>
   );
 }

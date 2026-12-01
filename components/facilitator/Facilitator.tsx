@@ -15,11 +15,16 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { FactoryHero } from '@/components/factory/FactoryHero';
 import { setMotion, useMotionSettings } from '@/lib/client/motion';
 import { usePrefersReducedMotion } from '@/lib/client/env';
+import { usePlayableGames } from '@/components/games/usePlayableGames';
+import type { Game } from '@/lib/schema/games';
 
 export type LogEntry = { scenarioId: string; title: string; decisions: DecisionRecord[]; votes: Votes; seconds: number };
 
 /** A playlist entry: a Module A scenario, or a Module C step (C1–C3). */
-export type PlaylistItem = { kind: 'scenario'; id: string; item: AvailableScenario } | { kind: 'plus'; id: 'C1' | 'C2' | 'C3'; title: string; minutes: number };
+export type PlaylistItem =
+  | { kind: 'scenario'; id: string; item: AvailableScenario }
+  | { kind: 'plus'; id: 'C1' | 'C2' | 'C3'; title: string; minutes: number }
+  | { kind: 'game'; id: string; game: Game };
 
 /** Module C steps that can go in a playlist (only for company models with Plus data). */
 export const PLUS_STEPS = [
@@ -44,7 +49,8 @@ export function Facilitator() {
 
   const scenarioIds = available.map((a) => a.raw.id);
   const plusSteps = company.plus ? PLUS_STEPS : [];
-  const ids = [...scenarioIds, ...plusSteps.map((p) => p.id as string)];
+  const games = usePlayableGames();
+  const ids = [...scenarioIds, ...plusSteps.map((p) => p.id as string), ...games.map((g) => g.id)];
   // Preset playlists (content/site.json), each limited to what this company can play.
   const presets = site.playlists.map((p) => ({ ...p, ids: p.scenarioIds === 'all' ? scenarioIds : p.scenarioIds.filter((id) => scenarioIds.includes(id)) }));
   const presetMinutes = (list: string[]) => list.reduce((t, id) => t + (available.find((a) => a.raw.id === id)?.scenario.estimatedMinutes ?? 0), 0);
@@ -52,12 +58,14 @@ export function Facilitator() {
   // Saved playlist, minus anything this company can't play; default: the core session.
   const playlist = (savedPlaylist.length ? savedPlaylist : fallback).filter((id) => ids.includes(id));
   const items: PlaylistItem[] = playlist.map((id) => {
+    const game = games.find((g) => g.id === id);
+    if (game) return { kind: 'game', id, game };
     const step = plusSteps.find((p) => p.id === id);
     if (step) return { kind: 'plus', id: step.id, title: step.title, minutes: step.minutes };
     return { kind: 'scenario', id, item: available.find((a) => a.raw.id === id) as AvailableScenario };
   });
-  const titleOf = (it: PlaylistItem) => (it.kind === 'plus' ? it.title : it.item.scenario.title);
-  const minutesOf = (it: PlaylistItem) => (it.kind === 'plus' ? it.minutes : it.item.scenario.estimatedMinutes);
+  const titleOf = (it: PlaylistItem) => (it.kind === 'plus' ? it.title : it.kind === 'game' ? `Game: ${it.game.title}` : it.item.scenario.title);
+  const minutesOf = (it: PlaylistItem) => (it.kind === 'plus' ? it.minutes : it.kind === 'game' ? it.game.minutes : it.item.scenario.estimatedMinutes);
 
   if (phase === 'running' && items.length) {
     return (
@@ -141,6 +149,24 @@ export function Facilitator() {
               </li>
             ))}
           </ul>
+          {games.length > 0 && (
+            <>
+              <h3 className="eyebrow panel-h border-t">Awareness games</h3>
+              <ul className="space-y-1 p-2" data-testid="playlist-games">
+                {games.map((g) => (
+                  <li key={g.id}>
+                    <label className="choice flex cursor-pointer items-start gap-2 p-1.5 hover:bg-surface-2">
+                      <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--primary)]" checked={playlist.includes(g.id)} onChange={() => toggle(g.id)} />
+                      <span>
+                        <strong className="mono">{g.id}</strong> {g.title}
+                        <span className="mono block text-xs uppercase text-muted">~{g.minutes} min · game</span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {plusSteps.length > 0 && (
             <>
               <h3 className="eyebrow panel-h border-t">Module C · Cyber Essentials Plus</h3>
@@ -286,7 +312,7 @@ function Summary({ log, onBack }: { log: LogEntry[]; onBack: () => void }) {
             </h2>
             <p className="mono text-sm">Time: {formatTime(e.seconds)}</p>
             <ul className="mt-2 space-y-2">
-              {e.decisions.length === 0 && <p className="mt-2 text-sm text-muted">Module C step: results are in the debrief.</p>}
+              {e.decisions.length === 0 && <p className="mt-2 text-sm text-muted">{/^G\d$/.test(e.scenarioId) ? 'Awareness game: the full results are in the debrief.' : 'Module C step: results are in the debrief.'}</p>}
             {e.decisions.map((d) => {
                 const votes = e.votes[d.stepId];
                 const total = votes ? Object.values(votes).reduce((a, b) => a + b, 0) : 0;

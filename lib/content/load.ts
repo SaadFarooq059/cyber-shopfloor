@@ -13,6 +13,9 @@ import { OwnContentSchema, type OwnContent } from '@/lib/schema/own';
 import { DanzellContentSchema, type DanzellContent } from '@/lib/schema/danzell';
 import { ResourcesSchema, type ResourcesFile } from '@/lib/schema/resources';
 import { CeApplicabilitySchema, type CeApplicability } from '@/lib/schema/ce';
+import { GAME_IDS, GameSchema, type Game } from '@/lib/schema/games';
+import { resolveGame, unknownGameTokens } from '@/lib/games/engine';
+import { parseToken } from '@/lib/engine/tokens';
 import { CONTROL_KEYS } from '@/lib/schema/keys';
 import { ActionSheetsSchema, EssentialsSchema, PlusContentSchema, type ActionSheets, type Essentials, type PlusContent } from '@/lib/schema/modules';
 import { companyProblems, formatZodIssues, missingRequirements, scenarioCompanyProblems, scenarioProblems, scenarioRefIds, type Issue } from './validate';
@@ -34,6 +37,7 @@ export type ContentReport = {
   danzell: DanzellContent | null;
   resources: ResourcesFile | null;
   ce: CeApplicability | null;
+  games: Game[];
 };
 
 /** Everything the pages need, already validated. */
@@ -54,10 +58,12 @@ export type Content = {
   resources: ResourcesFile;
   /** Which Cyber Essentials controls apply to each asset; per route like `own` (the factory). */
   ce: CeApplicability;
+  /** Awareness games (content/games), in G1–G6 order; per route like `own`. */
+  games: Game[];
 };
 
 /** What the layout gives every page: route-specific content (scenarios, own, danzell) is added per route. */
-export type ClientContent = Omit<Content, 'own' | 'danzell' | 'ce'>;
+export type ClientContent = Omit<Content, 'own' | 'danzell' | 'ce' | 'games'>;
 
 function readJson(file: string, errors: Issue[]): unknown {
   try {
@@ -130,6 +136,16 @@ export function loadContent(contentDir: string = CONTENT_DIR): ContentReport {
   const danzell = parse(path.join(contentDir, 'danzell.json'), DanzellContentSchema);
   const resources = parse(path.join(contentDir, 'resources.json'), ResourcesSchema);
   const ce = parse(path.join(contentDir, 'ce-applicability.json'), CeApplicabilitySchema);
+  const games: Game[] = [];
+  for (const file of jsonFiles(path.join(contentDir, 'games'))) {
+    const g = parse(file, GameSchema);
+    if (!g) continue;
+    if (games.some((x) => x.id === g.id)) errors.push({ file: rel(file), message: `duplicate game id "${g.id}"` });
+    for (const t of unknownGameTokens(g, parseToken)) errors.push({ file: rel(file), message: `unknown token "{{${t}}}"` });
+    games.push(g);
+  }
+  games.sort((a, b) => a.id.localeCompare(b.id));
+  for (const id of GAME_IDS) if (!games.some((g) => g.id === id)) errors.push({ file: 'content/games', message: `missing game ${id}` });
 
   // Cross-file checks.
   const knownRefs = new Set(learningAidRefs.map((r) => r.id));
@@ -186,6 +202,11 @@ export function loadContent(contentDir: string = CONTENT_DIR): ContentReport {
     const known = new Set(contexts);
     for (const r of resources.resources) for (const c of r.contexts) if (!known.has(c)) errors.push({ file: 'content/resources.json', message: `resource "${r.id}": unknown context "${c}"` });
   }
+  for (const g of games) {
+    const refs = g.kind === 'spot' ? g.scenes.flatMap((s) => s.spots.map((x) => x.ref)) : (g.items as { ref: string }[]).map((x) => x.ref);
+    for (const r of new Set(refs)) if (r !== 'beyond' && !knownRefs.has(r)) errors.push({ file: `game ${g.id}`, message: `unknown learning aid ref "${r}"` });
+    for (const c of companies) if (!resolveGame(g, c)) warnings.push({ file: `game ${g.id}`, message: `not playable for company "${c.id}"` });
+  }
   if (ce) {
     const F = 'content/ce-applicability.json';
     const resIds = new Set(resources?.resources.map((r) => r.id) ?? []);
@@ -198,7 +219,7 @@ export function loadContent(contentDir: string = CONTENT_DIR): ContentReport {
     if (!c.plus) warnings.push({ file: `content/companies/${c.id}.json`, message: 'no "plus" block: Module C is not available for this company (run npm run import:companies)' });
   }
 
-  return { errors, warnings, companies, scenarios, learningAidRefs, stats, site, essentials, actionSheets, plus, own, danzell, resources, ce };
+  return { errors, warnings, companies, scenarios, learningAidRefs, stats, site, essentials, actionSheets, plus, own, danzell, resources, ce, games };
 }
 
 /** For pages: load content and fail loudly if it is invalid (the build must not ship bad content). */
@@ -214,7 +235,7 @@ export function loadValidContent(contentDir?: string): Content {
   }
   // Scenarios in a stable order (A1, A2, …) regardless of file names.
   const scenarios = [...r.scenarios].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
-  const content = { companies: r.companies, scenarios, learningAidRefs: r.learningAidRefs, stats: r.stats, site: r.site, essentials: r.essentials, actionSheets: r.actionSheets, plus: r.plus, own: r.own, danzell: r.danzell, resources: r.resources, ce: r.ce };
+  const content = { companies: r.companies, scenarios, learningAidRefs: r.learningAidRefs, stats: r.stats, site: r.site, essentials: r.essentials, actionSheets: r.actionSheets, plus: r.plus, own: r.own, danzell: r.danzell, resources: r.resources, ce: r.ce, games: r.games };
   cache.set(key, content);
   return content;
 }

@@ -5,6 +5,7 @@ import type { ClientContent } from '@/lib/content/load';
 import type { OwnContent } from '@/lib/schema/own';
 import type { DanzellContent } from '@/lib/schema/danzell';
 import type { CeApplicability } from '@/lib/schema/ce';
+import type { Game } from '@/lib/schema/games';
 import type { ReadinessQuestionRef } from '@/lib/ce/status';
 import type { Company } from '@/lib/schema/company';
 import type { Scenario } from '@/lib/schema/scenario';
@@ -56,6 +57,13 @@ export function CeRulesProvider({ rules, questions, children }: CeRules & { chil
 }
 /** Null on routes without the rules: the controls section and layer are simply not shown. */
 export const useCeRules = (): CeRules | null => useContext(CeContext);
+
+const GamesContext = createContext<Game[]>([]);
+/** Awareness games, provided by the routes that use them (WithGames). Empty elsewhere. */
+export function GamesProvider({ games, children }: { games: Game[]; children: React.ReactNode }) {
+  return <GamesContext.Provider value={games}>{children}</GamesContext.Provider>;
+}
+export const useGames = (): Game[] => useContext(GamesContext);
 
 function useExtras() {
   const c = useContext(OwnContentContext);

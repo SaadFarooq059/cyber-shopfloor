@@ -1,0 +1,126 @@
+{
+  "id": "G5",
+  "kind": "remote",
+  "title": "Remote access desk",
+  "summary": "Supplier access requests: approve, query or refuse? Before, during and after the work.",
+  "minutes": 3,
+  "intro": "You're on the desk that handles supplier remote access. For each request, ask four questions: is it the right person? Is it expected? Will it be supervised? Will access be closed afterwards? Then approve, query or refuse.",
+  "takeaway": "Right person, expected, supervised, closed afterwards: if any answer is 'no' or 'not sure', query it before access is given.",
+  "options": [
+    { "id": "approve", "label": "Approve", "hint": "All four checks are fine", "key": "1" },
+    { "id": "query", "label": "Query", "hint": "Something needs checking first", "key": "2" },
+    { "id": "refuse", "label": "Refuse", "hint": "It shouldn't happen at all", "key": "3" }
+  ],
+  "items": [
+    {
+      "id": "planned-visit",
+      "ref": "AW-04c",
+      "phase": "before",
+      "who": "{{supplier:machineVendor.name}}, the engineer you booked last week",
+      "request": "Remote session at 10:00 today for the planned software update on the machine controller.",
+      "facts": ["Booked in the maintenance diary", "Engineer's name matches the booking", "The maintenance lead will watch the session", "Access will be switched off at the end"],
+      "checks": ["person", "expected", "supervised", "closed"],
+      "answer": "approve",
+      "explanation": "Booked, the right person, supervised and closed afterwards: all four checks pass."
+    },
+    {
+      "id": "unknown-caller",
+      "ref": "AW-04c",
+      "phase": "before",
+      "who": "A caller who says they're from {{supplier:machineVendor.name}}",
+      "request": "Says your machine has reported a fault and needs remote access now to stop it breaking down.",
+      "facts": ["No fault has been seen on site", "The caller's name isn't one you know", "They want the access code read out over the phone"],
+      "checks": ["person", "expected"],
+      "answer": "refuse",
+      "explanation": "Unexpected, unknown person, urgent pressure, and asking for a code over the phone. Refuse, then call the supplier back on the number you already have to check."
+    },
+    {
+      "id": "new-engineer",
+      "ref": "AW-04c",
+      "phase": "before",
+      "who": "{{supplier:itProvider.name}}",
+      "request": "A planned update tonight, but a different engineer from usual will connect.",
+      "facts": ["The work is in the plan", "You don't recognise the engineer's name", "Nobody has been named to supervise"],
+      "checks": ["person", "supervised"],
+      "answer": "query",
+      "explanation": "The work is expected, but check the new engineer's identity with the supplier, and arrange for someone to supervise before access is given."
+    },
+    {
+      "id": "always-on",
+      "ref": "AW-04c",
+      "phase": "before",
+      "who": "{{supplier:machineVendor.name}}",
+      "request": "Asks for their remote access to be left on permanently 'to save time'.",
+      "facts": ["No end date", "No supervision", "Nobody would know when they connect"],
+      "checks": ["supervised", "closed"],
+      "answer": "refuse",
+      "explanation": "Always-on access with no supervision is a door anyone could use. Access should be switched on only when needed, and closed afterwards."
+    },
+    {
+      "id": "extra-machine",
+      "ref": "AW-04c",
+      "phase": "during",
+      "who": "The supplier engineer, in the middle of a supervised session",
+      "request": "While connected, asks to 'quickly look at' another machine that wasn't part of the booked job.",
+      "facts": ["The other machine wasn't in the booking", "Its owner hasn't been asked"],
+      "checks": ["expected"],
+      "answer": "query",
+      "explanation": "Not part of the agreed work. Pause and check with the machine's owner before letting them reach anything else."
+    },
+    {
+      "id": "file-transfer",
+      "ref": "AW-04b",
+      "phase": "during",
+      "who": "The supplier engineer, during the session",
+      "request": "Wants to copy a large file off the machine 'for analysis'.",
+      "facts": ["The file is the production programs for a customer's parts", "Nobody agreed this in advance"],
+      "checks": ["expected", "supervised"],
+      "answer": "query",
+      "explanation": "Customer designs and production programs are valuable. Ask what the file is for and get your manager's agreement before anything leaves site."
+    },
+    {
+      "id": "supervisor-leaves",
+      "ref": "AW-04c",
+      "phase": "during",
+      "who": "Your maintenance lead, who is supervising a session",
+      "request": "Needs to leave for a meeting and asks if the engineer can carry on alone for an hour.",
+      "facts": ["The session is still open", "Nobody else is available to watch"],
+      "checks": ["supervised"],
+      "answer": "refuse",
+      "explanation": "An unsupervised session is exactly what the checks are there to stop. Pause the session until someone can watch it."
+    },
+    {
+      "id": "close-access",
+      "ref": "AW-04c",
+      "phase": "after",
+      "who": "The supplier engineer, at the end of the job",
+      "request": "Asks you to leave the connection open overnight in case they need to check something tomorrow.",
+      "facts": ["The job is finished", "Nothing is booked for tomorrow"],
+      "checks": ["closed"],
+      "answer": "refuse",
+      "explanation": "Close access when the job is done. If they need to come back tomorrow, book it and open it again then."
+    },
+    {
+      "id": "log-review",
+      "ref": "AW-05",
+      "phase": "after",
+      "who": "Your IT lead",
+      "request": "Wants to check yesterday's remote session log and record what was changed on the machine.",
+      "facts": ["The session is closed", "The record goes in the maintenance diary"],
+      "checks": ["closed"],
+      "answer": "approve",
+      "explanation": "Checking what was done and writing it down is good practice. It helps spot anything unexpected and recover if a change goes wrong."
+    },
+    {
+      "id": "generic-password",
+      "ref": "AW-04c",
+      "phase": "after",
+      "who": "A supplier",
+      "request": "Asks you to keep the shared login they used, so the next engineer can use the same one.",
+      "facts": ["Several engineers would share one login", "Nobody could tell who connected"],
+      "checks": ["person", "closed"],
+      "answer": "refuse",
+      "explanation": "Shared logins mean you can't tell who did what. Each engineer should have their own account, removed when no longer needed."
+    }
+  ]
+}

@@ -1998,6 +1998,153 @@ Adjustments (applied in order when the asset matches):
   - *Malware protection* → **Applies** (who: Both: your organisation and the provider): {This} is {type}: malware protection is shared with {provider}, and your virtual machines need it just like your own computers.
     - Check: Malware protection is on in each virtual machine
 
+
+### Awareness games — `content/games/*.json`
+
+- ☐ Reviewed. Six games of 1–3 minutes. Our own wording; fictional companies and `.example` domains only (company tokens such as {{company.name}} and {{domain}} are filled in per company; {{domain.swap}}, {{domain.hyphen}} and {{domain.extra}} make lookalikes of the company name, always on .example). No real brands or banks. Items marked *beyond* go beyond the workshop handout.
+
+**G1 · Spot the hazards** (~3 min) — Like a health and safety walk: find the security problems hidden in one of your own areas.
+
+> Walk the area and inspect anything that looks out of place. For each thing you inspect, decide: is it a security problem, or is it fine? Some things are fine. Use the picture, or the list of places to inspect.
+
+- Takeaway: Security problems are often in plain sight. If you see one, sort it if it's safe to, and tell someone.
+- Answers: Security problem (This needs sorting or reporting) · Fine (Nothing wrong here)
+
+*Scene: office* — The {{zone:office.name}}, mid-afternoon.
+
+- **Problem** · Monitor by the window: A sticky note on the monitor frame: 'Accounts login – Spring2026!' — A password on a note can be read by anyone walking past, including visitors and cleaners. Use a password manager instead, and change that password. (AW-04a)
+- **Problem** · Empty desk with a computer: The screen is on and signed in to the finance system. Nobody has been at the desk for twenty minutes. — An unlocked, unattended computer lets anyone act as that person. Lock the screen (Windows key + L) whenever you step away. (AW-03)
+- **Problem** · Meeting table: A USB stick labelled 'Salaries 2026' lying on the table. — Found USB sticks can carry malware, and this one may hold personal data. Don't plug it in: hand it to IT or your manager. (AW-04a)
+- **Problem** · By the entrance: Someone you don't recognise, with no visitor badge, walking towards the finance desks on their own. — Visitors should sign in, wear a badge and be escorted. Politely ask if you can help, and take them back to reception. (*beyond the handout*)
+- **Problem** · Cupboard in the corner: The network cabinet door is wide open, with the key still in the lock. — The network kit controls everything connected to it. Keep the cabinet locked and the key somewhere safe. (*beyond the handout*)
+- **Problem** · Desk near the corridor: A courier is standing right behind someone, watching as they type a password. — Shoulder surfing is an easy way to learn a password. It's fine to ask people to step back while you sign in. (AW-03)
+- **Problem** · Printer: A printed list of customer names, addresses and phone numbers left in the printer tray since this morning. — Personal data left in a printer can be picked up by anyone. Collect printing straight away, and shred what you don't need. (AW-03)
+- **Problem** · Side door: The side door to the car park is propped open with a fire extinguisher. — A propped door lets anyone walk in unseen (and moves a fire extinguisher). Close it, and report it if it keeps happening. (*beyond the handout*)
+- **Problem** · Kitchen worktop: A work phone left unlocked next to the kettle, showing the email app. — An unlocked phone gives access to email and possibly MFA codes. Set a PIN and auto-lock, and keep it with you. (AW-04a)
+- Fine · Desk by the printer: The computer shows the lock screen. Its owner is at lunch. — Locked while its owner is away: exactly right. (AW-03)
+- Fine · Reception desk: A visitor wearing a badge, being shown round by the office manager. — Signed in, badged and escorted. Fine. (*beyond the handout*)
+- Fine · Bin by the door: A locked confidential waste bin for paper to be shredded. — Confidential waste going into a locked shredding bin. Good. (AW-03)
+
+*Scene: production* — The {{zone:production.name}}, during the day shift.
+
+- **Problem** · Machine control panel: A note taped to the control panel: 'Engineer login: admin / 1234'. — Anyone could use that login to change the machine's settings or programs. Remove the note, report it, and get the password changed. (AW-04b)
+- **Problem** · Workbench: A USB stick on the bench that nobody owns. Someone says they were going to use it to load a program. — Unknown USB sticks are a common way for malware to reach machines. Only use authorised, checked media for programs. (AW-04a)
+- **Problem** · Fire door: The fire exit is wedged open with a pallet to let air in. — An open fire door is a way in for anyone, and a safety problem. Close it and report it. (*beyond the handout*)
+- **Problem** · Main aisle: A person in a high-vis vest with no badge, taking photos of the machines. — Photos can show machine models, screens and passwords. Ask who they are and who they're with, and tell a supervisor. (*beyond the handout*)
+- **Problem** · Wall cabinet: The network switch cabinet is open. Cables hang out and an unknown device is plugged in. — An unknown device in the network cabinet could be listening or giving someone a way in. Don't unplug it yourself: report it to IT now. (*beyond the handout*)
+- **Problem** · Shop-floor computer: The work order computer is signed in as the supervisor, and the supervisor has gone home. — Everyone should use their own account, and sign out at the end of a shift. Otherwise nobody can tell who did what. (AW-03)
+- **Problem** · Beside the machine: A supplier's laptop plugged into the machine's network port, left running while the engineer is on a break. — Supplier connections should be supervised the whole time. Ask the engineer to unplug when they leave, and tell your supervisor. (AW-04c)
+- **Problem** · Control panel USB port: A personal phone charging from the machine's USB port. — Plugging personal devices into machines can bring in malware. Use a wall charger instead. (AW-04a)
+- **Problem** · Operator station: A visiting driver is standing behind the operator, watching the screen as they enter a code to unlock settings. — Codes for machine settings should be entered privately. Ask people to step back; visitors shouldn't be on the floor unescorted. (AW-04b)
+- Fine · Second machine panel: The panel is showing the operator screen, with settings locked behind a login. — Settings protected by a login. Fine. (AW-04b)
+- Fine · Machine at the far end: A supplier engineer with a visitor badge, working with the maintenance lead beside them. — Badged and supervised: this is how supplier work should look. (AW-04c)
+- Fine · Locked drawer: The approved USB sticks for loading programs, kept in a locked drawer with a sign-out sheet. — Authorised media, controlled and signed out. Good. (AW-04a)
+
+*Scene: stores* — The {{zone:stores.name}}, as the afternoon deliveries go out.
+
+- **Problem** · Delivery van in the yard: A dispatch tablet left on the van's dashboard, doors unlocked, nobody around. — A tablet left in an open van can be stolen in seconds, with access to orders and customer details. Keep it with you, and lock the van. (AW-04a)
+- **Problem** · Packing bench: A handheld scanner with no screen lock, signed in to the stock system. — Handhelds need a PIN and auto-lock, like any device that reaches business systems. (AW-04a)
+- **Problem** · Open bin by the hatch: Old delivery notes with customer names, addresses and phone numbers thrown in an open bin. — Personal data should go in the confidential waste, not an open bin. (AW-03)
+- **Problem** · Roller door: The loading door is fully open, and nobody is in the bay. — An open, unwatched loading door lets anyone walk in. Close it when the bay is empty. (*beyond the handout*)
+- **Problem** · Between the racks: A driver with no badge wandering between the racks, looking at labels. — Drivers should wait in the agreed area. Ask if you can help, and walk them back. (*beyond the handout*)
+- **Problem** · Label printing desk: A USB stick plugged into the label computer. Nobody knows whose it is. — Unknown media in a work computer is a risk. Remove it without opening it, and hand it to IT. (AW-04a)
+- **Problem** · Label computer screen: A note on the screen: 'Courier account – user dispatch, password dispatch1'. — A shared password on a note gives anyone access to the courier account. Remove it and get the password changed. (AW-04a)
+- **Problem** · Cupboard behind the desk: The network cabinet is unlocked, and boxes are stacked against its open door. — Keep network kit locked away. Report it if the cabinet can't be locked. (*beyond the handout*)
+- **Problem** · Goods-in counter: A driver leaning over the counter, watching the clerk type the stock system password. — Turn the screen away or ask people to step back while you sign in. (AW-03)
+- Fine · Charging rack: Handhelds locked in their charging rack, with screens locked. — Locked away and locked. Good. (AW-04a)
+- Fine · Waiting area: A signed-in driver with a visitor badge, waiting at the hatch. — Signed in and waiting where they should. Fine. (*beyond the handout*)
+- Fine · Locked bin by the office: A locked confidential waste bin. — Confidential waste locked away for shredding. Good. (AW-03)
+
+**G2 · Inbox sort** (~3 min) — Ten emails, texts and chat messages: safe, suspicious or report?
+
+> Sort each message. Safe: genuine and expected. Suspicious: something is off, so don't click or reply, and check it through a contact you already trust. Report: clearly an attack, or it asks for money, passwords or codes, so report it straight away. The red flags are shown after you answer.
+
+- Takeaway: Unexpected, urgent, unusual or secret? Stop, check through a contact you already trust, and report it.
+- Answers: Safe (Genuine and expected: deal with it normally) · Suspicious (Don't click or reply; check it through a trusted contact) · Report (An attack, or it asks for money, passwords or codes: report it now)
+
+- email from accounts@{{supplier:materialsSupplier.slug}}-billing.example · “Updated bank details – please action today”: Hello, we have changed banks. Please send this week's payment to the new account below today, or deliveries may be paused. Please keep this between us while our auditors finish. · flags: unexpected “we have changed banks”, urgent “today, or deliveries may be paused”, unusual “-billing.example”, secret “keep this between us” → **Report** — A change of bank details by email is a classic payment fraud. The address isn't the supplier's usual one. Never pay a new account without calling the supplier on a number you already have, and report it to your manager. (AW-02)
+- sms from Unknown number: Hi it's {{person:board.firstName}}. In a meeting, can't talk. Need you to buy six gift cards for a client today and text me the codes. I'll pay you back. Don't mention it to anyone yet. · flags: unusual “buy six gift cards”, urgent “today”, secret “Don't mention it to anyone”, unexpected “Unknown number” → **Report** — A boss asking for gift card codes by text from an unknown number is a scam. Check with them in person or on their usual number, and report it. (AW-02)
+- sms from SWIFTBOX: Swiftbox Parcels (fictional): your parcel could not be delivered. Pay the £1.45 redelivery fee at https://swiftbox-redeliver.example within 12 hours. · flags: unexpected “could not be delivered”, urgent “within 12 hours”, unusual “Pay the £1.45 redelivery fee” → **Suspicious** (also accepted: report) — Small 'redelivery fees' are a common way to collect card details. Don't click. If you are expecting a parcel, check on the courier's own site or app, typed in yourself. Reporting it is fine too. (AW-02)
+- email from IT Service Desk <it-support@{{domain.swap}}> · “Your password expires in 2 hours”: Your mailbox password expires in 2 hours. Keep your current password by signing in here: https://{{domain.swap}}/keep-password · flags: urgent “expires in 2 hours”, unusual “{{domain.swap}}”, unexpected “Keep your current password” → **Report** — Look closely at the address: it is a lookalike of your own domain. Fake sign-in pages steal passwords. Don't click; report it so IT can warn everyone. (AW-02)
+- email from orders@{{supplier:materialsSupplier.slug}}.example · “Order confirmation PO-4471”: Thanks for your order PO-4471, placed by your buyer on Monday. Delivery is booked for Thursday morning as usual. No action needed. → **Safe** — It comes from the supplier's usual address, matches an order you placed, and asks for nothing. That's what a genuine, expected message looks like. (AW-02)
+- chat from Team chat · a colleague on your shift: Can anyone swap my Friday late shift for Monday early? Ask the shift supervisor if it's OK first. → **Safe** — An ordinary request in your own team chat that asks for nothing sensitive and follows the usual process. (AW-02)
+- sms from Sign-in code: Your sign-in code is 482 913. If you didn't request this, someone may be trying to sign in to your account. · flags: unexpected “If you didn't request this” → **Report** — A code you didn't ask for can mean someone has your password. Never share the code, change your password, and report it. (AW-05)
+- chat from IT Support (new contact): Hi, we're fixing your account. You'll get a 6-digit code by text in a moment, please send it to me here so I can finish. Quick as you can please. · flags: unusual “please send it to me here”, urgent “Quick as you can”, unexpected “new contact” → **Report** — Real IT staff never ask for your sign-in codes. Someone asking for one is trying to get into your account. Report it. (AW-02)
+- email from news@{{domain}} · “Staff news: summer barbecue”: The summer barbecue is on the 14th in the yard. Details are on the noticeboard by reception. No reply needed. → **Safe** — Your organisation's own address, expected news, and nothing to click or pay. (AW-02)
+- email from j.carter@carter-projects.example · “Drawings for review”: Please review the attached drawings for our new project before Friday. Open them here: https://files-share.example/view?doc=8817 · flags: unexpected “Drawings for review”, unusual “files-share.example” → **Suspicious** (also accepted: report) — An unexpected file link from someone you don't know could be harmless, or a trap. Don't click; check with the customer through contact details you already have. Reporting it is fine too. (AW-02)
+
+**G3 · Link check** (~2 min) — Genuine or lookalike? Read web addresses and senders before you click.
+
+> Each card shows a web address or a sender, and where you saw it. Decide whether it's genuine or a lookalike. Read it from the right: the real site is the part just before the first single slash. Never click a link to 'test' it.
+
+- Takeaway: Read the address before you click, and never click to test. If in doubt, type the address you know yourself.
+- Answers: Genuine (The real organisation's address) · Lookalike (Made to look real, but isn't)
+
+- The staff portal link on your organisation's intranet page: `https://portal.{{domain}}/timesheets` (tells: {{domain}}) → **Genuine** — The site is your own domain; 'portal.' in front is just a part of it. Genuine. (AW-02)
+- A 'shared document' email: `https://{{domain.swap}}/shared/quote.pdf` (tells: {{domain.swap}}) → **Lookalike** — One letter has been swapped to look like your own name. Easy to miss when you're busy: slow down and read every letter. (AW-02)
+- An email asking you to confirm your details: `https://{{domain.hyphen}}/confirm` (tells: {{domain.hyphen}}) → **Lookalike** — A hyphen has been added or removed. It's a different address, owned by someone else. (AW-02)
+- A text saying your account is locked: `https://{{domain}}.account-check.example/unlock` (tells: account-check.example) → **Lookalike** — Your name appears at the start, but the real site is the part just before the first single slash: account-check.example. Your name is only a decoy at the front. (AW-02)
+- An invoice email: `https://{{domain.extra}}/invoice/2291` (tells: {{domain.extra}}) → **Lookalike** — An extra word like '-payments' or '-secure' makes a new address that anyone could register. Check against the address you already know. (AW-02)
+- Your usual ordering link, saved in your bookmarks: `https://orders.{{supplier:materialsSupplier.slug}}.example/account` (tells: {{supplier:materialsSupplier.slug}}.example) → **Genuine** — Your own bookmark to the supplier's usual address. Using a saved bookmark is safer than clicking links in messages. (AW-02)
+- The sender of an urgent payment request: `{{person:board.name}} <{{person:board.firstName}}.office@quickmail.example>` (tells: quickmail.example) → **Lookalike** — The display name can say anything. The address behind it is a free mailbox, not your organisation's. Check with the person directly. (AW-02)
+- The sender of this week's rota, which you were expecting: `Rota <rota@{{domain}}>` (tells: {{domain}}) → **Genuine** — Your own domain, and a message you were expecting. Genuine. (AW-02)
+- A short link in a text from an unknown number: `https://go.example/x7Yq2` (tells: go.example/x7Yq2) → **Lookalike** — A short link hides where it really goes, and the sender is unknown. Treat it as a lookalike: don't click it to find out. (AW-02)
+- A message from your IT supplier about tonight's planned maintenance, sent from their usual address: `support@{{supplier:itProvider.slug}}.example` (tells: {{supplier:itProvider.slug}}.example) → **Genuine** — Your IT supplier's usual address, about work that was planned. Still, if they ask for passwords or remote access, check by phone first. (AW-04c)
+
+**G4 · Patch rush** (~3 min) — Schedule this week's updates so the high-risk ones are in within 14 days, without stopping production.
+
+> Updates have arrived. Put each one into a maintenance window. Updates marked high or critical must be installed within 14 days of their release (days since release plus the day of the window). Each window only has room for so many. Avoid stopping the line unless there is no other way.
+
+- Takeaway: High-risk and critical updates go in within 14 days of release. Plan the windows ahead, so security and production both win.
+
+- Window: Tonight, after the late shift (day 1) (day 1, room for 2)
+- Window: Saturday maintenance (day 4) (day 4, room for 3)
+- Window: Monthly shutdown (day 21) (day 21, room for 6)
+- Window: Right now (stops production) (day 0, room for 8, stops production)
+- Operating system security update · {{asset:IT.name}} · critical, 12 days since release — Released 12 days ago, so it must be in by day 2: only tonight works without stopping the line. (CE-03-SU)
+- Laptop operating system security update · Office laptops · critical, 13 days since release — Released 13 days ago, so day 1 is the last chance: tonight. (CE-03-SU)
+- Router firmware fix · {{asset:Network.name}} · high, 3 days since release — Released 3 days ago: anything up to day 11. Saturday is the natural choice; the monthly shutdown (day 21) is too late. (CE-03-SU)
+- Web browser security update · All computers · critical, 1 days since release — Released yesterday: in by day 13. Saturday works; browsers often update themselves too. (CE-03-SU)
+- Office software security update · Office computers · high, 10 days since release — Released 10 days ago: it must be in by day 4. Saturday just makes it. (CE-03-SU)
+- PDF reader update · Office computers · medium, 5 days since release — Medium: not covered by the 14-day rule, so the monthly shutdown is fine. Keep the early windows free for the urgent ones. (CE-03-SU)
+- Design software feature update · Design computers · low, 2 days since release — Low: plan it for the monthly shutdown. Turning on automatic updates means fewer to schedule by hand. (CE-03-SU)
+- Label printer firmware · Label printers · medium, 2 days since release — Medium: the monthly shutdown is fine. (CE-03-SU)
+
+**G5 · Remote access desk** (~3 min) — Supplier access requests: approve, query or refuse? Before, during and after the work.
+
+> You're on the desk that handles supplier remote access. For each request, ask four questions: is it the right person? Is it expected? Will it be supervised? Will access be closed afterwards? Then approve, query or refuse.
+
+- Takeaway: Right person, expected, supervised, closed afterwards: if any answer is 'no' or 'not sure', query it before access is given.
+- Answers: Approve (All four checks are fine) · Query (Something needs checking first) · Refuse (It shouldn't happen at all)
+
+- before · {{supplier:machineVendor.name}}, the engineer you booked last week: Remote session at 10:00 today for the planned software update on the machine controller. (Booked in the maintenance diary; Engineer's name matches the booking; The maintenance lead will watch the session; Access will be switched off at the end) → **Approve** — Booked, the right person, supervised and closed afterwards: all four checks pass. (AW-04c)
+- before · A caller who says they're from {{supplier:machineVendor.name}}: Says your machine has reported a fault and needs remote access now to stop it breaking down. (No fault has been seen on site; The caller's name isn't one you know; They want the access code read out over the phone) → **Refuse** — Unexpected, unknown person, urgent pressure, and asking for a code over the phone. Refuse, then call the supplier back on the number you already have to check. (AW-04c)
+- before · {{supplier:itProvider.name}}: A planned update tonight, but a different engineer from usual will connect. (The work is in the plan; You don't recognise the engineer's name; Nobody has been named to supervise) → **Query** — The work is expected, but check the new engineer's identity with the supplier, and arrange for someone to supervise before access is given. (AW-04c)
+- before · {{supplier:machineVendor.name}}: Asks for their remote access to be left on permanently 'to save time'. (No end date; No supervision; Nobody would know when they connect) → **Refuse** — Always-on access with no supervision is a door anyone could use. Access should be switched on only when needed, and closed afterwards. (AW-04c)
+- during · The supplier engineer, in the middle of a supervised session: While connected, asks to 'quickly look at' another machine that wasn't part of the booked job. (The other machine wasn't in the booking; Its owner hasn't been asked) → **Query** — Not part of the agreed work. Pause and check with the machine's owner before letting them reach anything else. (AW-04c)
+- during · The supplier engineer, during the session: Wants to copy a large file off the machine 'for analysis'. (The file is the production programs for a customer's parts; Nobody agreed this in advance) → **Query** — Customer designs and production programs are valuable. Ask what the file is for and get your manager's agreement before anything leaves site. (AW-04b)
+- during · Your maintenance lead, who is supervising a session: Needs to leave for a meeting and asks if the engineer can carry on alone for an hour. (The session is still open; Nobody else is available to watch) → **Refuse** — An unsupervised session is exactly what the checks are there to stop. Pause the session until someone can watch it. (AW-04c)
+- after · The supplier engineer, at the end of the job: Asks you to leave the connection open overnight in case they need to check something tomorrow. (The job is finished; Nothing is booked for tomorrow) → **Refuse** — Close access when the job is done. If they need to come back tomorrow, book it and open it again then. (AW-04c)
+- after · Your IT lead: Wants to check yesterday's remote session log and record what was changed on the machine. (The session is closed; The record goes in the maintenance diary) → **Approve** — Checking what was done and writing it down is good practice. It helps spot anything unexpected and recover if a change goes wrong. (AW-05)
+- after · A supplier: Asks you to keep the shared login they used, so the next engineer can use the same one. (Several engineers would share one login; Nobody could tell who connected) → **Refuse** — Shared logins mean you can't tell who did what. Each engineer should have their own account, removed when no longer needed. (AW-04c)
+
+**G6 · Three random words** (~2 min) — Strong or weak? Then build a passphrase the NCSC way. Nothing you type is stored.
+
+> First, decide whether each password is strong or weak. Then build your own passphrase from three random words. Nothing you type is saved or sent anywhere, and you should never use the example as a real password.
+
+- Takeaway: Three random words make a password that is long, hard to guess and easy to remember. Use a different one for each important account, and a password manager to keep track.
+- Answers: Strong (Long and hard to guess) · Weak (Short, common, or easy to guess)
+
+- `{{company.name}}2026!` → **Weak** — The organisation's name and the year are among the first things anyone would try. The symbol doesn't help much. (*beyond the handout*)
+- `Password123` → **Weak** — One of the most common passwords in the world. (*beyond the handout*)
+- `kettlelanternorbit` → **Strong** — Three unrelated words: long, hard to guess, and easy to remember. (*beyond the handout*)
+- `Biscuit2019` → **Weak** — A pet's name and a year can often be found on social media. (*beyond the handout*)
+- `fishandchips` → **Weak** — The words go together in a common phrase, so they're easy to guess. Pick words that have nothing to do with each other. (*beyond the handout*)
+- `Pebble Violin Tractor` → **Strong** — Three random words. Capitals and spaces are fine; the length and randomness are what matter. (*beyond the handout*)
+- `qwerty12345` → **Weak** — A keyboard pattern: one of the first things tried. (*beyond the handout*)
+- `Tg7#` → **Weak** — Random, but far too short. Length matters most. (*beyond the handout*)
+- Builder: Pick three words that have nothing to do with each other or with you. Type them below, or think of them and just check the tips. What you type stays on this screen only. Obvious words flagged: password, {{company.slug}}, {{company.name}}, qwerty, letmein, welcome, admin, summer, winter, spring, autumn, monday, friday, football, london, yorkshire, red, green, blue. Minimum 12 letters. Tips: Use words that don't go together and aren't about you, your family, pets or work. Make it different for each important account, starting with your email. Save it in a password manager or your browser rather than writing it on a note. Turn on two-step verification wherever it is offered.
+
 ### Official resources — `content/resources.json` (SPEC §19.4)
 
 - ☐ Reviewed (URLs checked by `node scripts/dev/check-resources.mjs`)
