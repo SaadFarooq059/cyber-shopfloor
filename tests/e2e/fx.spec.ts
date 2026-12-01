@@ -42,6 +42,7 @@ test('Trainer mode: → waits for the effect on screen to finish before the next
   test.skip(info.project.name !== 'projector-1280', 'projector check');
   await freshStart(page);
   await page.goto('/facilitator/');
+  await page.getByRole('button', { name: /^All 16 scenarios/ }).click();
   for (const id of ['A1', 'A2', 'A3', 'A4', 'A5', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16']) await page.getByRole('checkbox', { name: new RegExp(`^${id} `) }).uncheck();
   await expect(page.getByRole('heading', { name: /Playlist \(1\)/ })).toBeVisible();
   await page.getByRole('button', { name: 'Start session' }).click();

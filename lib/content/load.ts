@@ -145,6 +145,12 @@ export function loadContent(contentDir: string = CONTENT_DIR): ContentReport {
   if (site?.defaultCompanyId && !companies.some((c) => c.id === site.defaultCompanyId)) {
     errors.push({ file: 'content/site.json', message: `defaultCompanyId "${site.defaultCompanyId}" is not a company model` });
   }
+  if (site) {
+    if (!site.playlists.some((p) => p.id === site.defaultPlaylist)) errors.push({ file: 'content/site.json', message: `defaultPlaylist "${site.defaultPlaylist}" is not a playlist` });
+    for (const p of site.playlists)
+      if (p.scenarioIds !== 'all')
+        for (const id of p.scenarioIds) if (!scenarioIds.has(id)) errors.push({ file: 'content/site.json', message: `playlist "${p.id}": unknown scenario "${id}"` });
+  }
   if (actionSheets) {
     for (const id of Object.keys(actionSheets.awareness.behaviourByRef)) {
       if (!knownRefs.has(id)) errors.push({ file: 'content/action-sheets.json', message: `unknown learning aid ref "${id}"` });

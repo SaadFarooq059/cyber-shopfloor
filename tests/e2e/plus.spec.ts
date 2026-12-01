@@ -77,6 +77,7 @@ test('a Module C step runs in a facilitator playlist from the keyboard', async (
   test.skip(info.project.name !== 'projector-1280', 'projector check');
   await freshStart(page);
   await page.goto('/facilitator/');
+  await page.getByRole('button', { name: /^All 16 scenarios/ }).click();
   // Add C1 first: an empty playlist falls back to every scenario.
   await page.getByRole('checkbox', { name: /^C1/ }).check();
   for (let i = 1; i <= 16; i++) await page.getByRole('checkbox', { name: new RegExp(`^A${i} `) }).uncheck();

@@ -243,6 +243,34 @@
         "scenario:A4",
         "scenario:A6"
       ]
+    },
+    {
+      "id": "ico-breach-report",
+      "group": "report",
+      "title": "Report a personal data breach (UK GDPR)",
+      "publisher": "ICO",
+      "url": "https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/",
+      "summary": "Personal data breaches that pose a risk to people must be reported to the ICO, where feasible within 72 hours. Includes a self-assessment to help you decide.",
+      "lastChecked": "2026-12-01",
+      "contexts": [
+        "scenario:A13",
+        "scenario:A14",
+        "scenario:A15"
+      ]
+    },
+    {
+      "id": "ico-72-hours",
+      "group": "report",
+      "title": "72 hours: how to respond to a personal data breach",
+      "publisher": "ICO",
+      "url": "https://ico.org.uk/for-organisations/sme-web-hub/72-hours-how-to-respond-to-a-personal-data-breach",
+      "summary": "A step-by-step guide for small businesses on what to do in the first 72 hours after a personal data breach.",
+      "lastChecked": "2026-12-01",
+      "contexts": [
+        "scenario:A13",
+        "scenario:A14",
+        "scenario:A15"
+      ]
     }
   ]
 }

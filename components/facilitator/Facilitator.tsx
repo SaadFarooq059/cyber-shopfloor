@@ -5,7 +5,7 @@ import { TRACK_LABELS } from '@/components/scenario/labels';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
-import { useCompany, useScenarios, type AvailableScenario } from '@/components/providers/ContentProvider';
+import { useCompany, useContent, useScenarios, type AvailableScenario } from '@/components/providers/ContentProvider';
 import type { Votes } from '@/components/scenario/useScenarioRun';
 import { VERDICT_LABELS } from '@/components/scenario/labels';
 import { useProgress } from '@/lib/store/progress';
@@ -35,6 +35,7 @@ const Presenter = dynamic(() => import('./Presenter'), { ssr: false, loading: ()
 export function Facilitator() {
   const company = useCompany();
   const { available } = useScenarios();
+  const { site } = useContent();
   const savedPlaylist = useProgress((s) => s.playlist);
   const setPlaylist = useProgress((s) => s.setPlaylist);
   const hydrated = useProgress((s) => s.hydrated);
@@ -44,8 +45,12 @@ export function Facilitator() {
   const scenarioIds = available.map((a) => a.raw.id);
   const plusSteps = company.plus ? PLUS_STEPS : [];
   const ids = [...scenarioIds, ...plusSteps.map((p) => p.id as string)];
-  // Saved playlist, minus anything this company can't play; default: every available scenario.
-  const playlist = (savedPlaylist.length ? savedPlaylist : scenarioIds).filter((id) => ids.includes(id));
+  // Preset playlists (content/site.json), each limited to what this company can play.
+  const presets = site.playlists.map((p) => ({ ...p, ids: p.scenarioIds === 'all' ? scenarioIds : p.scenarioIds.filter((id) => scenarioIds.includes(id)) }));
+  const presetMinutes = (list: string[]) => list.reduce((t, id) => t + (available.find((a) => a.raw.id === id)?.scenario.estimatedMinutes ?? 0), 0);
+  const fallback = presets.find((p) => p.id === site.defaultPlaylist)?.ids ?? scenarioIds;
+  // Saved playlist, minus anything this company can't play; default: the core session.
+  const playlist = (savedPlaylist.length ? savedPlaylist : fallback).filter((id) => ids.includes(id));
   const items: PlaylistItem[] = playlist.map((id) => {
     const step = plusSteps.find((p) => p.id === id);
     if (step) return { kind: 'plus', id: step.id, title: step.title, minutes: step.minutes };
@@ -87,6 +92,34 @@ export function Facilitator() {
           keyboard. Results are saved for {company.name} in this browser.
         </p>
       </PageHeader>
+
+      <section aria-labelledby="presets" className="mt-6">
+        <h2 id="presets" className="eyebrow">
+          Start from a preset
+        </h2>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          {presets.map((p) => {
+            const on = p.ids.length > 0 && p.ids.length === playlist.length && p.ids.every((id, i) => playlist[i] === id);
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className={`choice h-full w-full border p-3 text-left ${on ? 'border-primary-border bg-primary text-primary-fg' : 'border-border-strong bg-surface hover:bg-surface-2'}`}
+                  aria-pressed={on}
+                  disabled={!p.ids.length}
+                  onClick={() => setPlaylist(p.ids)}
+                >
+                  <span className="block font-semibold">{p.title}</span>
+                  <span className="mono block text-xs uppercase">
+                    {p.ids.length} {p.ids.length === 1 ? 'incident' : 'incidents'} · ~{presetMinutes(p.ids)} min
+                  </span>
+                  <span className={`mt-1 block text-sm ${on ? '' : 'text-muted'}`}>{p.description}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <section aria-labelledby="pick" className="border border-border bg-surface">
