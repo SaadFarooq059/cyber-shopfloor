@@ -202,6 +202,44 @@ export function buildContentReview(content: Content): string {
     out.push('');
   }
 
+  const ce = content.ce;
+  out.push(
+    '',
+    '### Which Cyber Essentials controls apply — `content/ce-applicability.json`',
+    '',
+    '- ☐ Reviewed. Our own wording from the NCSC Cyber Essentials Requirements for IT Infrastructure v3.3. Rules apply by asset category, then the adjustments below in order, then any per-asset override in the company JSON (`asset.ce`). OT and IoT are always "check with an adviser" (enforced by the schema and the code).',
+    '',
+    `- Title: ${ce.title}`,
+    `- Note shown in the section: ${ce.note}`,
+    `- Out of scope: **${ce.outOfScope.title}** — ${ce.outOfScope.text} Machines: ${ce.outOfScope.machines}`,
+    `- Levels: ${Object.values(ce.levels).join(' · ')}; statuses: ${Object.values(ce.statuses).join(' · ')}`,
+    `- Controls: ${ce.controls.map((c) => `${c.label} (${c.short}, Danzell ${c.danzell}; resources: ${c.resources.join(', ')})`).join('; ')}`,
+    `- Tokens: {This} = "This PC" or "Each PC" for "(x6)"; nouns from the name (${ce.nouns.map((n) => `${n.match} → ${n.noun}`).join(', ')}), else by category (${Object.entries(ce.categoryNouns).map(([k, v]) => `${k} → ${v}`).join(', ')})`,
+    '',
+    'Cloud service types (who is responsible for what):',
+    ...Object.values(ce.serviceTypes).map((t) => `- **${t.label}**: ${t.who}`),
+    '',
+  );
+  const label = (k: string) => ce.controls.find((c) => c.id === k)?.label ?? k;
+  for (const [cat, rule] of Object.entries(ce.categories)) {
+    out.push(`**${cat}** — ${rule.summary}`, '');
+    for (const [k, r] of Object.entries(rule.controls)) {
+      out.push(`- *${label(k)}* — **${ce.levels[r.level]}**: ${r.why}`, ...r.checks.map((x) => `  - Check: ${x}`), ...(r.sheet.length ? [`  - Readiness sheet rows: ${r.sheet.join(', ')}`] : []));
+    }
+    out.push('');
+  }
+  out.push('Adjustments (applied in order when the asset matches):', '');
+  for (const a of ce.adjustments) {
+    const w = a.when;
+    const cond = [w.categories && `category ${w.categories.join('/')}`, w.internetConnected !== undefined && `internet ${w.internetConnected ? 'connected' : 'not connected'}`, w.remoteSupplier !== undefined && `${w.remoteSupplier ? 'a' : 'no'} supplier with remote access`, w.serviceType && `service type ${w.serviceType.join('/')}`].filter(Boolean).join(', ');
+    out.push(`- \`${a.id}\` (${cond || 'always'}):`);
+    for (const [k, v] of Object.entries(a.controls)) {
+      if (!v) continue;
+      out.push(`  - *${label(k)}*${v.level ? ` → **${ce.levels[v.level]}**` : ''}${v.why ? `: ${v.why}` : ''}`, ...(v.checks ?? []).map((x) => `    - Check: ${x}`), ...(v.addChecks ?? []).map((x) => `    - Extra check: ${x}`));
+    }
+  }
+  out.push('');
+
   const r = content.resources;
   out.push('### Official resources — `content/resources.json` (SPEC §19.4)', '', '- ☐ Reviewed (URLs checked by `node scripts/dev/check-resources.mjs`)', '');
   for (const g of r.groups) {

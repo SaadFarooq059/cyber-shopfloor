@@ -2,7 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useCompany, useCompanyProgress, useContent, useScenarios, type AvailableScenario } from '@/components/providers/ContentProvider';
+import { useCeRules, useCompany, useCompanyProgress, useContent, useScenarios, type AvailableScenario } from '@/components/providers/ContentProvider';
+import { ceBadges, ceView } from '@/lib/ce/status';
 import { buildLayout } from '@/lib/factory/layout';
 import { assetStatuses } from '@/lib/engine/progress';
 import { usePrefersReducedMotion, useResolvedTheme, useWebGL } from '@/lib/client/env';
@@ -150,6 +151,10 @@ export function FactoryView() {
   const statuses = useMemo(() => assetStatuses(company, scenarios, progress), [company, scenarios, progress]);
   const routing = useMemo(() => computeRoutes(company, plan), [company, plan]);
   const overlays = useMemo(() => assetOverlays(company, progress), [company, progress]);
+  // Which Cyber Essentials controls apply to each device, and their status (inspector, 3D badges, CE controls layer).
+  const ceRules = useCeRules();
+  const ce = useMemo(() => (ceRules ? { view: ceView(company, ceRules.rules, progress, ceRules.questions), rules: ceRules.rules } : undefined), [ceRules, company, progress]);
+  const badges = useMemo(() => (ce ? new Map([...ce.view].map(([id, v]) => [id, ceBadges(v)])) : undefined), [ce]);
   const risk = useMemo(() => (riskOn ? zoneRisks(company, statuses, overlays) : undefined), [riskOn, company, statuses, overlays]);
   const extent = useMemo(() => siteExtras(layout).extent, [layout]);
   const finished = useMemo(() => available.filter((a) => progress.awareness[a.raw.id]?.completedAt), [available, progress]);
@@ -197,8 +202,9 @@ export function FactoryView() {
       findings: company.assets.some((a) => a.findings.length > 0),
       sample: (progress.plus?.sample?.length ?? 0) > 0,
       suppliers: company.suppliers.length > 0,
+      ce: !!ceRules,
     }),
-    [company, progress],
+    [company, progress, ceRules],
   );
 
   const can3d = webgl === true && !crashed;
@@ -376,6 +382,7 @@ export function FactoryView() {
                     layers={layers}
                     routing={routing}
                     overlays={overlays}
+                    ceBadges={badges}
                     risk={risk}
                     cameraRef={cameraRef}
                     onCamera={camStore.set}
@@ -401,6 +408,7 @@ export function FactoryView() {
                     layers={layers}
                     routing={routing}
                     overlays={overlays}
+                    ceBadges={badges}
                     risk={risk}
                     cameraRef={cameraRef}
                     onCamera={camStore.set}
@@ -432,6 +440,7 @@ export function FactoryView() {
                 theme={theme}
                 layers={layers}
                 overlays={overlays}
+                ceBadges={badges}
                 risk={risk}
                 activeIds={activeIds}
               />
@@ -475,6 +484,7 @@ export function FactoryView() {
             routing={routing}
             overlays={overlays}
             progress={progress}
+            ce={ce}
           />
           </div>
           <SideList company={company} statuses={statuses} selection={selection} onSelect={selectFromList} scenarios={available} />

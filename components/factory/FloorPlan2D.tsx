@@ -8,6 +8,7 @@ import type { FactoryLayout, Rect } from '@/lib/factory/layout';
 import { BADGE_FONT, BADGE_ICON, CATEGORY_SHORT, roundedPath, textWidth, vanBox, zoneTitle, type Route, type RoutingResult } from '@/lib/factory/routing';
 import { connectionVisibility, type Layers } from '@/lib/factory/layers';
 import { initials, RISK_TEXT, SCOPE_TEXT, type AssetOverlay, type ZoneRisk } from '@/lib/factory/overlays';
+import { badgeLine, type CeBadge } from '@/lib/ce/status';
 import { placeLabels, type LabelRequest } from '@/lib/factory/labels2d';
 import { CLOUD_COLOURS, PALETTE, ROLE_GREYS, STATE_COLOURS, STATE_MARK } from './palette';
 import { planBox, planPoint, wrapLabel } from '@/lib/factory/cloud';
@@ -35,6 +36,8 @@ export type FloorPlanProps = {
   risk?: Map<string, ZoneRisk>;
   /** Ids involved in an effect that is playing: their connections show whatever the layers say. */
   activeIds?: Set<string>;
+  /** Cyber Essentials control badges per device (the selected device, or every device with the CE controls layer). */
+  ceBadges?: Map<string, CeBadge[]>;
 };
 
 /**
@@ -42,7 +45,7 @@ export type FloorPlanProps = {
  * shown; connections for the selection (or a playing effect) always show. Devices, people and vans can be focused
  * with the keyboard; the side list mirrors everything for screen-reader users.
  */
-export function FloorPlan2D({ company, layout, routing, statuses, selection, onSelect, theme, layers, overlays, risk, activeIds }: FloorPlanProps) {
+export function FloorPlan2D({ company, layout, routing, statuses, selection, onSelect, theme, layers, overlays, risk, activeIds, ceBadges }: FloorPlanProps) {
   const P = PALETTE[theme];
   const fg = theme === 'dark' ? '#ffffff' : '#111111';
   const bg = theme === 'dark' ? '#1a1a1a' : '#ffffff';
@@ -105,6 +108,8 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
         if (layers.scope && ov?.scope) lines.push({ text: `${SCOPE_TEXT[ov.scope].mark} ${SCOPE_TEXT[ov.scope].text}`, tone: ov.scope === 'advice' ? 'warn' : 'ink' });
         if (layers.findings && ov && ov.openFindings.length) lines.push({ text: `◆ ${ov.openFindings.length} open finding${ov.openFindings.length === 1 ? '' : 's'}`, tone: 'warn' });
         if (layers.sample && ov && ov.sampled) lines.push({ text: `◎ Sampled${ov.sampled > 1 ? ` ×${ov.sampled}` : ''}`, tone: 'ink' });
+        const ce = ceBadges?.get(a.assetId);
+        if (ce && (layers.ce || isSel('asset', a.assetId))) lines.push({ text: badgeLine(ce), tone: ce.some((b) => b.tone === 'warn') ? 'warn' : 'ink' });
         if (!lines.length) continue;
         const w = Math.max(...lines.map((l) => textWidth(l.text, LABEL_FONT))) + 0.4;
         req.push({ id: `a:${a.assetId}`, anchor: routing.badges.get(a.assetId)!.box, w, h: lines.length * LINE_H + 0.15, priority: named ? 3 : st?.state === 'compromised' ? 2 : 1, lines });
@@ -131,7 +136,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
     const placed = new Map(placeLabels(req, blockers, view).map((p) => [p.id, p]));
     return req.map((r) => ({ ...r, box: placed.get(r.id)!.box, leader: placed.get(r.id)!.leader }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, statuses, overlays, layers, selection, kbFocus, hover, company, theme]);
+  }, [layout, statuses, overlays, layers, selection, kbFocus, hover, company, theme, ceBadges]);
 
   const tone = (t?: string) => (t === 'bad' ? STATE_COLOURS.compromised : t === 'warn' ? (theme === 'dark' ? '#ffa366' : '#a8410a') : t === 'ok' ? (theme === 'dark' ? '#86d68b' : '#1d5e21') : fg);
   const keySelect = (s: Selection) => (e: React.KeyboardEvent) => {
@@ -299,7 +304,7 @@ export function FloorPlan2D({ company, layout, routing, statuses, selection, onS
                 data-asset={a.assetId}
                 role="button"
                 tabIndex={0}
-                aria-label={`${asset?.name}, ${CATEGORY_SHORT[a.category]}${st ? `, ${st.label}` : ''}`}
+                aria-label={`${asset?.name}, ${CATEGORY_SHORT[a.category]}${st ? `, ${st.label}` : ''}${layers.ce && ceBadges?.get(a.assetId) ? `, Cyber Essentials: ${ceBadges.get(a.assetId)!.map((b) => `${b.label} ${b.text}`).join(', ')}` : ''}`}
                 aria-pressed={sel}
                 onClick={(e) => (e.stopPropagation(), onSelect({ kind: 'asset', id: a.assetId }))}
                 onKeyDown={keySelect({ kind: 'asset', id: a.assetId })}

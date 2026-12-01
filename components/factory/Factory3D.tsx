@@ -26,6 +26,8 @@ import { barGeometry, buildingGeometry, cableGeometry, cloudRoute3d, edgesOf, ha
 import { computeRoutes, type Route, type RoutingResult } from '@/lib/factory/routing';
 import { ALL_SITE_LAYERS, connectionVisibility, type Layers } from '@/lib/factory/layers';
 import { RISK_TEXT, SCOPE_TEXT, type AssetOverlay, type ZoneRisk } from '@/lib/factory/overlays';
+import type { CeBadge } from '@/lib/ce/status';
+import { CeBadgeRow } from './CeBadges';
 import { PALETTE, ROLE_GREYS, STATE_COLOURS, STATE_MARK, type FactoryPalette } from './palette';
 import type { Selection } from './types';
 import { suspendLife, useMotionSettings } from '@/lib/client/motion';
@@ -82,6 +84,8 @@ export type Factory3DProps = {
   overlays?: Map<string, AssetOverlay>;
   /** Risk overlay: tint, pattern and a label per area. */
   risk?: Map<string, ZoneRisk>;
+  /** Cyber Essentials control badges per device: above the selected device, and on every device with the CE controls layer. */
+  ceBadges?: Map<string, CeBadge[]>;
   /** Filled in with camera controls (fly to a spot, move, turn, zoom) for search, the mini-map and the tour. */
   cameraRef?: React.MutableRefObject<FactoryCamera | null>;
   /** Camera target and position on the ground (x, z), and heading, whenever the camera moves. */
@@ -317,6 +321,7 @@ function Scene({
   routing,
   overlays,
   risk,
+  ceBadges,
   cameraRef,
   onCamera,
   onSlow,
@@ -650,6 +655,8 @@ function Scene({
           L.sample && ov && ov.sampled ? `◎ Sampled${ov.sampled > 1 ? ` ×${ov.sampled}` : ''}` : null,
         ].filter((c): c is string => !!c);
         if (!L.devices && !selected) return null;
+        const ceRow = ceBadges?.get(a.assetId);
+        const showCe = !!ceRow && (selected || (L.ce && (!compact || showName)));
         const ar = arranged.get(a.assetId);
         // Cloud tiles draw their own hit box and frames (Cloud3D); their labels sit just above the tile.
         const tile = tileIds.has(a.assetId);
@@ -667,7 +674,7 @@ function Scene({
                 <meshBasicMaterial color={P.select} transparent opacity={selected ? 1 : 0.6} depthWrite={false} />
               </mesh>
             )}
-            {(status || showName || highlight?.has(a.assetId) || chips.length > 0) && (
+            {(status || showName || highlight?.has(a.assetId) || chips.length > 0 || showCe) && (
               <Html portal={labels as React.RefObject<HTMLElement>} position={[0, size.h + (tile ? 0.45 : 0.55), 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 10]}>
                 <div className="flex flex-col items-center gap-0.5" data-label={`asset:${a.assetId}`} data-priority={showName ? 4 : status?.state === 'compromised' ? 3 : 2}>
                   {showName && <span className="whitespace-nowrap border border-fg bg-surface px-1.5 text-xs font-semibold text-fg">{assetsById.get(a.assetId)?.name}</span>}
@@ -680,6 +687,7 @@ function Scene({
                   )}
                   {!status && highlight?.get(a.assetId) && (!compact || showName) && <span className="badge border-fg bg-surface text-fg">{highlight.get(a.assetId)}</span>}
                   {(!compact || showName) && chips.map((c) => <span key={c} className="badge border-fg bg-surface text-fg">{c}</span>)}
+                  {showCe && <CeBadgeRow badges={ceRow!} />}
                 </div>
               </Html>
             )}

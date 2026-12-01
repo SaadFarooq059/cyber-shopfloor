@@ -46,6 +46,9 @@ Overrides applied from `content/overrides/yorvale.json` (the supplied file is un
 - ☐ company.assets[a-m365].findings[f-mfa].fixOptions[x1].feedback: "MFA blocks most attacks that use stolen passwords." → "Cyber Essentials requires MFA on every account on every cloud service where it is available. This closes the gap."
 - ☐ company.assets[a-m365].findings[f-mfa].fixOptions[x2].verdict: "acceptable" → "ineffective"
 - ☐ company.assets[a-m365].findings[f-mfa].fixOptions[x2].feedback: "Better than nothing, but every account is a way in." → "Cyber Essentials requires MFA on all cloud service accounts where it is available. Leaving any users without it is an automatic fail."
+- ☐ company.assets[a-m365].ce added
+- ☐ company.assets[a-erp].ce added
+- ☐ company.assets[a-hire-portal].ce added
 - ☐ company.plus.services[svc-a-office-router].name: "Office internet router / firewall: admin login page" → "Office router: admin login page"
 - ☐ company.plus.services[svc-a-remote-tool].seenFail: "Answers from anywhere on the internet, all day, with a login prompt." → "The panel saw vendor’s remote connection answers from anywhere on the internet, all day and night, with a login prompt."
 - ☐ company.plus.devices[dev-a-shopfloor-pc].separation.task: "Install a new program" → "Change the security settings on the work order PC"
@@ -66,6 +69,11 @@ Generated defaults (please review):
 - ☐ Plus CEP-04: cloud service "Customer hire portal" passes.
 
 ### Kestrelby Foods Ltd — `content/companies/kestrelby.json` (from `content/source/kestrelby.example.json`)
+
+Overrides applied from `content/overrides/kestrelby.json` (the supplied file is unchanged):
+
+- ☐ company.assets[a-email].ce added
+- ☐ company.assets[a-portal].ce added
 
 Generated defaults (please review):
 
@@ -1773,6 +1781,214 @@ Shown at the top:
 - `mp-on`: Malware protection is on and up to date on every device that supports it, and users can't switch it off (or apps are limited to an approved list). — evidence: Screenshots of malware protection on and up to date on each type of device — pre-filled from: findings (malwareProtection) matching “malware|anti-?virus”; own company: question “malware”
 - `mp-web`: Malware protection, or the web browser, checks files when they're opened and warns about or blocks known harmful websites. — evidence: The relevant protection or browser settings — pre-filled from: findings (malwareProtection) matching “malware|anti-?virus”; own company: question “malware”
 - `mp-apps`: Phones and tablets only install apps from the official app store or an approved list. — evidence: Device management settings or a note of how app installs are controlled — pre-filled from: not pre-filled (needs checking)
+
+
+### Which Cyber Essentials controls apply — `content/ce-applicability.json`
+
+- ☐ Reviewed. Our own wording from the NCSC Cyber Essentials Requirements for IT Infrastructure v3.3. Rules apply by asset category, then the adjustments below in order, then any per-asset override in the company JSON (`asset.ce`). OT and IoT are always "check with an adviser" (enforced by the schema and the code).
+
+- Title: Cyber Essentials controls
+- Note shown in the section: A guide to how the controls usually apply; confirm against the official requirements.
+- Out of scope: **Out of scope, controls not assessed** — Scope must be justified: an out-of-scope device must be kept apart from the internet and from in-scope systems, with the reason written down. Machines: For machines and connected sensors, take advice before deciding.
+- Levels: Applies · Partly applies · Not applicable · Check with an adviser; statuses: Met · Gap · Not checked yet
+- Controls: Firewalls (FW, Danzell A4; resources: ce-requirements, check-your-cyber); Secure configuration (SC, Danzell A5; resources: ce-requirements, cyber-action-toolkit); Security update management (SU, Danzell A6; resources: ce-requirements, early-warning); User access control (UA, Danzell A7; resources: ce-requirements, cyber-action-toolkit); Malware protection (MP, Danzell A8; resources: ce-requirements, small-orgs-guide)
+- Tokens: {This} = "This PC" or "Each PC" for "(x6)"; nouns from the name (laptop → laptop, workstation → workstation, \bPCs?\b → PC, \btills?\b → till, server → server, tablet → tablet, handheld → handheld, phone → phone, router|firewall → router, remote access box|modem → remote access box, remote (support )?connection|remote tool → remote connection, sensor → sensor, control panel|\bHMI\b → control panel, controller|\bPLC\b → controller, portal → portal), else by category (IT → computer, OT → machine, Cloud → service, Network → network device, Mobile → device, IoT → sensor)
+
+Cloud service types (who is responsible for what):
+- **Software as a service (SaaS)**: The provider runs the software, the servers and the network; you are responsible for who has an account and for the settings you control.
+- **Platform as a service (PaaS)**: The provider runs the servers and the platform; you are responsible for your own application, its settings and its accounts.
+- **Infrastructure as a service (IaaS)**: The provider runs the physical servers and network; you are responsible for the virtual machines you set up, much like your own computers.
+
+**IT** — Desktops, laptops and servers: all five controls apply.
+
+- *Firewalls* — **Applies**: {This} connects to the internet, so a firewall must protect it: the office router, and its own firewall when used on other networks.
+  - Check: The device's own firewall is switched on
+  - Check: It is behind the office router or firewall when on site
+  - Check: Nothing is allowed in through the firewall without an approved reason
+  - Readiness sheet rows: fw-boundary, fw-inbound
+- *Secure configuration* — **Applies**: {This} must be set up securely, so attackers can't use default settings, spare accounts or software nobody needs.
+  - Check: Default passwords changed and unused accounts removed
+  - Check: Software that isn't needed is removed; auto-run is off
+  - Check: It locks with a password, PIN or fingerprint
+  - Readiness sheet rows: sc-defaults, sc-unused, sc-autorun, sc-lock
+- *Security update management* — **Applies**: {This} connects to the internet, so high-risk and critical updates must be installed within 14 days, and its software must still be supported.
+  - Check: Automatic updates are on for the system and the apps
+  - Check: No update marked critical or high-risk is older than 14 days
+  - Check: The operating system and apps still get security updates
+  - Readiness sheet rows: su-supported, su-os-14, su-apps-14, su-auto
+- *User access control* — **Applies**: Each person needs their own account on {this}, with admin rights only for admin tasks, and MFA on the cloud services it reaches.
+  - Check: Everyone signs in with their own named account
+  - Check: Day-to-day work isn't done with an admin account
+  - Check: Cloud services used from it ask for MFA
+  - Readiness sheet rows: ua-own-accounts, ua-admin, ua-mfa-cloud, ua-leavers
+- *Malware protection* — **Applies**: {This} opens email, files and websites, so malware protection must be on, up to date and not easy to switch off.
+  - Check: Malware protection is on and updating itself
+  - Check: Users can't switch it off
+  - Check: It checks files when opened and warns about harmful websites
+  - Readiness sheet rows: mp-on, mp-web
+
+**OT** — Machines and controllers: check scope with an adviser first. No definitive answer here.
+
+- *Firewalls* — **Check with an adviser**: Scope first: whether {this} is in scope depends on how it is connected. If it is in scope, it must sit behind a firewall that only lets in what's needed.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Write down how it is connected and to what
+  - Readiness sheet rows: scope-ot
+- *Secure configuration* — **Check with an adviser**: If {this} is in scope, secure settings are usually one of the main concerns: default passwords on machine controllers are common.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Default passwords on the controller and its software are changed
+  - Check: Ports and services nobody uses are switched off
+  - Readiness sheet rows: scope-ot, sc-defaults
+- *Security update management* — **Check with an adviser**: If {this} is in scope, updates are usually the other main concern: many controllers run software the maker no longer supports.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Ask the machine maker whether its software still gets security updates
+  - Readiness sheet rows: scope-ot, su-supported
+- *User access control* — **Check with an adviser**: Scope first. If {this} is in scope, logins to it and to any engineering software should be named and limited.
+  - Check: Ask an adviser whether it is in scope
+  - Check: List who can change its programs or settings
+  - Readiness sheet rows: scope-ot
+- *Malware protection* — **Check with an adviser**: Scope first. Machine controllers often can't run malware protection; an adviser can say what is expected if {this} is in scope.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Ask the machine maker what protection it supports
+  - Readiness sheet rows: scope-ot
+
+**Cloud** — Cloud services: always in scope. Accounts and settings are yours; the rest is shared with the provider.
+
+- *Firewalls* — **Partly applies**: Who looks after the firewall for {this} depends on the service type: ask {provider} which type it is.
+  - Check: Find out whether the service is SaaS, PaaS or IaaS
+  - Check: Note what the provider is responsible for
+  - Readiness sheet rows: fw-boundary
+- *Secure configuration* — **Applies**: The settings you control on {this} must be secure: default passwords, sharing options and admin settings are your responsibility.
+  - Check: Default passwords and sample accounts are gone
+  - Check: Sharing and admin settings are reviewed
+  - Check: Features nobody uses are switched off
+  - Readiness sheet rows: sc-defaults, sc-unused
+- *Security update management* — **Partly applies**: Updates for {this} are shared with {provider}, depending on the service type: ask which parts you have to keep updated.
+  - Check: Find out what the provider updates and what you update
+  - Check: Keep anything you install on it up to date
+  - Readiness sheet rows: su-apps-14
+- *User access control* — **Applies**: Every account on {this} must use MFA, including admin accounts: missing MFA on a cloud service is an automatic fail.
+  - Check: MFA is on for every user and admin account
+  - Check: Accounts of people who have left are removed
+  - Check: Admin accounts are separate and used only for admin tasks
+  - Readiness sheet rows: ua-mfa-cloud, ua-admin, ua-leavers
+- *Malware protection* — **Partly applies**: Malware protection for {this} is shared with {provider}, depending on the service type; the devices you use to reach it need their own.
+  - Check: Find out what the provider protects
+  - Check: The devices used to reach it have malware protection on
+  - Readiness sheet rows: mp-on
+
+**Network** — Routers, firewalls and remote access boxes: firewalls and secure settings matter most.
+
+- *Firewalls* — **Applies**: {This} sits between the internet and the business network, so its firewall rules decide what can get in.
+  - Check: Every rule letting traffic in has an approved business reason
+  - Check: Settings can't be changed from the internet, or only with MFA or from known addresses
+  - Check: Rules no longer needed are removed
+  - Readiness sheet rows: fw-boundary, fw-remote-admin, fw-inbound, fw-password
+- *Secure configuration* — **Applies**: Default admin passwords on {this} are widely published, so they must be changed, and features nobody uses switched off.
+  - Check: The default admin password is changed to a strong, unique one
+  - Check: The admin page isn't reachable from the internet
+  - Check: Unused features (such as remote management or UPnP) are off
+  - Readiness sheet rows: fw-password, sc-defaults, sc-unused
+- *Security update management* — **Applies**: {This} is exposed to the internet, so firmware updates marked critical or high-risk must be installed within 14 days.
+  - Check: Firmware is up to date (within 14 days for critical or high-risk fixes)
+  - Check: The model still gets firmware updates from its maker
+  - Readiness sheet rows: su-os-14, su-supported
+- *User access control* — **Applies**: Admin access to {this} must be limited to the people who manage it, each with their own login where it can.
+  - Check: Only named people (or the IT supplier) have the admin login
+  - Check: Admin logins change when someone leaves
+  - Readiness sheet rows: ua-admin, ua-leavers
+- *Malware protection* — **Not applicable**: Network devices like {this} don't usually run malware protection; keeping the firmware updated and settings locked down protects them instead.
+  - Check: Covered by keeping firmware updated and the admin login secure
+
+**Mobile** — Tablets and phones: device lock, updates, accounts and app sources apply; firewalls partly.
+
+- *Firewalls* — **Partly applies**: {This} relies mostly on the protection built into its operating system, plus the office firewall when on site Wi-Fi.
+  - Check: It isn't set up to accept incoming connections
+  - Check: It uses the office Wi-Fi or mobile data, not open hotspots, for work
+  - Readiness sheet rows: fw-boundary
+- *Secure configuration* — **Applies**: {This} can be lost or picked up by anyone, so it must lock with a PIN, password or fingerprint, and default settings must be changed.
+  - Check: It locks with a PIN of at least six digits, a password or a fingerprint
+  - Check: Repeated wrong guesses lock it or slow it down
+  - Check: Apps and accounts that aren't needed are removed
+  - Readiness sheet rows: sc-lock, sc-unused, sc-defaults
+- *Security update management* — **Applies**: {This} connects to the internet, so its operating system and apps must update within 14 days, and the model must still be supported.
+  - Check: Automatic updates are on
+  - Check: The model still gets security updates from its maker
+  - Readiness sheet rows: su-supported, su-os-14, su-apps-14, su-auto
+- *User access control* — **Applies**: The accounts on {this} reach business data, so each person needs their own login and cloud services must ask for MFA.
+  - Check: Shared devices sign in to business apps with each person's own account
+  - Check: Cloud apps on it ask for MFA
+  - Readiness sheet rows: ua-own-accounts, ua-mfa-cloud
+- *Malware protection* — **Applies**: On {this}, malware protection mostly means installing apps only from the official app store or an approved list.
+  - Check: Apps come only from the official store or an approved list
+  - Check: Unknown sources are blocked in the settings
+  - Readiness sheet rows: mp-apps
+
+**IoT** — Connected sensors and smart devices: check scope with an adviser first. No definitive answer here.
+
+- *Firewalls* — **Check with an adviser**: Scope first: {this} talks to the internet, but whether it is in scope depends on how it is set up. An adviser can tell you.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Write down what it connects to
+  - Readiness sheet rows: scope-ot
+- *Secure configuration* — **Check with an adviser**: If {this} is in scope, secure settings are usually one of the main concerns: sensors often ship with default passwords.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Default passwords on the sensors and their app are changed
+  - Readiness sheet rows: scope-ot, sc-defaults
+- *Security update management* — **Check with an adviser**: If {this} is in scope, updates are usually the other main concern: check the maker still sends firmware updates.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Ask the maker how long the firmware will be updated
+  - Readiness sheet rows: scope-ot, su-supported
+- *User access control* — **Check with an adviser**: Scope first. If {this} is in scope, the account that manages it should be named and protected with MFA where offered.
+  - Check: Ask an adviser whether it is in scope
+  - Check: The management account isn't shared and uses MFA if it can
+  - Readiness sheet rows: scope-ot
+- *Malware protection* — **Check with an adviser**: Scope first. Sensors like {this} can't usually run malware protection; an adviser can say what is expected.
+  - Check: Ask an adviser whether it is in scope
+  - Readiness sheet rows: scope-ot
+
+Adjustments (applied in order when the asset matches):
+
+- `it-offline` (category IT, internet not connected):
+  - *Firewalls*: {This} isn't marked as connected to the internet, but if it shares a network with devices that are, the office firewall must still protect it.
+  - *Security update management*: {This} isn't marked as connected to the internet, but while it is in scope its software must still be supported and updated within 14 days.
+- `remote-supplier` (category IT/Network/Mobile, a supplier with remote access):
+  - *Firewalls*: {supplier} can connect to {this} remotely, so that connection must pass through the firewall, be approved, and be on only when needed.
+    - Extra check: Supplier remote access is on only when needed, and supervised
+  - *User access control*
+    - Extra check: {supplier} uses its own named account with MFA
+- `remote-supplier-cloud` (category Cloud, a supplier with remote access):
+  - *User access control*
+    - Extra check: {supplier}'s admin access uses its own named account with MFA
+- `remote-supplier-machine` (category OT/IoT, a supplier with remote access):
+  - *Firewalls*: Scope first. {supplier} can connect to {this} remotely: if it is in scope, that connection must pass through a firewall and be on only when needed.
+    - Check: Ask an adviser whether it is in scope
+    - Check: Supplier remote access is on only when needed, and supervised
+    - Check: Write down how it is connected and to what
+- `saas` (category Cloud, service type SaaS):
+  - *Firewalls* → **Not applicable**: {This} is {type}: {provider} looks after the firewalls; your own devices need theirs.
+    - Check: Keep the provider's security information on file
+  - *Security update management* → **Not applicable**: {This} is {type}: {provider} keeps the software updated; the devices and browsers you use to reach it must be updated under their own controls.
+    - Check: Keep the browsers and apps you use to reach it up to date
+  - *Malware protection* → **Not applicable**: {This} is {type}: {provider} protects the service; the devices you use to reach it need their own malware protection.
+    - Check: The devices used to reach it have malware protection on
+- `paas` (category Cloud, service type PaaS):
+  - *Firewalls*: {This} is {type}: {provider} runs the platform's network, but you set which parts of your application are open to the internet.
+    - Check: Only the parts that must be public are open to the internet
+    - Check: Admin pages need MFA or are limited to known addresses
+  - *Security update management*: {This} is {type}: {provider} updates the platform, but you must update your own application and the add-ons it uses within 14 days.
+    - Check: Your application and its add-ons are updated within 14 days
+    - Check: Whoever built it is contracted to keep it updated
+  - *Malware protection*: {This} is {type}: {provider} protects the platform; check whether files uploaded to your application are scanned.
+    - Check: Ask the provider what malware protection the platform has
+    - Check: Uploaded files are scanned, if it accepts uploads
+- `iaas` (category Cloud, service type IaaS):
+  - *Firewalls* → **Applies**: {This} is {type}: you set the firewall rules for your virtual machines, just as for your own network.
+    - Check: Each virtual machine's firewall rules have an approved reason
+    - Check: Admin access isn't open to the whole internet
+  - *Security update management* → **Applies**: {This} is {type}: you must update the operating systems and software on your virtual machines within 14 days.
+    - Check: Virtual machines are updated within 14 days
+    - Check: Their operating systems are still supported
+  - *Malware protection* → **Applies**: {This} is {type}: your virtual machines need malware protection, just like your own computers.
+    - Check: Malware protection is on in each virtual machine
 
 ### Official resources — `content/resources.json` (SPEC §19.4)
 

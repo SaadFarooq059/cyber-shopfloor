@@ -2,7 +2,7 @@
  * Map layers shared by the 3D factory and the 2D floor plan. The factory page shows Areas, Devices and People by
  * default; connections appear when their layer is on, for whatever is selected, or while an effect is playing.
  */
-export const LAYER_KEYS = ['areas', 'devices', 'people', 'network', 'suppliers', 'dataflows', 'scope', 'findings', 'sample'] as const;
+export const LAYER_KEYS = ['areas', 'devices', 'people', 'network', 'suppliers', 'dataflows', 'scope', 'findings', 'sample', 'ce'] as const;
 export type LayerKey = (typeof LAYER_KEYS)[number];
 export type Layers = Record<LayerKey, boolean>;
 
@@ -16,10 +16,11 @@ export const LAYER_INFO: Record<LayerKey, { label: string; hint: string; group: 
   scope: { label: 'Scope (B1)', hint: 'Your Module B scope decisions: in, out or check', group: 'modules' },
   findings: { label: 'Findings (B2)', hint: 'Open Module B findings on each device', group: 'modules' },
   sample: { label: 'CE+ sample (C)', hint: 'Devices the Cyber Essentials Plus assessor sampled', group: 'modules' },
+  ce: { label: 'CE controls', hint: 'Which of the five Cyber Essentials controls apply to every device, and their status', group: 'modules' },
 };
 
 /** The factory page's starting layers. */
-export const DEFAULT_LAYERS: Layers = { areas: true, devices: true, people: true, network: false, suppliers: false, dataflows: false, scope: false, findings: false, sample: false };
+export const DEFAULT_LAYERS: Layers = { areas: true, devices: true, people: true, network: false, suppliers: false, dataflows: false, scope: false, findings: false, sample: false, ce: false };
 
 /** Everything a scene needs when no layer choice is given (the landing picture, module scenes). */
 export const ALL_SITE_LAYERS: Layers = { ...DEFAULT_LAYERS, suppliers: true };

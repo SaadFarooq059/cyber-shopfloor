@@ -12,6 +12,7 @@ import { ASSET_CATEGORIES, CONTROL_KEYS, ROLE_KEYS, SUPPLIER_KINDS, ZONE_TYPES }
 import type { AssetCategory, ControlKey, RoleKey, ScopeHint, SupplierKind, ZoneType } from '@/lib/schema/common';
 import { slugify } from '@/lib/engine/tokens';
 import { withPlus } from './plusDefaults';
+import { AssetCeSchema } from '@/lib/schema/ce';
 
 export type AdapterResult = { company: Company; generated: string[]; warnings: string[] };
 
@@ -290,7 +291,14 @@ export function adaptCompany(raw: unknown, sourceName = 'supplied file', opts: A
       findings.forEach((f) => gen(`Asset "${aname}": finding "${f.title}" generated from knownWeaknesses (control: ${f.control}, generic fix options).`));
     }
 
-    keepExtras('assets', aid, a, ['id', 'zoneId', 'name', 'category', 'description', 'internetConnected', 'ownerPersonId', 'owner', 'supplierIds', 'suppliers', 'scopeHint', 'scopeRationale', 'findings']);
+    const ceOf = (raw: unknown, name: string) => {
+      if (raw === undefined) return null;
+      const r = AssetCeSchema.safeParse(raw);
+      if (r.success) return { ce: r.data };
+      warnings.push(`Asset "${name}": "ce" (Cyber Essentials controls override) is not valid and was ignored.`);
+      return null;
+    };
+    keepExtras('assets', aid, a, ['id', 'zoneId', 'name', 'category', 'description', 'internetConnected', 'ownerPersonId', 'owner', 'supplierIds', 'suppliers', 'scopeHint', 'scopeRationale', 'findings', 'ce']);
     return {
       id: aid,
       zoneId,
@@ -303,6 +311,7 @@ export function adaptCompany(raw: unknown, sourceName = 'supplied file', opts: A
       scopeHint,
       scopeRationale,
       findings,
+      ...(ceOf(a.ce, aname) ?? {}),
     };
   });
   const assetIds = new Set(assets.map((a) => a.id));

@@ -1,0 +1,740 @@
+{
+  "_note": "Which Cyber Essentials controls apply to each asset. Our own plain-English wording, based on the NCSC Cyber Essentials Requirements for IT Infrastructure v3.3 (April 2026). A guide for training, not certification advice. Rules apply by asset category, then the adjustments in order, then any per-asset override in the company JSON (asset.ce). Tokens: {This} = 'This PC' / 'Each PC', {this} = 'this PC', {noun} = 'PC', {supplier} = the supplier with remote access, {provider} = the cloud provider, {type} = the cloud service type.",
+  "title": "Cyber Essentials controls",
+  "note": "A guide to how the controls usually apply; confirm against the official requirements.",
+  "outOfScope": {
+    "title": "Out of scope, controls not assessed",
+    "text": "Scope must be justified: an out-of-scope device must be kept apart from the internet and from in-scope systems, with the reason written down.",
+    "machines": "For machines and connected sensors, take advice before deciding."
+  },
+  "levels": {
+    "applies": "Applies",
+    "partly": "Partly applies",
+    "notApplicable": "Not applicable",
+    "check": "Check with an adviser"
+  },
+  "statuses": {
+    "met": "Met",
+    "gap": "Gap",
+    "notChecked": "Not checked yet"
+  },
+  "controls": [
+    {
+      "id": "firewalls",
+      "label": "Firewalls",
+      "short": "FW",
+      "danzell": "A4",
+      "resources": [
+        "ce-requirements",
+        "check-your-cyber"
+      ]
+    },
+    {
+      "id": "secureConfiguration",
+      "label": "Secure configuration",
+      "short": "SC",
+      "danzell": "A5",
+      "resources": [
+        "ce-requirements",
+        "cyber-action-toolkit"
+      ]
+    },
+    {
+      "id": "securityUpdates",
+      "label": "Security update management",
+      "short": "SU",
+      "danzell": "A6",
+      "resources": [
+        "ce-requirements",
+        "early-warning"
+      ]
+    },
+    {
+      "id": "userAccessControl",
+      "label": "User access control",
+      "short": "UA",
+      "danzell": "A7",
+      "resources": [
+        "ce-requirements",
+        "cyber-action-toolkit"
+      ]
+    },
+    {
+      "id": "malwareProtection",
+      "label": "Malware protection",
+      "short": "MP",
+      "danzell": "A8",
+      "resources": [
+        "ce-requirements",
+        "small-orgs-guide"
+      ]
+    }
+  ],
+  "nouns": [
+    {
+      "match": "laptop",
+      "noun": "laptop"
+    },
+    {
+      "match": "workstation",
+      "noun": "workstation"
+    },
+    {
+      "match": "\\bPCs?\\b",
+      "noun": "PC"
+    },
+    {
+      "match": "\\btills?\\b",
+      "noun": "till"
+    },
+    {
+      "match": "server",
+      "noun": "server"
+    },
+    {
+      "match": "tablet",
+      "noun": "tablet"
+    },
+    {
+      "match": "handheld",
+      "noun": "handheld"
+    },
+    {
+      "match": "phone",
+      "noun": "phone"
+    },
+    {
+      "match": "router|firewall",
+      "noun": "router"
+    },
+    {
+      "match": "remote access box|modem",
+      "noun": "remote access box"
+    },
+    {
+      "match": "remote (support )?connection|remote tool",
+      "noun": "remote connection"
+    },
+    {
+      "match": "sensor",
+      "noun": "sensor"
+    },
+    {
+      "match": "control panel|\\bHMI\\b",
+      "noun": "control panel"
+    },
+    {
+      "match": "controller|\\bPLC\\b",
+      "noun": "controller"
+    },
+    {
+      "match": "portal",
+      "noun": "portal"
+    }
+  ],
+  "categoryNouns": {
+    "IT": "computer",
+    "Network": "network device",
+    "Mobile": "device",
+    "Cloud": "service",
+    "OT": "machine",
+    "IoT": "sensor"
+  },
+  "serviceTypes": {
+    "SaaS": {
+      "label": "Software as a service (SaaS)",
+      "who": "The provider runs the software, the servers and the network; you are responsible for who has an account and for the settings you control."
+    },
+    "PaaS": {
+      "label": "Platform as a service (PaaS)",
+      "who": "The provider runs the servers and the platform; you are responsible for your own application, its settings and its accounts."
+    },
+    "IaaS": {
+      "label": "Infrastructure as a service (IaaS)",
+      "who": "The provider runs the physical servers and network; you are responsible for the virtual machines you set up, much like your own computers."
+    }
+  },
+  "categories": {
+    "IT": {
+      "summary": "Desktops, laptops and servers: all five controls apply.",
+      "controls": {
+        "firewalls": {
+          "level": "applies",
+          "why": "{This} connects to the internet, so a firewall must protect it: the office router, and its own firewall when used on other networks.",
+          "checks": [
+            "The device's own firewall is switched on",
+            "It is behind the office router or firewall when on site",
+            "Nothing is allowed in through the firewall without an approved reason"
+          ],
+          "sheet": [
+            "fw-boundary",
+            "fw-inbound"
+          ]
+        },
+        "secureConfiguration": {
+          "level": "applies",
+          "why": "{This} must be set up securely, so attackers can't use default settings, spare accounts or software nobody needs.",
+          "checks": [
+            "Default passwords changed and unused accounts removed",
+            "Software that isn't needed is removed; auto-run is off",
+            "It locks with a password, PIN or fingerprint"
+          ],
+          "sheet": [
+            "sc-defaults",
+            "sc-unused",
+            "sc-autorun",
+            "sc-lock"
+          ]
+        },
+        "securityUpdates": {
+          "level": "applies",
+          "why": "{This} connects to the internet, so high-risk and critical updates must be installed within 14 days, and its software must still be supported.",
+          "checks": [
+            "Automatic updates are on for the system and the apps",
+            "No update marked critical or high-risk is older than 14 days",
+            "The operating system and apps still get security updates"
+          ],
+          "sheet": [
+            "su-supported",
+            "su-os-14",
+            "su-apps-14",
+            "su-auto"
+          ]
+        },
+        "userAccessControl": {
+          "level": "applies",
+          "why": "Each person needs their own account on {this}, with admin rights only for admin tasks, and MFA on the cloud services it reaches.",
+          "checks": [
+            "Everyone signs in with their own named account",
+            "Day-to-day work isn't done with an admin account",
+            "Cloud services used from it ask for MFA"
+          ],
+          "sheet": [
+            "ua-own-accounts",
+            "ua-admin",
+            "ua-mfa-cloud",
+            "ua-leavers"
+          ]
+        },
+        "malwareProtection": {
+          "level": "applies",
+          "why": "{This} opens email, files and websites, so malware protection must be on, up to date and not easy to switch off.",
+          "checks": [
+            "Malware protection is on and updating itself",
+            "Users can't switch it off",
+            "It checks files when opened and warns about harmful websites"
+          ],
+          "sheet": [
+            "mp-on",
+            "mp-web"
+          ]
+        }
+      }
+    },
+    "Network": {
+      "summary": "Routers, firewalls and remote access boxes: firewalls and secure settings matter most.",
+      "controls": {
+        "firewalls": {
+          "level": "applies",
+          "why": "{This} sits between the internet and the business network, so its firewall rules decide what can get in.",
+          "checks": [
+            "Every rule letting traffic in has an approved business reason",
+            "Settings can't be changed from the internet, or only with MFA or from known addresses",
+            "Rules no longer needed are removed"
+          ],
+          "sheet": [
+            "fw-boundary",
+            "fw-remote-admin",
+            "fw-inbound",
+            "fw-password"
+          ]
+        },
+        "secureConfiguration": {
+          "level": "applies",
+          "why": "Default admin passwords on {this} are widely published, so they must be changed, and features nobody uses switched off.",
+          "checks": [
+            "The default admin password is changed to a strong, unique one",
+            "The admin page isn't reachable from the internet",
+            "Unused features (such as remote management or UPnP) are off"
+          ],
+          "sheet": [
+            "fw-password",
+            "sc-defaults",
+            "sc-unused"
+          ]
+        },
+        "securityUpdates": {
+          "level": "applies",
+          "why": "{This} is exposed to the internet, so firmware updates marked critical or high-risk must be installed within 14 days.",
+          "checks": [
+            "Firmware is up to date (within 14 days for critical or high-risk fixes)",
+            "The model still gets firmware updates from its maker"
+          ],
+          "sheet": [
+            "su-os-14",
+            "su-supported"
+          ]
+        },
+        "userAccessControl": {
+          "level": "applies",
+          "why": "Admin access to {this} must be limited to the people who manage it, each with their own login where it can.",
+          "checks": [
+            "Only named people (or the IT supplier) have the admin login",
+            "Admin logins change when someone leaves"
+          ],
+          "sheet": [
+            "ua-admin",
+            "ua-leavers"
+          ]
+        },
+        "malwareProtection": {
+          "level": "notApplicable",
+          "why": "Network devices like {this} don't usually run malware protection; keeping the firmware updated and settings locked down protects them instead.",
+          "checks": [
+            "Covered by keeping firmware updated and the admin login secure"
+          ],
+          "sheet": []
+        }
+      }
+    },
+    "Mobile": {
+      "summary": "Tablets and phones: device lock, updates, accounts and app sources apply; firewalls partly.",
+      "controls": {
+        "firewalls": {
+          "level": "partly",
+          "why": "{This} relies mostly on the protection built into its operating system, plus the office firewall when on site Wi-Fi.",
+          "checks": [
+            "It isn't set up to accept incoming connections",
+            "It uses the office Wi-Fi or mobile data, not open hotspots, for work"
+          ],
+          "sheet": [
+            "fw-boundary"
+          ]
+        },
+        "secureConfiguration": {
+          "level": "applies",
+          "why": "{This} can be lost or picked up by anyone, so it must lock with a PIN, password or fingerprint, and default settings must be changed.",
+          "checks": [
+            "It locks with a PIN of at least six digits, a password or a fingerprint",
+            "Repeated wrong guesses lock it or slow it down",
+            "Apps and accounts that aren't needed are removed"
+          ],
+          "sheet": [
+            "sc-lock",
+            "sc-unused",
+            "sc-defaults"
+          ]
+        },
+        "securityUpdates": {
+          "level": "applies",
+          "why": "{This} connects to the internet, so its operating system and apps must update within 14 days, and the model must still be supported.",
+          "checks": [
+            "Automatic updates are on",
+            "The model still gets security updates from its maker"
+          ],
+          "sheet": [
+            "su-supported",
+            "su-os-14",
+            "su-apps-14",
+            "su-auto"
+          ]
+        },
+        "userAccessControl": {
+          "level": "applies",
+          "why": "The accounts on {this} reach business data, so each person needs their own login and cloud services must ask for MFA.",
+          "checks": [
+            "Shared devices sign in to business apps with each person's own account",
+            "Cloud apps on it ask for MFA"
+          ],
+          "sheet": [
+            "ua-own-accounts",
+            "ua-mfa-cloud"
+          ]
+        },
+        "malwareProtection": {
+          "level": "applies",
+          "why": "On {this}, malware protection mostly means installing apps only from the official app store or an approved list.",
+          "checks": [
+            "Apps come only from the official store or an approved list",
+            "Unknown sources are blocked in the settings"
+          ],
+          "sheet": [
+            "mp-apps"
+          ]
+        }
+      }
+    },
+    "Cloud": {
+      "summary": "Cloud services: always in scope. Accounts and settings are yours; the rest is shared with the provider.",
+      "controls": {
+        "firewalls": {
+          "level": "partly",
+          "why": "Who looks after the firewall for {this} depends on the service type: ask {provider} which type it is.",
+          "checks": [
+            "Find out whether the service is SaaS, PaaS or IaaS",
+            "Note what the provider is responsible for"
+          ],
+          "sheet": [
+            "fw-boundary"
+          ]
+        },
+        "secureConfiguration": {
+          "level": "applies",
+          "why": "The settings you control on {this} must be secure: default passwords, sharing options and admin settings are your responsibility.",
+          "checks": [
+            "Default passwords and sample accounts are gone",
+            "Sharing and admin settings are reviewed",
+            "Features nobody uses are switched off"
+          ],
+          "sheet": [
+            "sc-defaults",
+            "sc-unused"
+          ]
+        },
+        "securityUpdates": {
+          "level": "partly",
+          "why": "Updates for {this} are shared with {provider}, depending on the service type: ask which parts you have to keep updated.",
+          "checks": [
+            "Find out what the provider updates and what you update",
+            "Keep anything you install on it up to date"
+          ],
+          "sheet": [
+            "su-apps-14"
+          ]
+        },
+        "userAccessControl": {
+          "level": "applies",
+          "why": "Every account on {this} must use MFA, including admin accounts: missing MFA on a cloud service is an automatic fail.",
+          "checks": [
+            "MFA is on for every user and admin account",
+            "Accounts of people who have left are removed",
+            "Admin accounts are separate and used only for admin tasks"
+          ],
+          "sheet": [
+            "ua-mfa-cloud",
+            "ua-admin",
+            "ua-leavers"
+          ]
+        },
+        "malwareProtection": {
+          "level": "partly",
+          "why": "Malware protection for {this} is shared with {provider}, depending on the service type; the devices you use to reach it need their own.",
+          "checks": [
+            "Find out what the provider protects",
+            "The devices used to reach it have malware protection on"
+          ],
+          "sheet": [
+            "mp-on"
+          ]
+        }
+      }
+    },
+    "OT": {
+      "summary": "Machines and controllers: check scope with an adviser first. No definitive answer here.",
+      "controls": {
+        "firewalls": {
+          "level": "check",
+          "why": "Scope first: whether {this} is in scope depends on how it is connected. If it is in scope, it must sit behind a firewall that only lets in what's needed.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "Write down how it is connected and to what"
+          ],
+          "sheet": [
+            "scope-ot"
+          ]
+        },
+        "secureConfiguration": {
+          "level": "check",
+          "why": "If {this} is in scope, secure settings are usually one of the main concerns: default passwords on machine controllers are common.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "Default passwords on the controller and its software are changed",
+            "Ports and services nobody uses are switched off"
+          ],
+          "sheet": [
+            "scope-ot",
+            "sc-defaults"
+          ]
+        },
+        "securityUpdates": {
+          "level": "check",
+          "why": "If {this} is in scope, updates are usually the other main concern: many controllers run software the maker no longer supports.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "Ask the machine maker whether its software still gets security updates"
+          ],
+          "sheet": [
+            "scope-ot",
+            "su-supported"
+          ]
+        },
+        "userAccessControl": {
+          "level": "check",
+          "why": "Scope first. If {this} is in scope, logins to it and to any engineering software should be named and limited.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "List who can change its programs or settings"
+          ],
+          "sheet": [
+            "scope-ot"
+          ]
+        },
+        "malwareProtection": {
+          "level": "check",
+          "why": "Scope first. Machine controllers often can't run malware protection; an adviser can say what is expected if {this} is in scope.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "Ask the machine maker what protection it supports"
+          ],
+          "sheet": [
+            "scope-ot"
+          ]
+        }
+      }
+    },
+    "IoT": {
+      "summary": "Connected sensors and smart devices: check scope with an adviser first. No definitive answer here.",
+      "controls": {
+        "firewalls": {
+          "level": "check",
+          "why": "Scope first: {this} talks to the internet, but whether it is in scope depends on how it is set up. An adviser can tell you.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "Write down what it connects to"
+          ],
+          "sheet": [
+            "scope-ot"
+          ]
+        },
+        "secureConfiguration": {
+          "level": "check",
+          "why": "If {this} is in scope, secure settings are usually one of the main concerns: sensors often ship with default passwords.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "Default passwords on the sensors and their app are changed"
+          ],
+          "sheet": [
+            "scope-ot",
+            "sc-defaults"
+          ]
+        },
+        "securityUpdates": {
+          "level": "check",
+          "why": "If {this} is in scope, updates are usually the other main concern: check the maker still sends firmware updates.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "Ask the maker how long the firmware will be updated"
+          ],
+          "sheet": [
+            "scope-ot",
+            "su-supported"
+          ]
+        },
+        "userAccessControl": {
+          "level": "check",
+          "why": "Scope first. If {this} is in scope, the account that manages it should be named and protected with MFA where offered.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "The management account isn't shared and uses MFA if it can"
+          ],
+          "sheet": [
+            "scope-ot"
+          ]
+        },
+        "malwareProtection": {
+          "level": "check",
+          "why": "Scope first. Sensors like {this} can't usually run malware protection; an adviser can say what is expected.",
+          "checks": [
+            "Ask an adviser whether it is in scope"
+          ],
+          "sheet": [
+            "scope-ot"
+          ]
+        }
+      }
+    }
+  },
+  "adjustments": [
+    {
+      "id": "it-offline",
+      "when": {
+        "categories": [
+          "IT"
+        ],
+        "internetConnected": false
+      },
+      "controls": {
+        "firewalls": {
+          "why": "{This} isn't marked as connected to the internet, but if it shares a network with devices that are, the office firewall must still protect it."
+        },
+        "securityUpdates": {
+          "why": "{This} isn't marked as connected to the internet, but while it is in scope its software must still be supported and updated within 14 days."
+        }
+      }
+    },
+    {
+      "id": "remote-supplier",
+      "when": {
+        "categories": [
+          "IT",
+          "Network",
+          "Mobile"
+        ],
+        "remoteSupplier": true
+      },
+      "controls": {
+        "firewalls": {
+          "why": "{supplier} can connect to {this} remotely, so that connection must pass through the firewall, be approved, and be on only when needed.",
+          "addChecks": [
+            "Supplier remote access is on only when needed, and supervised"
+          ]
+        },
+        "userAccessControl": {
+          "addChecks": [
+            "{supplier} uses its own named account with MFA"
+          ]
+        }
+      }
+    },
+    {
+      "id": "remote-supplier-cloud",
+      "when": {
+        "categories": [
+          "Cloud"
+        ],
+        "remoteSupplier": true
+      },
+      "controls": {
+        "userAccessControl": {
+          "addChecks": [
+            "{supplier}'s admin access uses its own named account with MFA"
+          ]
+        }
+      }
+    },
+    {
+      "id": "remote-supplier-machine",
+      "when": {
+        "categories": [
+          "OT",
+          "IoT"
+        ],
+        "remoteSupplier": true
+      },
+      "controls": {
+        "firewalls": {
+          "why": "Scope first. {supplier} can connect to {this} remotely: if it is in scope, that connection must pass through a firewall and be on only when needed.",
+          "checks": [
+            "Ask an adviser whether it is in scope",
+            "Supplier remote access is on only when needed, and supervised",
+            "Write down how it is connected and to what"
+          ]
+        }
+      }
+    },
+    {
+      "id": "saas",
+      "when": {
+        "categories": [
+          "Cloud"
+        ],
+        "serviceType": [
+          "SaaS"
+        ]
+      },
+      "controls": {
+        "firewalls": {
+          "level": "notApplicable",
+          "why": "{This} is {type}: {provider} looks after the firewalls; your own devices need theirs.",
+          "checks": [
+            "Keep the provider's security information on file"
+          ]
+        },
+        "securityUpdates": {
+          "level": "notApplicable",
+          "why": "{This} is {type}: {provider} keeps the software updated; the devices and browsers you use to reach it must be updated under their own controls.",
+          "checks": [
+            "Keep the browsers and apps you use to reach it up to date"
+          ]
+        },
+        "malwareProtection": {
+          "level": "notApplicable",
+          "why": "{This} is {type}: {provider} protects the service; the devices you use to reach it need their own malware protection.",
+          "checks": [
+            "The devices used to reach it have malware protection on"
+          ]
+        }
+      }
+    },
+    {
+      "id": "paas",
+      "when": {
+        "categories": [
+          "Cloud"
+        ],
+        "serviceType": [
+          "PaaS"
+        ]
+      },
+      "controls": {
+        "firewalls": {
+          "why": "{This} is {type}: {provider} runs the platform's network, but you set which parts of your application are open to the internet.",
+          "checks": [
+            "Only the parts that must be public are open to the internet",
+            "Admin pages need MFA or are limited to known addresses"
+          ]
+        },
+        "securityUpdates": {
+          "why": "{This} is {type}: {provider} updates the platform, but you must update your own application and the add-ons it uses within 14 days.",
+          "checks": [
+            "Your application and its add-ons are updated within 14 days",
+            "Whoever built it is contracted to keep it updated"
+          ]
+        },
+        "malwareProtection": {
+          "why": "{This} is {type}: {provider} protects the platform; check whether files uploaded to your application are scanned.",
+          "checks": [
+            "Ask the provider what malware protection the platform has",
+            "Uploaded files are scanned, if it accepts uploads"
+          ]
+        }
+      }
+    },
+    {
+      "id": "iaas",
+      "when": {
+        "categories": [
+          "Cloud"
+        ],
+        "serviceType": [
+          "IaaS"
+        ]
+      },
+      "controls": {
+        "firewalls": {
+          "level": "applies",
+          "why": "{This} is {type}: you set the firewall rules for your virtual machines, just as for your own network.",
+          "checks": [
+            "Each virtual machine's firewall rules have an approved reason",
+            "Admin access isn't open to the whole internet"
+          ]
+        },
+        "securityUpdates": {
+          "level": "applies",
+          "why": "{This} is {type}: you must update the operating systems and software on your virtual machines within 14 days.",
+          "checks": [
+            "Virtual machines are updated within 14 days",
+            "Their operating systems are still supported"
+          ]
+        },
+        "malwareProtection": {
+          "level": "applies",
+          "why": "{This} is {type}: your virtual machines need malware protection, just like your own computers.",
+          "checks": [
+            "Malware protection is on in each virtual machine"
+          ]
+        }
+      }
+    }
+  ]
+}

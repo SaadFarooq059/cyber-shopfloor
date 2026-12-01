@@ -5,7 +5,7 @@ import { ResourceLinks } from '@/components/resources/ResourceLinks';
 import { PageHeader } from '@/components/ui/PageHeader';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useCountUp } from '@/components/ui/Meter';
 import type { FixEvent } from './ControlsScene';
 import { FullScreenRoot } from '@/components/ui/FullScreen';
@@ -36,6 +36,11 @@ const ControlsScene = dynamic(() => import('./ControlsScene'), { ssr: false, loa
 const SEVERITY = { high: 'High risk', medium: 'Medium risk', low: 'Low risk' } as const;
 
 /** B2 Five controls walkthrough with a readiness budget (SPEC §8, CE-03-*). */
+const subscribeHash = (cb: () => void) => {
+  window.addEventListener('hashchange', cb);
+  return () => window.removeEventListener('hashchange', cb);
+};
+
 export function ControlsWalkthrough() {
   const company = useCompany();
   const progress = useCompanyProgress();
@@ -44,13 +49,31 @@ export function ControlsWalkthrough() {
   const refs = assessableFindings(company);
   const zonesWithFindings = company.zones.filter((z) => refs.some((r) => r.asset.zoneId === z.id));
   const [zoneId, setZoneId] = useState<string | null>(null);
-  const activeZone = zonesWithFindings.find((z) => z.id === zoneId) ?? zonesWithFindings[0];
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => '');
+  const hashAsset = /^#fix-(.+)--.+$/.exec(hash)?.[1];
+  const hashZone = company.assets.find((x) => x.id === hashAsset)?.zoneId;
+  const activeZone = zonesWithFindings.find((z) => z.id === (zoneId ?? hashZone)) ?? zonesWithFindings[0];
   const budget = budgetFor(company, essentials);
   const used = budgetUsed(company, progress.fixes);
   const usedShown = useCountUp(used);
   const labels = essentials.controls.labels;
   const [events, setEvents] = useState<FixEvent[]>([]);
   const n = useRef(0);
+
+  // Arriving from the factory's "Cyber Essentials controls" (#fix-<asset>--<finding>): open that area and go to the finding.
+  useEffect(() => {
+    const m = /^#fix-(.+--.+)$/.exec(hash);
+    if (!m) return;
+    let tries = 0;
+    const go = () => {
+      const el = document.getElementById(`fix-${m[1]}`);
+      if (el) {
+        el.scrollIntoView({ block: 'start' });
+        el.focus({ preventScroll: true });
+      } else if (++tries < 20) requestAnimationFrame(go);
+    };
+    requestAnimationFrame(go);
+  }, [hash]);
 
   return (
     <main id="main" className="sticky-offset mx-auto max-w-[90rem] px-4 py-8">
@@ -128,7 +151,7 @@ export function ControlsWalkthrough() {
                               const chosen = chosenOption(ref, progress.fixes);
                               const f = ref.finding;
                               return (
-                                <li key={ref.key} className="card">
+                                <li key={ref.key} id={`fix-${ref.asset.id}--${f.id}`} tabIndex={-1} className="card scroll-mt-28 outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)]">
                                   <fieldset>
                                     <legend className="w-full">
                                       <span className="flex flex-wrap items-center gap-2 text-sm">

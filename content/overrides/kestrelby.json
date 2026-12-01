@@ -1,0 +1,15 @@
+{
+  "_note": "Corrections to the supplied content/source/kestrelby.example.json (unchanged). Cloud service types for the Cyber Essentials controls guide.",
+  "assets": {
+    "a-email": {
+      "ce": {
+        "serviceType": "SaaS"
+      }
+    },
+    "a-portal": {
+      "ce": {
+        "serviceType": "SaaS"
+      }
+    }
+  }
+}

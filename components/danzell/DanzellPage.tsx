@@ -8,7 +8,7 @@
  * from Module B or "Your own company", with status, evidence, owner, date and notes. With a file, its questions
  * appear under the matching section.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { isOwnCompany, useCompany, useCompanyProgress, useCompanyReady, useContent, useDanzellContent, useOwnContent } from '@/components/providers/ContentProvider';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -29,6 +29,14 @@ export function DanzellPage() {
   const company = useCompany();
   const progress = useCompanyProgress();
   const ready = useCompanyReady();
+  // Arriving from the factory's "Cyber Essentials controls" (#chk-<id>): go to that row once the sheet is shown.
+  useEffect(() => {
+    if (!ready || !/^#chk-[\w-]+$/.test(window.location.hash)) return;
+    const el = document.getElementById(window.location.hash.slice(1));
+    if (!el) return;
+    el.scrollIntoView({ block: 'start' });
+    el.focus({ preventScroll: true });
+  }, [ready]);
   const content = useDanzellContent();
   const own = useOwnContent();
   const { site } = useContent();
@@ -448,7 +456,7 @@ function CheckCard({
   const k = checkKey(c.id);
   const label = `${sectionLabel}: ${c.text.split(/[.(]/)[0]}`;
   return (
-    <article id={`chk-${c.id}`} className="scroll-mt-20 border border-border bg-surface p-3 sm:p-4" data-testid="dz-check" aria-labelledby={`ct-${c.id}`}>
+    <article id={`chk-${c.id}`} tabIndex={-1} className="scroll-mt-20 outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus)] border border-border bg-surface p-3 sm:p-4" data-testid="dz-check" aria-labelledby={`ct-${c.id}`}>
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone={TONE[rest.status]}>{rest.labels[rest.status]}</Pill>
         {topic && <span className="badge badge-alarm h-auto whitespace-normal text-left">Automatic fail · {topic}</span>}

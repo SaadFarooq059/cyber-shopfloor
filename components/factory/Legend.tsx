@@ -83,11 +83,12 @@ export function Legend({ view = '3d', layers, hazard = true, suppliers = true }:
         </li>
         <li>Connections show when their layer is on, or for whatever you select.</li>
       </ul>
-      {layers && (layers.scope || layers.findings || layers.sample) && (
+      {layers && (layers.scope || layers.findings || layers.sample || layers.ce) && (
         <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-muted" aria-label="Legend: module layers">
           {layers.scope && <li>■ In scope · □ Out of scope · ? Check scope (B1)</li>}
           {layers.findings && <li>◆ Open findings (B2)</li>}
           {layers.sample && <li>◎ Sampled by the CE+ assessor (C)</li>}
+          {layers.ce && <li>CE controls: FW Firewalls · SC Secure configuration · SU Updates · UA User access · MP Malware. ✓ Met · ▲ Gap · ○ Not checked · ? Check with an adviser · – Not applicable</li>}
         </ul>
       )}
     </div>

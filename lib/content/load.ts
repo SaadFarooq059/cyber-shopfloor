@@ -12,6 +12,7 @@ import { SiteSchema, type Site } from '@/lib/schema/site';
 import { OwnContentSchema, type OwnContent } from '@/lib/schema/own';
 import { DanzellContentSchema, type DanzellContent } from '@/lib/schema/danzell';
 import { ResourcesSchema, type ResourcesFile } from '@/lib/schema/resources';
+import { CeApplicabilitySchema, type CeApplicability } from '@/lib/schema/ce';
 import { CONTROL_KEYS } from '@/lib/schema/keys';
 import { ActionSheetsSchema, EssentialsSchema, PlusContentSchema, type ActionSheets, type Essentials, type PlusContent } from '@/lib/schema/modules';
 import { companyProblems, formatZodIssues, missingRequirements, scenarioCompanyProblems, scenarioProblems, scenarioRefIds, type Issue } from './validate';
@@ -32,6 +33,7 @@ export type ContentReport = {
   own: OwnContent | null;
   danzell: DanzellContent | null;
   resources: ResourcesFile | null;
+  ce: CeApplicability | null;
 };
 
 /** Everything the pages need, already validated. */
@@ -50,10 +52,12 @@ export type Content = {
   danzell: DanzellContent;
   /** NCSC and official resources (SPEC §19.4): the /resources page and contextual links. */
   resources: ResourcesFile;
+  /** Which Cyber Essentials controls apply to each asset; per route like `own` (the factory). */
+  ce: CeApplicability;
 };
 
 /** What the layout gives every page: route-specific content (scenarios, own, danzell) is added per route. */
-export type ClientContent = Omit<Content, 'own' | 'danzell'>;
+export type ClientContent = Omit<Content, 'own' | 'danzell' | 'ce'>;
 
 function readJson(file: string, errors: Issue[]): unknown {
   try {
@@ -125,6 +129,7 @@ export function loadContent(contentDir: string = CONTENT_DIR): ContentReport {
   const own = parse(path.join(contentDir, 'own.json'), OwnContentSchema);
   const danzell = parse(path.join(contentDir, 'danzell.json'), DanzellContentSchema);
   const resources = parse(path.join(contentDir, 'resources.json'), ResourcesSchema);
+  const ce = parse(path.join(contentDir, 'ce-applicability.json'), CeApplicabilitySchema);
 
   // Cross-file checks.
   const knownRefs = new Set(learningAidRefs.map((r) => r.id));
@@ -181,11 +186,19 @@ export function loadContent(contentDir: string = CONTENT_DIR): ContentReport {
     const known = new Set(contexts);
     for (const r of resources.resources) for (const c of r.contexts) if (!known.has(c)) errors.push({ file: 'content/resources.json', message: `resource "${r.id}": unknown context "${c}"` });
   }
+  if (ce) {
+    const F = 'content/ce-applicability.json';
+    const resIds = new Set(resources?.resources.map((r) => r.id) ?? []);
+    for (const c of ce.controls) for (const id of c.resources) if (resources && !resIds.has(id)) errors.push({ file: F, message: `control "${c.id}": unknown resource "${id}"` });
+    const sheetIds = new Set(danzell?.checks.map((k) => k.id) ?? []);
+    for (const [cat, rule] of Object.entries(ce.categories))
+      for (const [k, r] of Object.entries(rule.controls)) for (const id of r.sheet) if (danzell && !sheetIds.has(id)) errors.push({ file: F, message: `${cat} ${k}: unknown readiness sheet check "${id}"` });
+  }
   for (const c of companies) {
     if (!c.plus) warnings.push({ file: `content/companies/${c.id}.json`, message: 'no "plus" block: Module C is not available for this company (run npm run import:companies)' });
   }
 
-  return { errors, warnings, companies, scenarios, learningAidRefs, stats, site, essentials, actionSheets, plus, own, danzell, resources };
+  return { errors, warnings, companies, scenarios, learningAidRefs, stats, site, essentials, actionSheets, plus, own, danzell, resources, ce };
 }
 
 /** For pages: load content and fail loudly if it is invalid (the build must not ship bad content). */
@@ -196,12 +209,12 @@ export function loadValidContent(contentDir?: string): Content {
   const hit = cache.get(key);
   if (hit && process.env.NODE_ENV === 'production') return hit;
   const r = loadContent(contentDir);
-  if (r.errors.length || !r.site || !r.essentials || !r.actionSheets || !r.plus || !r.own || !r.danzell || !r.resources) {
+  if (r.errors.length || !r.site || !r.essentials || !r.actionSheets || !r.plus || !r.own || !r.danzell || !r.resources || !r.ce) {
     throw new Error(`Invalid content:\n${r.errors.map((e) => `${e.file}: ${e.message}`).join('\n')}`);
   }
   // Scenarios in a stable order (A1, A2, …) regardless of file names.
   const scenarios = [...r.scenarios].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
-  const content = { companies: r.companies, scenarios, learningAidRefs: r.learningAidRefs, stats: r.stats, site: r.site, essentials: r.essentials, actionSheets: r.actionSheets, plus: r.plus, own: r.own, danzell: r.danzell, resources: r.resources };
+  const content = { companies: r.companies, scenarios, learningAidRefs: r.learningAidRefs, stats: r.stats, site: r.site, essentials: r.essentials, actionSheets: r.actionSheets, plus: r.plus, own: r.own, danzell: r.danzell, resources: r.resources, ce: r.ce };
   cache.set(key, content);
   return content;
 }

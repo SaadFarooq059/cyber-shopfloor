@@ -13,6 +13,9 @@ import type { CompanyProgress } from '@/lib/engine/progress';
 import type { FactoryLayout } from '@/lib/factory/layout';
 import type { RoutingResult } from '@/lib/factory/routing';
 import { SCOPE_TEXT, type AssetOverlay } from '@/lib/factory/overlays';
+import type { AssetCeView } from '@/lib/ce/status';
+import type { CeApplicability } from '@/lib/schema/ce';
+import { CeControls } from './CeControls';
 
 const KIND_LABEL: Record<Selection['kind'], string> = { zone: 'Area', asset: 'Device or system', person: 'Person', supplier: 'Supplier' };
 
@@ -27,6 +30,7 @@ export function Details({
   routing,
   overlays,
   progress,
+  ce,
 }: {
   company: Company;
   selection: Selection | null;
@@ -38,6 +42,8 @@ export function Details({
   routing?: RoutingResult;
   overlays?: Map<string, AssetOverlay>;
   progress?: CompanyProgress;
+  /** "Which Cyber Essentials controls apply?" for every asset, with the rules' wording (factory page only). */
+  ce?: { view: Map<string, AssetCeView>; rules: CeApplicability };
 }) {
   const { essentials } = useContent();
   const zoneName = (id: string) => company.zones.find((z) => z.id === id)?.name ?? id;
@@ -214,6 +220,7 @@ export function Details({
               .
             </p>
           )}
+          {ce?.view.get(a.id) && <CeControls key={a.id} view={ce.view.get(a.id)!} rules={ce.rules} />}
         </div>
       );
     }

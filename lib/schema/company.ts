@@ -10,6 +10,7 @@ import {
   ZoneType,
   checkUnique,
 } from './common';
+import { AssetCeSchema } from './ce';
 
 const Percent = z.number().min(0).max(100);
 
@@ -62,6 +63,8 @@ export const AssetSchema = z.object({
   scopeHint: ScopeHint,
   scopeRationale: Text,
   findings: z.array(FindingSchema),
+  /** Optional: cloud service type and any Cyber Essentials control answered differently for this asset (content/ce-applicability.json). */
+  ce: AssetCeSchema.optional(),
 });
 
 export const PersonSchema = z.object({
