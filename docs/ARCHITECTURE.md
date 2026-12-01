@@ -142,6 +142,11 @@ whichever view is showing, so the 3D scene and the 2D plan always agree:
   three tries); only if that fails, or WebGL isn't there at all, does the page show the floor plan, with "Try 3D
   again". The person's own choice of view is never changed. Every view, tier and WebGL change is logged with its
   reason (`__factoryLog` in the browser console).
+- **Full screen** (`components/ui/FullScreen.tsx`): the factory, the scenario player and the Module B and C screens
+  have a Full screen button (F; Shift+F in trainer mode, where F shows feedback). The page marks its scene with
+  `data-fs-scene`; in full screen it fills the screen and the rest becomes a panel over it that can be hidden. Only
+  classes change, so the canvas never remounts. Falls back to filling the window where the Fullscreen API isn't
+  available; focus stays inside and returns to the button on exit.
 - **Tools**: search and fly-to (`SearchBox.tsx`), the inspector (`Details.tsx`), the risk overlay, incident replay
   (`ReplayBar.tsx`, `lib/fx/replay.ts`: the effects clock is replaced by the scrubber), the guided tour
   (`GuidedTour.tsx`), the mini-map (`MiniMap.tsx`, fed by a small camera store so the page doesn't re-render) and

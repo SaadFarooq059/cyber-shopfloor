@@ -25,6 +25,7 @@ import type { FactoryCamera } from './Factory3D';
 import { LayersPanel } from './LayersPanel';
 import { Legend } from './Legend';
 import { Details } from './Details';
+import { FullScreenButton, FullScreenRoot } from '@/components/ui/FullScreen';
 import type { Selection } from './types';
 
 // three.js only loads in the browser and only on this page (SPEC §16).
@@ -299,8 +300,11 @@ export function FactoryView() {
         </div>
       </div>
 
+      {/* Full screen: the picture fills the screen; tools, layers, inspector and list stay in a panel over it. */}
+      <FullScreenRoot label={`${company.name} factory`} bar={false}>
       {/* Tools: search and fly, risk overlay, incident replay, snapshot, tour */}
       <div className="mt-3 flex flex-wrap items-center gap-2" role="toolbar" aria-label="Factory tools">
+        <FullScreenButton />
         <SearchBox company={company} onPick={flyTo} />
         <button type="button" className={`btn btn-sm ${riskOn ? 'btn-primary' : ''}`} aria-pressed={riskOn} onClick={() => setRiskOn((r) => !r)}>
           Risk overlay
@@ -353,9 +357,9 @@ export function FactoryView() {
         <LayersPanel layers={layers} onChange={setLayers} available={layerAvailable} />
       </div>
 
-      <div className="mt-3 grid gap-4 lg:h-[calc(100vh-7rem)] lg:min-h-[480px] lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="mt-3 grid gap-4 lg:h-[calc(100vh-7rem)] lg:min-h-[480px] lg:grid-cols-[minmax(0,1fr)_24rem]" data-fs-stack="">
         <div className="flex min-w-0 flex-col">
-          <div ref={canvasBox} className="relative h-[52vh] min-h-[320px] overflow-hidden border border-border-strong bg-surface lg:h-auto lg:flex-1" data-testid="factory-canvas">
+          <div ref={canvasBox} className="relative h-[52vh] min-h-[320px] overflow-hidden border border-border-strong bg-surface lg:h-auto lg:flex-1" data-testid="factory-canvas" data-fs-scene="">
             {view === '3d' && (
               <CanvasBoundary key={attempt} onError={boundaryError}>
                 {replay ? (
@@ -476,6 +480,8 @@ export function FactoryView() {
           <SideList company={company} statuses={statuses} selection={selection} onSelect={selectFromList} scenarios={available} />
         </div>
       </div>
+
+      </FullScreenRoot>
 
       {playing && <ScenarioOverlay key={`${company.id}-${playing.raw.id}`} item={playing} companyId={company.id} onClose={() => setPlaying(null)} reducedMotion={reducedMotion} />}
     </main>

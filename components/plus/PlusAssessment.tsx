@@ -5,6 +5,7 @@ import { ResourceLinks } from '@/components/resources/ResourceLinks';
 import dynamic from 'next/dynamic';
 import { useMemo, useRef, useState } from 'react';
 import type { PlusEvent } from './PlusScene';
+import { FullScreenRoot } from '@/components/ui/FullScreen';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pill } from '@/components/ui/Pill';
 import { RefChip } from '@/components/ui/RefChip';
@@ -109,132 +110,136 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-          {/* The factory stays in view: the assessor walks to each device. */}
-          <div className="min-w-0 lg:sticky lg:top-16 lg:h-fit">
-            <PlusScene events={events} statuses={statuses} highlight={highlight} assessorAt={assessorAt} presenter={presenter} />
-            <div className="mt-3 border border-border bg-surface">
-              <div className="panel-h">
-                <h2 className="eyebrow">The assessor’s sample · {sample.length} devices</h2>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={begin}>
-                  New sample
-                </button>
+        <FullScreenRoot label="The assessment" shortcut={presenter ? 'shift+f' : 'f'} className="mt-6 [&>[data-fs-panel]>div]:mt-0">
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" data-fs-stack="">
+            {/* The factory stays in view: the assessor walks to each device. */}
+            <div className="min-w-0 lg:sticky lg:top-16 lg:h-fit">
+              <div data-fs-scene="">
+                <PlusScene events={events} statuses={statuses} highlight={highlight} assessorAt={assessorAt} presenter={presenter} />
               </div>
-              <ul className="mono px-3 py-2 text-sm">
-                {sample.map((k) => (
-                  <li key={k} className="py-0.5">
-                    {allUnits.find((u) => u.key === k)?.label}
-                  </li>
-                ))}
-              </ul>
-              <p className="border-t border-border px-3 py-2 text-sm text-muted">{text.assessment.sampleNote}</p>
-            </div>
-          </div>
-
-          <div className="min-w-0">
-            <div role="group" aria-label="Tests" className="grid grid-cols-5 border border-border-strong bg-surface">
-              {PLUS_TESTS.map((tid, i) => (
-                <button
-                  key={tid}
-                  type="button"
-                  aria-pressed={tid === test}
-                  onClick={() => go(tid)}
-                  className={`flex min-h-12 flex-col items-center justify-center px-1 py-1 text-center ${i ? 'border-l border-border-strong' : ''} ${tid === test ? 'bg-primary text-primary-fg' : 'hover:bg-surface-2'}`}
-                >
-                  <span className="mono flex items-center gap-1 text-xs font-semibold">
-                    {tid}
-                    {p.checked[tid] && (
-                      <span aria-label={results[tid] === 'fail' ? ', failed' : ', passed'} className={tid === test ? '' : results[tid] === 'fail' ? 'text-bad' : 'text-ok-strong'}>
-                        {results[tid] === 'fail' ? '▲' : '✓'}
-                      </span>
-                    )}
-                  </span>
-                  <span className="hidden whitespace-nowrap text-xs font-semibold sm:block">{TEST_SHORT[tid]}</span>
-                </button>
-              ))}
-            </div>
-
-            <section aria-labelledby="test-heading" className="mt-4 border border-border-strong bg-surface">
-              <div className="panel-h">
-                <p className="eyebrow">
-                  {test} · test {PLUS_TESTS.indexOf(test) + 1} of 5
-                </p>
-                <RefChip id={t.ref} compact />
-              </div>
-              <div className="p-4">
-                <h2 id="test-heading" ref={panel} tabIndex={-1} className="h1 text-[2rem]">
-                  {t.title}
-                </h2>
-                <dl className="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-[9rem_1fr]">
-                  <dt className="eyebrow pt-0.5">The assessor</dt>
-                  <dd>{t.assessorDoes}</dd>
-                  <dt className="eyebrow pt-0.5">You decide</dt>
-                  <dd className="font-semibold">{t.youDecide}</dd>
-                </dl>
-                {checked && <p className="mt-3 border border-l-4 border-border border-l-fg bg-surface-2 p-3 text-sm">{t.rule}</p>}
-                <ResourceLinks context={`plus:${test}`} className="mt-3" />
-
-                <ol className="mt-4 border-t border-border">
-                  {list.map((item) => (
-                    <ItemRow key={item.key} item={item} judged={p.judgements[item.key]} checked={checked} onJudge={judge} onFocusAsset={() => setActiveAsset(item.assetId ?? null)} />
-                  ))}
-                </ol>
-
-                <div className="mt-4 flex flex-wrap items-center gap-3" aria-live="polite">
-                  {!checked ? (
-                    <>
-                      <button type="button" className="btn btn-primary" disabled={answered < list.length} onClick={check}>
-                        Check my answers
-                      </button>
-                      <span className="mono text-xs uppercase text-muted">
-                        {answered} of {list.length} judged
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <p className="flex flex-wrap items-center gap-2 font-semibold">
-                        Test result: <Pill tone={results[test] === 'fail' ? 'bad' : 'ok'}>{results[test] === 'fail' ? 'Fail' : 'Pass'}</Pill>
-                        <span className="font-normal text-muted">
-                          You judged {list.filter((i) => p.judgements[i.key] === i.result).length} of {list.length} correctly.
-                        </span>
-                      </p>
-                      {nextTest && (
-                        <button type="button" className="btn btn-primary" onClick={() => go(nextTest)}>
-                          Next test: {nextTest}
-                        </button>
-                      )}
-                    </>
-                  )}
+              <div className="mt-3 border border-border bg-surface">
+                <div className="panel-h">
+                  <h2 className="eyebrow">The assessor’s sample · {sample.length} devices</h2>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={begin}>
+                    New sample
+                  </button>
                 </div>
+                <ul className="mono px-3 py-2 text-sm">
+                  {sample.map((k) => (
+                    <li key={k} className="py-0.5">
+                      {allUnits.find((u) => u.key === k)?.label}
+                    </li>
+                  ))}
+                </ul>
+                <p className="border-t border-border px-3 py-2 text-sm text-muted">{text.assessment.sampleNote}</p>
               </div>
-            </section>
-
-            {allChecked && (
-              <section aria-labelledby="summary" className={`mt-4 border border-l-4 bg-surface p-4 ${failed.length ? 'border-l-bad-bar' : 'border-l-ok'}`}>
-                <h2 id="summary" className="h2">
-                  {failed.length ? `${failed.length} of 5 tests failed` : 'All five tests passed'}
-                </h2>
-                <p className="mt-1">
-                  {failed.length
-                    ? `Failed: ${failed.map((f) => `${f} ${text.tests[f].title}`).join(', ')}. You can fix them and be retested.`
-                    : 'In the simulation, Cyber Essentials Plus is awarded first time.'}
-                </p>
-                {!presenter && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {failed.length > 0 && (
-                      <Link className="btn btn-primary" href="/plus/retest/">
-                        Next: C3, fix and retest
-                      </Link>
+            </div>
+  
+            <div className="min-w-0">
+              <div role="group" aria-label="Tests" className="grid grid-cols-5 border border-border-strong bg-surface">
+                {PLUS_TESTS.map((tid, i) => (
+                  <button
+                    key={tid}
+                    type="button"
+                    aria-pressed={tid === test}
+                    onClick={() => go(tid)}
+                    className={`flex min-h-12 flex-col items-center justify-center px-1 py-1 text-center ${i ? 'border-l border-border-strong' : ''} ${tid === test ? 'bg-primary text-primary-fg' : 'hover:bg-surface-2'}`}
+                  >
+                    <span className="mono flex items-center gap-1 text-xs font-semibold">
+                      {tid}
+                      {p.checked[tid] && (
+                        <span aria-label={results[tid] === 'fail' ? ', failed' : ', passed'} className={tid === test ? '' : results[tid] === 'fail' ? 'text-bad' : 'text-ok-strong'}>
+                          {results[tid] === 'fail' ? '▲' : '✓'}
+                        </span>
+                      )}
+                    </span>
+                    <span className="hidden whitespace-nowrap text-xs font-semibold sm:block">{TEST_SHORT[tid]}</span>
+                  </button>
+                ))}
+              </div>
+  
+              <section aria-labelledby="test-heading" className="mt-4 border border-border-strong bg-surface">
+                <div className="panel-h">
+                  <p className="eyebrow">
+                    {test} · test {PLUS_TESTS.indexOf(test) + 1} of 5
+                  </p>
+                  <RefChip id={t.ref} compact />
+                </div>
+                <div className="p-4">
+                  <h2 id="test-heading" ref={panel} tabIndex={-1} className="h1 text-[2rem]">
+                    {t.title}
+                  </h2>
+                  <dl className="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-[9rem_1fr]">
+                    <dt className="eyebrow pt-0.5">The assessor</dt>
+                    <dd>{t.assessorDoes}</dd>
+                    <dt className="eyebrow pt-0.5">You decide</dt>
+                    <dd className="font-semibold">{t.youDecide}</dd>
+                  </dl>
+                  {checked && <p className="mt-3 border border-l-4 border-border border-l-fg bg-surface-2 p-3 text-sm">{t.rule}</p>}
+                  <ResourceLinks context={`plus:${test}`} className="mt-3" />
+  
+                  <ol className="mt-4 border-t border-border">
+                    {list.map((item) => (
+                      <ItemRow key={item.key} item={item} judged={p.judgements[item.key]} checked={checked} onJudge={judge} onFocusAsset={() => setActiveAsset(item.assetId ?? null)} />
+                    ))}
+                  </ol>
+  
+                  <div className="mt-4 flex flex-wrap items-center gap-3" aria-live="polite">
+                    {!checked ? (
+                      <>
+                        <button type="button" className="btn btn-primary" disabled={answered < list.length} onClick={check}>
+                          Check my answers
+                        </button>
+                        <span className="mono text-xs uppercase text-muted">
+                          {answered} of {list.length} judged
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <p className="flex flex-wrap items-center gap-2 font-semibold">
+                          Test result: <Pill tone={results[test] === 'fail' ? 'bad' : 'ok'}>{results[test] === 'fail' ? 'Fail' : 'Pass'}</Pill>
+                          <span className="font-normal text-muted">
+                            You judged {list.filter((i) => p.judgements[i.key] === i.result).length} of {list.length} correctly.
+                          </span>
+                        </p>
+                        {nextTest && (
+                          <button type="button" className="btn btn-primary" onClick={() => go(nextTest)}>
+                            Next test: {nextTest}
+                          </button>
+                        )}
+                      </>
                     )}
-                    <Link className="btn" href="/action-sheet/?v=plus">
-                      Open the Plus action sheet
-                    </Link>
                   </div>
-                )}
+                </div>
               </section>
-            )}
+  
+              {allChecked && (
+                <section aria-labelledby="summary" className={`mt-4 border border-l-4 bg-surface p-4 ${failed.length ? 'border-l-bad-bar' : 'border-l-ok'}`}>
+                  <h2 id="summary" className="h2">
+                    {failed.length ? `${failed.length} of 5 tests failed` : 'All five tests passed'}
+                  </h2>
+                  <p className="mt-1">
+                    {failed.length
+                      ? `Failed: ${failed.map((f) => `${f} ${text.tests[f].title}`).join(', ')}. You can fix them and be retested.`
+                      : 'In the simulation, Cyber Essentials Plus is awarded first time.'}
+                  </p>
+                  {!presenter && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {failed.length > 0 && (
+                        <Link className="btn btn-primary" href="/plus/retest/">
+                          Next: C3, fix and retest
+                        </Link>
+                      )}
+                      <Link className="btn" href="/action-sheet/?v=plus">
+                        Open the Plus action sheet
+                      </Link>
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
           </div>
-        </div>
+        </FullScreenRoot>
       )}
     </PlusMain>
   );
