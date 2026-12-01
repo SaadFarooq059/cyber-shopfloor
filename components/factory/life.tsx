@@ -33,24 +33,30 @@ function useDisposable<T extends { dispose(): void } | null>(value: T): T {
   return value;
 }
 
-/** Keeps frames coming while mounted and watches the frame rate. */
-export function LifeClock({ onSlow }: { onSlow: () => void }) {
+/** Keeps frames coming while mounted and watches the frame rate: `onSlow` after 5 seconds under 30 fps. */
+export function LifeClock({ onSlow }: { onSlow?: () => void }) {
   const invalidate = useThree((s) => s.invalidate);
   const win = useRef({ frames: 0, time: 0, slow: 0 });
   useEffect(() => invalidate(), [invalidate]);
   useFrame((_, dt) => {
     invalidate();
     const w = win.current;
-    // Ignore long gaps (tab switched, page busy loading): they aren't the scene's fault.
-    if (dt > 0.5) return;
+    // Ignore long gaps (tab switched, page busy loading): they aren't the scene's fault, and restart the count.
+    if (dt > 0.5) {
+      w.slow = 0;
+      return;
+    }
     w.frames++;
     w.time += dt;
-    if (w.time >= 2) {
+    if (w.time >= 1) {
       const fps = w.frames / w.time;
       w.slow = fps < 30 ? w.slow + 1 : 0;
       w.frames = 0;
       w.time = 0;
-      if (w.slow >= 2) onSlow();
+      if (w.slow >= 5 && onSlow) {
+        w.slow = 0;
+        onSlow();
+      }
     }
   });
   return null;

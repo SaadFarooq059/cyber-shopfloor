@@ -134,8 +134,14 @@ whichever view is showing, so the 3D scene and the 2D plan always agree:
   apart after each frame and draws a leader when one has to move.
 - **3D look**: `arrange.ts` picks a model from each device's name, shows multi-unit devices as several units scaled
   to their area, and fills free floor with props; `site.ts` builds the site round the building; lighting is a
-  Lightformer environment with contact shadows. Software WebGL starts in low quality (`?quality=high|low` forces
-  a level).
+  Lightformer environment with contact shadows. Software WebGL starts in low quality (`?quality=high|standard|low`
+  forces a tier).
+- **Staying in 3D** (`lib/client/quality.ts`, `lib/client/viewLog.ts`): automatic quality only moves between the
+  High, Standard and Low tiers, after 5 seconds of continuous slow frames, never while the camera moves, an effect
+  plays or after a tab switch, and never recreates the canvas. A lost WebGL context gets a fresh canvas (up to
+  three tries); only if that fails, or WebGL isn't there at all, does the page show the floor plan, with "Try 3D
+  again". The person's own choice of view is never changed. Every view, tier and WebGL change is logged with its
+  reason (`__factoryLog` in the browser console).
 - **Tools**: search and fly-to (`SearchBox.tsx`), the inspector (`Details.tsx`), the risk overlay, incident replay
   (`ReplayBar.tsx`, `lib/fx/replay.ts`: the effects clock is replaced by the scrubber), the guided tour
   (`GuidedTour.tsx`), the mini-map (`MiniMap.tsx`, fed by a small camera store so the page doesn't re-render) and

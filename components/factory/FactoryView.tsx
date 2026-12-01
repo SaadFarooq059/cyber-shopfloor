@@ -14,6 +14,7 @@ import { siteExtras } from '@/lib/factory/site';
 import { activeIdsAt, buildReplay, type Replay } from '@/lib/fx/replay';
 import { snapshotFactory } from '@/lib/client/snapshot';
 import { createCameraStore } from '@/lib/client/cameraStore';
+import { logView } from '@/lib/client/viewLog';
 import { SideList } from './SideList';
 import { SearchBox } from './SearchBox';
 import { MiniMap } from './MiniMap';
@@ -37,13 +38,13 @@ const Factory3D = dynamic(() => import('./Factory3D'), {
 // The 3D factory with the effects layer, for incident replay (loaded only when a replay starts).
 const FxCanvas = dynamic(() => import('@/components/fx/FxCanvas'), { ssr: false, loading: () => <p className="p-4">Loading the replay…</p> });
 
-class CanvasBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+class CanvasBoundary extends Component<{ onError: (reason: string) => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  componentDidCatch() {
-    this.props.onError();
+  componentDidCatch(error: unknown) {
+    this.props.onError(error instanceof Error ? error.message : String(error));
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -60,7 +61,37 @@ export function FactoryView() {
   const theme = useResolvedTheme() ?? 'light';
   const viewPref = useProgress((s) => s.view);
   const setView = useProgress((s) => s.setView);
+  // 3D stopped working (a lost WebGL context that couldn't be recovered, or the 3D view failed to start). This never
+  // changes the person's saved choice of view: "Try 3D again" brings it back.
   const [crashed, setCrashed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const startRetries = useRef(0);
+  const fail3d = (reason: string) => {
+    setCrashed((was) => {
+      if (!was) logView({ kind: 'view', from: '3d', to: '2d', reason: `3D stopped working: ${reason}` });
+      return true;
+    });
+  };
+  /** The 3D view threw while starting or drawing (often a context lost mid-start): start it again, twice, before giving up. */
+  const boundaryError = (reason: string) => {
+    if (startRetries.current < 2) {
+      startRetries.current += 1;
+      logView({ kind: 'gl', to: 'restart 3D view', reason: `${reason} (retry ${startRetries.current} of 2)` });
+      setAttempt((a) => a + 1);
+      return;
+    }
+    fail3d(reason);
+  };
+  const retry3d = () => {
+    logView({ kind: 'view', from: '2d', to: '3d', reason: 'Try 3D again' });
+    startRetries.current = 0;
+    setCrashed(false);
+    setAttempt((a) => a + 1);
+  };
+  const chooseView = (v: '3d' | '2d') => {
+    if (v !== viewPref) logView({ kind: 'view', from: viewPref ?? 'default', to: v, reason: 'chosen by the user' });
+    setView(v);
+  };
   const [selection, setSelection] = useState<Selection | null>(null);
   const [cameraToken, setCameraToken] = useState(0);
   const [playing, setPlaying] = useState<AvailableScenario | null>(null);
@@ -242,7 +273,7 @@ export function FactoryView() {
               className={`min-h-10 px-3 text-sm font-semibold ${view === '3d' ? 'bg-primary text-primary-fg' : 'hover:bg-surface-2'} disabled:opacity-50`}
               aria-pressed={view === '3d'}
               disabled={!can3d}
-              onClick={() => setView('3d')}
+              onClick={() => chooseView('3d')}
             >
               3D view
             </button>
@@ -250,7 +281,7 @@ export function FactoryView() {
               type="button"
               className={`min-h-10 border-l border-border-strong px-3 text-sm font-semibold ${view === '2d' ? 'bg-primary text-primary-fg' : 'hover:bg-surface-2'}`}
               aria-pressed={view === '2d'}
-              onClick={() => setView('2d')}
+              onClick={() => chooseView('2d')}
             >
               Floor plan (2D)
             </button>
@@ -303,11 +334,20 @@ export function FactoryView() {
         {webgl === false
           ? '3D isn’t available in this browser, so the floor plan is shown.'
           : crashed
-            ? 'The 3D view couldn’t start, so the floor plan is shown.'
+            ? ''
             : view === '3d'
               ? 'Drag to turn the view, scroll or pinch to zoom (or focus the picture and use the arrow keys, + and −, and W A S D), and select anything for details.'
               : ''}
       </p>
+
+      {crashed && webgl !== false && (
+        <div className="mt-2 flex flex-wrap items-center gap-3 border border-border-strong bg-surface-2 px-3 py-2 text-sm" role="alert" data-testid="gl-failed">
+          <span>3D stopped working on this device. Showing the floor plan.</span>
+          <button type="button" className="btn btn-sm" onClick={retry3d}>
+            Try 3D again
+          </button>
+        </div>
+      )}
 
       <div className="mt-3">
         <LayersPanel layers={layers} onChange={setLayers} available={layerAvailable} />
@@ -317,7 +357,7 @@ export function FactoryView() {
         <div className="flex min-w-0 flex-col">
           <div ref={canvasBox} className="relative h-[52vh] min-h-[320px] overflow-hidden border border-border-strong bg-surface lg:h-auto lg:flex-1" data-testid="factory-canvas">
             {view === '3d' && (
-              <CanvasBoundary onError={() => setCrashed(true)}>
+              <CanvasBoundary key={attempt} onError={boundaryError}>
                 {replay ? (
                   <FxCanvas
                     company={company}
@@ -335,7 +375,7 @@ export function FactoryView() {
                     risk={risk}
                     cameraRef={cameraRef}
                     onCamera={camStore.set}
-                    onGlFailed={() => setCrashed(true)}
+                    onGlFailed={fail3d}
                     life={false}
                     scheduled={replay.scheduled}
                     scale={1}
@@ -360,7 +400,7 @@ export function FactoryView() {
                     risk={risk}
                     cameraRef={cameraRef}
                     onCamera={camStore.set}
-                    onGlFailed={() => setCrashed(true)}
+                    onGlFailed={fail3d}
                     intro
                   />
                 )}

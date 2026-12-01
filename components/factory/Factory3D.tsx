@@ -14,8 +14,8 @@
  */
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { CameraControls, ContactShadows, Environment, Html, Lightformer, PerformanceMonitor } from '@react-three/drei';
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { CameraControls, ContactShadows, Environment, Html, Lightformer } from '@react-three/drei';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Company } from '@/lib/schema/company';
 import type { AssetStatus } from '@/lib/engine/progress';
 import type { FactoryLayout, Rect, Vec3 } from '@/lib/factory/layout';
@@ -34,6 +34,9 @@ import { internetPoint } from '@/lib/factory/network';
 import { LabelsContext } from './labelsContext';
 import { Conveyors, DeliveryVan, Float, Forklifts, LifeClock, Machines, NetworkFlow, SessionLines, activeSupplier, type MachineAt } from './life';
 import { LabelDeclutter } from './LabelDeclutter';
+import { createGovernor, lowerTier, parseTier, type Tier } from '@/lib/client/quality';
+import { logView } from '@/lib/client/viewLog';
+import { fxBusyNow } from '@/lib/client/fxBusy';
 import { Cloud3D } from './Cloud3D';
 import { buildLayout } from '@/lib/factory/layout';
 import { fitPoints } from '@/lib/factory/camera';
@@ -83,8 +86,8 @@ export type Factory3DProps = {
   cameraRef?: React.MutableRefObject<FactoryCamera | null>;
   /** Camera target and position on the ground (x, z), and heading, whenever the camera moves. */
   onCamera?: (c: { target: [number, number]; position: [number, number]; azimuth: number }) => void;
-  /** Called when WebGL can't be (re)started, so the page can fall back to the 2D plan. */
-  onGlFailed?: () => void;
+  /** Called when WebGL can't be (re)started after retrying, so the page can fall back to the 2D plan. */
+  onGlFailed?: (reason: string) => void;
 };
 
 export type FactoryCamera = {
@@ -95,7 +98,7 @@ export type FactoryCamera = {
   truck: (x: number, z: number) => void;
 };
 
-type Quality = 'high' | 'low';
+type Quality = Tier;
 type LabelsRef = React.RefObject<HTMLDivElement | null>;
 
 function subscribeVisibility(cb: () => void) {
@@ -123,14 +126,31 @@ function markIntroSeen() {
   }
 }
 
+/** How many times a lost WebGL context is retried (a fresh canvas each time) before the page shows the 2D plan. */
+const GL_RETRIES = 3;
+
 export default function Factory3D(props: Factory3DProps) {
-  // Software WebGL (no GPU) starts in low quality; otherwise high, stepping down if frames are slow.
+  // Software WebGL (no GPU) starts in Low; otherwise High, stepping down a tier after sustained slow frames.
   const [quality, setQuality] = useState<Quality>(() => {
-    // ?quality=high or ?quality=low in the address forces a level (design screenshots, measuring).
-    const forced = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('quality');
-    if (forced === 'high' || forced === 'low') return forced;
-    return softwareWebGL() ? 'low' : 'high';
+    // ?quality=high|standard|low in the address forces a tier (design screenshots, measuring).
+    const forced = typeof window === 'undefined' ? null : parseTier(new URLSearchParams(window.location.search).get('quality'));
+    return forced ?? (softwareWebGL() ? 'low' : 'high');
   });
+  // Antialiasing is fixed when the WebGL context is created; tier changes never recreate the canvas (doing that
+  // used to look like a lost context and sent the page to 2D).
+  const [antialias] = useState(() => quality === 'high');
+  const tierNow = useRef(quality);
+  useEffect(() => {
+    tierNow.current = quality;
+  }, [quality]);
+  const dropTier = useCallback((reason: string) => {
+    const q = tierNow.current;
+    const next = lowerTier(q);
+    if (next === q) return;
+    tierNow.current = next;
+    logView({ kind: 'quality', from: q, to: next, reason });
+    setQuality(next);
+  }, []);
   const sky = PALETTE[props.theme].sky;
   const { settings, suspended } = useMotionSettings();
   const visible = usePageVisible();
@@ -140,18 +160,47 @@ export default function Factory3D(props: Factory3DProps) {
   // Labels render into this overlay we own, rather than R3F's wrapper element: avoids a DOM removal conflict on unmount.
   const labels = useRef<HTMLDivElement>(null);
   // WebGL context loss (GPU reset, driver update, too many tabs): wait for the browser to restore it, then start a
-  // fresh canvas. If it isn't back within a few seconds, or keeps getting lost, the page falls back to 2D.
+  // fresh canvas; if it isn't restored within a few seconds, start a fresh canvas anyway. Only after GL_RETRIES
+  // failed attempts does the page fall back to 2D. Losses we cause ourselves (an old canvas being disposed) are ignored.
   const [glKey, setGlKey] = useState(0);
   const [glLost, setGlLost] = useState(false);
-  const losses = useRef(0);
+  const retries = useRef(0);
+  const disposing = useRef(false);
+  const liveCanvas = useRef<HTMLCanvasElement | null>(null);
   const ownCamera = useRef<FactoryCamera | null>(null);
   const cameraRef = props.cameraRef ?? ownCamera;
   const onGlFailed = props.onGlFailed;
+  const freshCanvas = useCallback((reason: string) => {
+    disposing.current = true;
+    logView({ kind: 'gl', to: 'new canvas', reason });
+    setGlKey((k) => k + 1);
+  }, []);
   useEffect(() => {
     if (!glLost) return;
-    const t = window.setTimeout(() => onGlFailed?.(), 4000);
+    const t = window.setTimeout(() => {
+      retries.current += 1;
+      if (retries.current > GL_RETRIES) {
+        logView({ kind: 'gl', to: 'failed', reason: `context not recovered after ${GL_RETRIES} attempts` });
+        onGlFailed?.('WebGL context lost and not recovered');
+        return;
+      }
+      setGlLost(false);
+      freshCanvas(`context not restored by the browser (attempt ${retries.current} of ${GL_RETRIES})`);
+    }, 3000);
     return () => window.clearTimeout(t);
-  }, [glLost, onGlFailed]);
+  }, [glLost, onGlFailed, freshCanvas]);
+  // A canvas that has kept working for a while clears the retry count.
+  useEffect(() => {
+    if (glLost) return;
+    const t = window.setTimeout(() => (retries.current = 0), 15000);
+    return () => window.clearTimeout(t);
+  }, [glLost, glKey]);
+  useEffect(
+    () => () => {
+      disposing.current = true;
+    },
+    [],
+  );
   const keys = (e: React.KeyboardEvent) => {
     const cam = cameraRef.current;
     if (!cam || props.interactive === false) return;
@@ -193,35 +242,37 @@ export default function Factory3D(props: Factory3DProps) {
         </p>
       )}
       <Canvas
-        // Antialiasing is fixed when the WebGL context is created, so the low-quality step recreates the canvas.
-        key={`${quality}-${glKey}`}
+        // A new canvas only after a lost context (never for a quality change).
+        key={glKey}
         onCreated={({ gl }) => {
           const el = gl.domElement;
+          liveCanvas.current = el;
+          disposing.current = false;
           el.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
-            losses.current += 1;
+            // Disposing an old canvas forces its context to be lost: that isn't a failure.
+            if (disposing.current || el !== liveCanvas.current) return;
+            logView({ kind: 'gl', to: 'lost', reason: 'webglcontextlost event' });
             setGlLost(true);
-            if (losses.current > 2) onGlFailed?.();
           });
           el.addEventListener('webglcontextrestored', () => {
+            if (disposing.current || el !== liveCanvas.current) return;
+            logView({ kind: 'gl', to: 'restored', reason: 'webglcontextrestored event' });
             setGlLost(false);
-            setGlKey((k) => k + 1);
+            freshCanvas('context restored by the browser');
           });
         }}
         dpr={quality === 'high' ? [1, 1.5] : 1}
         frameloop="demand"
         shadows={false}
         camera={{ position: [0, 32, 36], fov: 45, near: 0.5, far: 400 }}
-        gl={{ antialias: quality === 'high', powerPreference: 'high-performance', alpha: true, preserveDrawingBuffer: true }}
+        gl={{ antialias, powerPreference: 'high-performance', alpha: true, preserveDrawingBuffer: true }}
         onPointerMissed={() => props.onSelect(null)}
         // Touch gestures (one finger turns, two pinch and pan) go to the camera, not the page.
         style={{ touchAction: 'none' }}
         aria-hidden="true"
       >
-        {/* Adaptive quality only while frames run continuously (Factory life): with render-on-demand the frame
-            timing is irregular by design, and a false "decline" would recreate the canvas mid-effect. */}
-        {quality === 'high' && lifeOn && <PerformanceMonitor onDecline={() => setQuality('low')} flipflops={2} onFallback={() => setQuality('low')} />}
-        <Scene {...props} cameraRef={cameraRef} labels={labels} quality={quality} lifeOn={lifeOn} tourOn={tourOn} onIntro={setIntroPlaying} />
+        <Scene {...props} cameraRef={cameraRef} labels={labels} quality={quality} lifeOn={lifeOn} tourOn={tourOn} onIntro={setIntroPlaying} onSlow={dropTier} />
       </Canvas>
       <div ref={labels} className="pointer-events-none absolute inset-0 overflow-hidden" />
       {introPlaying && (
@@ -268,7 +319,8 @@ function Scene({
   risk,
   cameraRef,
   onCamera,
-}: Factory3DProps & { labels: LabelsRef; quality: Quality; lifeOn: boolean; tourOn: boolean; onIntro: (playing: boolean) => void }) {
+  onSlow,
+}: Factory3DProps & { labels: LabelsRef; quality: Quality; lifeOn: boolean; tourOn: boolean; onIntro: (playing: boolean) => void; onSlow: (reason: string) => void }) {
   const P = PALETTE[theme];
   const L = layers ?? ALL_SITE_LAYERS;
   const legacy = !layers;
@@ -420,7 +472,7 @@ function Scene({
   // Standard (PBR) materials so the Lightformer environment gives soft, even light with real value contrast.
   // Big flat surfaces (site, building) use the cheaper Lambert shading: they fill most of the screen.
   // Low quality (slow devices): Lambert everywhere, no environment lighting, contact shadows or filler props.
-  const rich = quality === 'high';
+  const rich = quality !== 'low';
   const vertexMat = useDisposable(
     useMemo(() => (rich ? new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.82, metalness: 0.04 }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), [rich]),
   );
@@ -469,7 +521,7 @@ function Scene({
       )}
       <ambientLight intensity={rich ? (theme === 'dark' ? 0.55 : 0.35) : theme === 'dark' ? 1.3 : 1.1} />
       <directionalLight position={[16, 30, 22]} intensity={theme === 'dark' ? 1.0 : 1.35} />
-      {rich && (
+      {quality === 'high' && (
         <ContactShadows
           key={`${L.devices}-${L.people}-${theme}-${layout.zones.length}`}
           position={[extras.extent.x + extras.extent.w / 2, 0.085, extras.extent.z + extras.extent.d / 2]}
@@ -517,7 +569,7 @@ function Scene({
       <Machines layout={layout} material={vertexMat} life={lifeOn} machineAt={machineAt} arranged={arranged} />
       {lifeOn && (
         <>
-          <LifeClock onSlow={suspendLife} />
+          <LifeClock onSlow={quality === 'low' ? pauseLife : undefined} />
           <Conveyors layout={layout} material={vertexMat} machineAt={machineAt} />
           <Forklifts layout={layout} material={vertexMat} />
           <DeliveryVan layout={layout} material={vertexMat} />
@@ -533,6 +585,9 @@ function Scene({
         </Html>
       )}
       <AutoTour controls={controls} enabled={tourOn} />
+      {/* Automatic quality: only while frames run continuously (Factory life), never while the camera moves or an
+          effect plays, and only ever between 3D tiers */}
+      {lifeOn && quality !== 'low' && <TierGovernor controls={controls} busy={() => introState.current === 'playing'} onDrop={onSlow} />}
       <LabelDeclutter labels={labels} />
       <LabelsContext.Provider value={labels as React.RefObject<HTMLElement | null>}>{children}</LabelsContext.Provider>
 
@@ -1375,6 +1430,22 @@ const RiskTint = memo(function RiskTint({ layout, risk, labels }: { layout: Fact
     </>
   );
 });
+
+/** Pauses Factory life when frames stay slow even at the Low tier (the view stays 3D). */
+function pauseLife() {
+  logView({ kind: 'quality', from: 'low', to: 'low, factory life paused', reason: 'frame rate stayed under 30 fps at the Low tier' });
+  suspendLife();
+}
+
+/** Watches the frame rate and asks for the next tier down after a sustained slow spell (lib/client/quality.ts). */
+function TierGovernor({ controls, busy, onDrop }: { controls: React.RefObject<CameraControls | null>; busy: () => boolean; onDrop: (reason: string) => void }) {
+  const gov = useMemo(() => createGovernor({ minFps: 30, sustain: 5 }), []);
+  useFrame((_, dt) => {
+    const moving = !!controls.current?.active;
+    if (gov.frame(dt, moving || fxBusyNow() || busy()) === 'drop') onDrop('frame rate under 30 fps for 5 seconds of continuous rendering');
+  });
+  return null;
+}
 
 /** Auto-tour: after a quiet spell with no input, the camera slowly circles the factory until someone moves. */
 function AutoTour({ controls, enabled }: { controls: React.RefObject<CameraControls | null>; enabled: boolean }) {
