@@ -55,17 +55,14 @@ export function ScopeMapping() {
       </PageHeader>
       <p className="mt-4 max-w-[75ch] border border-l-4 border-border border-l-fg bg-surface p-3">{essentials.scope.teachingPoint}</p>
 
-      <p className="mono mt-4 text-sm font-semibold uppercase" role="status">
-        Placed {placed.length} of {company.assets.length}
-        {placed.length > 0 && ` · ${best} match our guidance`}
-      </p>
-
-      <FullScreenRoot label="Scope mapping" className="mt-4 [&>[data-fs-panel]>div]:mt-0">
+      <FullScreenRoot label="Scope mapping" className="mt-4">
+        <p className="mono bg-bg py-1 text-sm font-semibold uppercase" role="status" data-fs-sticky="">
+          Placed {placed.length} of {company.assets.length}
+          {placed.length > 0 && ` · ${best} match our guidance`}
+        </p>
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]" data-fs-stack="">
-        <div className="lg:col-start-2 lg:row-start-1" data-fs-scene="">
-          <div className="lg:sticky lg:top-16">
-            <ScopeScene events={events} />
-          </div>
+        <div className="h-fit lg:sticky lg:top-16 lg:col-start-2 lg:row-start-1" data-fs-scene="">
+          <ScopeScene events={events} />
         </div>
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
         {company.zones.map((z) => {

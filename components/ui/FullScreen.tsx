@@ -8,8 +8,11 @@
  * a scrollable overlay panel on the right that can be hidden. Only classes and attributes change, so nothing
  * remounts: the 3D canvas resizes itself and keeps its state (no reload, effects keep playing).
  *
- * Uses the Fullscreen API on the root; where that isn't available or is refused (iPhone Safari), the root expands to
- * fill the window instead. The F key (Shift+F in trainer mode, where F shows feedback) or the button toggle it; Esc
+ * Uses the Fullscreen API on the whole document (so anything rendered outside the root, such as a native dialog,
+ * stays visible, and moving to the next step of a module keeps full screen); the root is then a fixed layer over the
+ * page. Where the API isn't available or is refused (iPhone Safari), the root expands to fill the window instead.
+ * Following a link inside the full-screen view carries full screen over to the next page's FullScreenRoot; if the
+ * next page has none, full screen ends. The page behind never scrolls while full screen is on. The F key (Shift+F in trainer mode, where F shows feedback) or the button toggle it; Esc
  * or the button leaves. Focus moves into the full-screen view, stays there (Tab wraps), and returns to where it was
  * on exit. Native dialogs opened on top (the scenario overlay) still get focus.
  */
@@ -39,12 +42,48 @@ export function isFullScreenKey(e: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctr
   return shortcut === 'shift+f' ? e.shiftKey : !e.shiftKey;
 }
 
+/**
+ * Full screen handed from a root that unmounted while active (a link was followed) to the next page's root. If no
+ * root picks it up in time, full screen ends.
+ */
+const CARRY_MS = 2000;
+let carried: { mode: Exclude<FullScreenMode, null>; at: number } | null = null;
+let releaseTimer: ReturnType<typeof setTimeout> | null = null;
+/** A leave that the browser hasn't finished yet (entering again must wait for it, or it would undo the new entry). */
+let leaving: Promise<void> | null = null;
+function leaveBrowserFullScreen() {
+  if (!document.fullscreenElement) return;
+  const p = document
+    .exitFullscreen()
+    .catch(() => undefined)
+    .finally(() => {
+      if (leaving === p) leaving = null;
+    });
+  leaving = p;
+}
+const now = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
+/** The mode a page arriving from a full-screen page should start in (no side effects: safe in a state initialiser). */
+function peekCarried(): FullScreenMode {
+  if (typeof document === 'undefined' || !carried || now() - carried.at > CARRY_MS) return null;
+  if (carried.mode === 'native' && !document.fullscreenElement) return null;
+  return carried.mode;
+}
+/** Roots mounted on the next page, waiting to pick up full screen (the old page's root unmounts in the same commit). */
+const waiting = new Set<() => void>();
+function claimCarried(): void {
+  carried = null;
+  if (releaseTimer) clearTimeout(releaseTimer);
+  releaseTimer = null;
+}
+
 export function useFullScreen(ref: React.RefObject<HTMLElement | null>, shortcut: Shortcut) {
-  const [mode, setMode] = useState<FullScreenMode>(null);
+  // Arriving from a page that was full screen (a link inside the view was followed) starts full screen.
+  const [mode, setMode] = useState<FullScreenMode>(peekCarried);
+  const arrived = useRef(mode);
   // Counts visits to full screen (state that belongs to one visit, such as a hidden panel, keys on it).
-  const [visit, setVisit] = useState(0);
+  const [visit, setVisit] = useState(() => (peekCarried() ? 1 : 0));
   const returnTo = useRef<HTMLElement | null>(null);
-  const modeRef = useRef<FullScreenMode>(null);
+  const modeRef = useRef<FullScreenMode>(mode);
   useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
@@ -54,9 +93,11 @@ export function useFullScreen(ref: React.RefObject<HTMLElement | null>, shortcut
     if (!el || modeRef.current) return;
     returnTo.current = document.activeElement as HTMLElement | null;
     setVisit((v) => v + 1);
-    if (document.fullscreenEnabled && el.requestFullscreen) {
+    const doc = document.documentElement;
+    if (document.fullscreenEnabled && doc.requestFullscreen) {
       try {
-        await el.requestFullscreen({ navigationUI: 'hide' });
+        if (leaving) await leaving;
+        if (!document.fullscreenElement) await doc.requestFullscreen({ navigationUI: 'hide' });
         setMode('native');
         return;
       } catch {
@@ -68,7 +109,7 @@ export function useFullScreen(ref: React.RefObject<HTMLElement | null>, shortcut
   const exit = useCallback(() => {
     if (!modeRef.current) return;
     markFullScreenExit();
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    leaveBrowserFullScreen();
     setMode(null);
   }, []);
   const toggle = useCallback(() => (modeRef.current ? exit() : void enter()), [enter, exit]);
@@ -85,22 +126,59 @@ export function useFullScreen(ref: React.RefObject<HTMLElement | null>, shortcut
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
-  // Focus: into the view on entering, back where it was on leaving.
+  useEffect(() => {
+    if (arrived.current) claimCarried();
+    // The old page's root may hand over only after this one mounted (same commit): pick it up then.
+    const pickUp = () => {
+      const m = peekCarried();
+      if (!m || modeRef.current) return;
+      claimCarried();
+      returnTo.current = null;
+      setVisit((v) => v + 1);
+      setMode(m);
+    };
+    waiting.add(pickUp);
+    queueMicrotask(pickUp);
+    return () => {
+      waiting.delete(pickUp);
+      // Leaving the page while full screen: hand it to the next page's root, or end it if there is none.
+      const m = modeRef.current;
+      if (!m) return;
+      carried = { mode: m, at: now() };
+      if (releaseTimer) clearTimeout(releaseTimer);
+      releaseTimer = setTimeout(() => {
+        releaseTimer = null;
+        if (!carried) return;
+        carried = null;
+        markFullScreenExit();
+        leaveBrowserFullScreen();
+      }, CARRY_MS);
+      for (const w of waiting) w();
+    };
+  }, []);
+
+  // Focus: into the view on entering, back where it was on leaving (or to the Full screen button).
   const was = useRef<FullScreenMode>(null);
   useEffect(() => {
     const root = ref.current;
     if (mode && !was.current) root?.querySelector<HTMLElement>('[data-fs-exit]')?.focus();
-    if (!mode && was.current) returnTo.current?.focus?.();
+    if (!mode && was.current) {
+      const back = returnTo.current && returnTo.current.isConnected ? returnTo.current : root?.querySelector<HTMLElement>('[data-fs-enter]');
+      back?.focus?.();
+    }
     was.current = mode;
   }, [mode, ref]);
 
-  // Expanded mode: the page behind doesn't scroll.
+  // The page behind doesn't scroll while full screen is on (the panel scrolls on its own).
   useEffect(() => {
-    if (mode !== 'expanded') return;
-    const prev = document.body.style.overflow;
+    if (!mode) return;
+    const html = document.documentElement;
+    const prev = [html.style.overflow, document.body.style.overflow];
+    html.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prev;
+      html.style.overflow = prev[0]!;
+      document.body.style.overflow = prev[1]!;
     };
   }, [mode]);
 
@@ -162,7 +240,7 @@ export function FullScreenButton({ className = '' }: { className?: string }) {
   if (!ctl) return null;
   // Hidden (not removed) in full screen, so focus can come back to this very button afterwards.
   return (
-    <button type="button" className={`btn btn-sm ${className}`} hidden={!!ctl.mode} onClick={ctl.toggle} aria-keyshortcuts={ctl.shortcut === 'shift+f' ? 'Shift+F' : ctl.shortcut ? 'F' : undefined}>
+    <button type="button" className={`btn btn-sm ${className}`} data-fs-enter="" hidden={!!ctl.mode} onClick={ctl.toggle} aria-keyshortcuts={ctl.shortcut === 'shift+f' ? 'Shift+F' : ctl.shortcut ? 'F' : undefined}>
       <Maximize2 size={16} aria-hidden="true" />
       Full screen
       {ctl.shortcut && <kbd className="mono text-xs text-muted">{ctl.shortcut === 'shift+f' ? '⇧F' : 'F'}</kbd>}
@@ -207,7 +285,7 @@ export function FullScreenRoot({
       >
         {mode ? (
           <div data-fs-bar="" className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn btn-sm bg-surface" aria-expanded={!collapsed} aria-controls={panelId} onClick={() => setCollapsed((c) => !c)}>
+            <button type="button" className="btn btn-sm bg-surface" data-fs-hide="" aria-expanded={!collapsed} aria-controls={panelId} onClick={() => setCollapsed((c) => !c)}>
               {collapsed ? 'Show panel' : 'Hide panel'}
             </button>
             <button type="button" className="btn btn-sm btn-primary" data-fs-exit="" onClick={exit}>

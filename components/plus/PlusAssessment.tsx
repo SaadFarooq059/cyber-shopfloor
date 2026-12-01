@@ -165,7 +165,7 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
               <div data-fs-scene="">
                 <PlusScene events={events} statuses={statuses} highlight={highlight} assessorAt={assessorAt} presenter={presenter} />
               </div>
-              <div className="mt-3 border border-border bg-surface">
+              <div className="mt-3 scroll-mt-16 border border-border bg-surface" id="assessor-sample">
                 <div className="panel-h">
                   <h2 className="eyebrow">
                     The assessor’s sample · {sample.length} of {allUnits.length}
@@ -174,7 +174,7 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
                     Sample code <span className="border-2 border-fg bg-brand px-1.5 text-brand-fg">{code}</span>
                   </p>
                 </div>
-                <ul className="px-3 py-2 text-sm" data-testid="sample-list">
+                <ul className="px-3 py-2 text-sm" data-testid="sample-list" data-fs-scroll="" tabIndex={0} aria-label="Why each device was picked">
                   {entries.map((e) => (
                     <li key={e.key} className="border-b border-border py-1 last:border-b-0">
                       <span className="mono font-semibold">{allUnits.find((u) => u.key === e.key)?.label}</span>
@@ -195,7 +195,19 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
               </div>
             </div>
   
-            <div className="min-w-0">
+            <div className="min-w-0" data-fs-order="first">
+              {/* Full screen only: the sample code stays in sight above the tests. */}
+              <p className="fs-only mono flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold" data-fs-sticky="" data-testid="fs-sample-code">
+                <span>
+                  Sample code <span className="border-2 border-fg bg-brand px-1.5 text-brand-fg">{code}</span>
+                </span>
+                <span className="font-normal">
+                  {sample.length} of {allUnits.length} devices
+                </span>
+                <a className="link font-normal" href="#assessor-sample">
+                  Why these devices
+                </a>
+              </p>
               <div role="group" aria-label="Tests" className="grid grid-cols-5 border border-border-strong bg-surface">
                 {PLUS_TESTS.map((tid, i) => (
                   <button

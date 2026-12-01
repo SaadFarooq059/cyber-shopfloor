@@ -95,7 +95,8 @@ export function ControlsWalkthrough() {
         </ul>
       </details>
 
-      <div className="z-10 mt-4 border-b border-border bg-bg py-2 lg:sticky lg:top-12">
+      <FullScreenRoot label="Fixing the findings" className="mt-4">
+      <div className="z-10 border-b border-border bg-bg py-2 lg:sticky lg:top-12" data-fs-sticky="">
         <div className="flex flex-wrap items-center gap-3" role="status" aria-live="polite">
           <span className="mono text-lg font-bold">
             Budget used: <Ticking shown={usedShown} value={used} /> of {budget} points
@@ -110,7 +111,6 @@ export function ControlsWalkthrough() {
         </div>
       </div>
 
-      <FullScreenRoot label="Fixing the findings" className="mt-4 [&>[data-fs-panel]>div]:mt-0">
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]" data-fs-stack="">
           <div className="min-w-0">
             <div role="group" aria-label="Choose an area to visit" className="flex flex-wrap gap-2">
@@ -217,7 +217,7 @@ export function ControlsWalkthrough() {
             )}
           </div>
   
-          <aside aria-labelledby="readiness-heading" className="order-first lg:order-none">
+          <aside aria-labelledby="readiness-heading" className="order-first lg:order-none" data-fs-order="first">
             {/* The factory stays in view while you work down the findings; the bars follow it. */}
             <div className="z-10 bg-bg lg:sticky lg:top-[6.6rem] lg:pt-1" data-fs-scene="">
               <ControlsScene events={events} zoneId={activeZone?.id ?? null} />

@@ -13,9 +13,12 @@ test('factory: full screen fills the screen, keeps tools in a panel, traps focus
   await expect(root(page)).toHaveAttribute('data-fs', /native|expanded/, { timeout: 10_000 });
   const exit = page.getByRole('button', { name: 'Exit full screen' });
   await expect(exit).toBeFocused();
-  // The canvas resizes to the screen (no reload: the same 3D view stays mounted).
+  // The canvas resizes to fill the space beside the panel (no reload: the same 3D view stays mounted), and the whole
+  // screen once the panel is hidden.
   const vp = page.viewportSize()!;
-  await expect.poll(async () => (await page.locator('[data-testid="factory-3d"] canvas').boundingBox())?.width ?? 0).toBeGreaterThan(vp.width - 10);
+  const canvasWidth = async () => (await page.locator('[data-testid="factory-3d"] canvas').boundingBox())?.width ?? 0;
+  const panelBox = (await page.locator('[data-fs-panel]').first().boundingBox())!;
+  await expect.poll(canvasWidth).toBeGreaterThan((vp.width <= 640 ? vp.width : panelBox.x) - 30);
   // Tools stay available: search and layers in the panel.
   await expect(page.getByRole('combobox', { name: /Find/ })).toBeVisible();
   await page.getByRole('group', { name: 'Layers' }).getByRole('checkbox', { name: /^Network/ }).check();
@@ -27,6 +30,7 @@ test('factory: full screen fills the screen, keeps tools in a panel, traps focus
   // The panel can be hidden and shown.
   await page.getByRole('button', { name: 'Hide panel' }).click();
   await expect(page.getByRole('combobox', { name: /Find/ })).toBeHidden();
+  await expect.poll(canvasWidth).toBeGreaterThan(vp.width - 10);
   await page.getByRole('button', { name: 'Show panel' }).click();
   await expect(page.getByRole('combobox', { name: /Find/ })).toBeVisible();
   await expectAccessible(page);

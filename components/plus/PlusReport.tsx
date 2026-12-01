@@ -14,6 +14,7 @@ import { download } from '@/lib/own/exportJson';
 import { slugify } from '@/lib/engine/tokens';
 import { usePlus } from './usePlus';
 import { PlusMain } from './PlusMain';
+import { FullScreenButton, FullScreenRoot } from '@/components/ui/FullScreen';
 
 const SEV_TONE: Record<Severity, 'bad' | 'warn' | 'norm'> = { autoFail: 'bad', high: 'warn', medium: 'norm' };
 
@@ -95,8 +96,11 @@ export function PlusReport({ presenter = false }: { presenter?: boolean }) {
             (all five tests) to see the results.
           </p>
         ) : (
-          <>
-            <div className="no-print mt-4 flex flex-wrap items-center gap-3">
+          <FullScreenRoot label={R.title} shortcut={presenter ? 'shift+f' : 'f'} bar={false} className="mt-4">
+            {/* Full screen hides the page header: the disclaimer stays on top. */}
+            <p className="fs-only mb-3 border-2 border-fg bg-brand p-2 font-semibold text-brand-fg">{R.disclaimer}</p>
+            <div className="no-print flex flex-wrap items-center gap-3">
+              <FullScreenButton />
               <button type="button" className="btn btn-primary" onClick={() => window.print()}>
                 Print or save as PDF (A4)
               </button>
@@ -154,7 +158,7 @@ export function PlusReport({ presenter = false }: { presenter?: boolean }) {
                 </Link>
               </div>
             )}
-          </>
+          </FullScreenRoot>
         )}
       </div>
     </PlusMain>

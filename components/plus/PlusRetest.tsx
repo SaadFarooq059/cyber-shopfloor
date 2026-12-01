@@ -7,6 +7,7 @@ import type { PlusEvent } from './PlusScene';
 
 // The factory with the retest spotlight loads with the 3D view.
 const PlusScene = dynamic(() => import('./PlusScene'), { ssr: false, loading: () => <div className="h-[280px] border border-border-strong bg-surface lg:h-[360px]" /> });
+import { FullScreenRoot } from '@/components/ui/FullScreen';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pill } from '@/components/ui/Pill';
 import { RefChip } from '@/components/ui/RefChip';
@@ -91,8 +92,8 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
           Nothing failed, so there’s no retest. <Link className="link" href="/action-sheet/?v=plus">Open the Plus action sheet</Link>.
         </p>
       ) : (
-        <>
-          <div className="mt-6 border-b border-border pb-2">
+        <FullScreenRoot label="The retest" shortcut={presenter ? 'shift+f' : 'f'} className="mt-6">
+          <div className="border-b border-border bg-bg pb-2" data-fs-sticky="">
             <p className="mono text-lg font-bold" role="status">
               {text.retest.budgetLabel}: {spent} of {budget} used
             </p>
@@ -149,7 +150,7 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
           </div>
 
           {report && (
-            <div className="mt-8 max-w-4xl">
+            <div className="mt-8 max-w-4xl" data-fs-scene="">
               <PlusScene events={events} highlight={highlight} presenter={presenter} className="relative h-[280px] lg:h-[360px]" />
             </div>
           )}
@@ -240,7 +241,7 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
               )}
             </section>
           )}
-        </>
+        </FullScreenRoot>
       )}
     </PlusMain>
   );
