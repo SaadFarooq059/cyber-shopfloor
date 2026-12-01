@@ -38,6 +38,8 @@ export type PlusProgress = {
   retest: Partial<Record<PlusTestId, string>>;
   retestDone?: boolean;
   sheet?: PlusSheet;
+  /** Results report: owner and target date per weakness or action (keyed by row id). */
+  reportEdits?: Record<string, { owner?: string; date?: string }>;
 };
 
 export { emptyPlusProgress } from './shapes';

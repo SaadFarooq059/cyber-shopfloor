@@ -1430,6 +1430,15 @@ Default readiness budget: 80% of the total cost of every best fix in the selecte
 - Retest (2026 rules as described to us): every unit that failed is checked again, plus a new random sample of different devices from the same groups (the same devices only where a group has no others). A second failure: no CE Plus, and the Cyber Essentials certificate is lost too.
 - Seeded: the sample code (6 characters) replays the same sample and retest. Second failure text: “Cyber Essentials certificate also lost”.
 
+**Results report: Assessment results** — ☐ Reviewed
+
+- Intro: What the practice assessment found, what it didn't see, and what to do next.
+- Disclaimer (top and bottom, and in the exports): A simulation, not a real assessment. Results come from a fictional or self-described company model and a random sample; a real Cyber Essentials Plus assessment is carried out by a licensed certification body.
+- Hidden weaknesses: Not tested today, but still a risk: these devices weren't in the sample, so the assessor didn't see their problems. They could be caught at the retest, or found by an attacker.
+- Action plan: Automatic-fail items first (security updates within 14 days, MFA on cloud services), then high, then medium. Fix each problem on every device, not just the ones that were sampled.
+- Severity: patching (14 days) and MFA on cloud services → Automatic fail; external scan and malware protection → High; account separation → Medium. Default target dates: 14, 30 and 60 days.
+- Danzell sections: CEP-01 → A4 Firewalls, CEP-02 → A6 Security update management, CEP-03 → A8 Malware protection, CEP-04 and CEP-05 → A7 User access control.
+
 **Intro: Cyber Essentials Plus**
 
 > Cyber Essentials is a questionnaire you answer about your own business. Cyber Essentials Plus checks that the answers are true. An independent assessor tests your systems hands-on: they scan what your business shows to the internet, and then look at a sample of your devices and cloud accounts.

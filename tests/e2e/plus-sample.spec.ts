@@ -57,3 +57,64 @@ test('retest: original failures plus a new sample; fixing only the sampled devic
   await expect(page.getByTestId('retest-new')).toContainText(/Chosen at random|The only one of its kind/);
   await expectAccessible(page);
 });
+
+test('results report: verdict, tests, weaknesses (editable), hidden weaknesses, plan and .xlsx export', async ({ page }) => {
+  const errors = trackErrors(page);
+  await freshStart(page);
+  await seedPlus(page, { seed: 1, c1: {}, judgements: {}, checked: ALL_CHECKED, retest: {} });
+  await page.goto('/plus/assessment/');
+  await page.getByRole('link', { name: 'See the results report' }).click();
+  const report = page.getByTestId('plus-report');
+  await expect(page.getByTestId('plus-disclaimer')).toContainText('A simulation, not a real assessment');
+  await expect(page.getByTestId('report-verdict')).toContainText('Likely fail');
+  await expect(page.getByTestId('report-reason')).toContainText(/tests failed on the sampled devices/);
+  await expect(page.getByTestId('report-tests').getByRole('row')).toHaveCount(6);
+  const table = page.getByTestId('weakness-table');
+  await expect(table).toContainText('Automatic fail');
+  await expect(table).toContainText(/A[4-8] /);
+  const owner = table.getByRole('textbox', { name: /^Owner for/ }).first();
+  await owner.fill('IT supplier');
+  await page.reload();
+  await expect(page.getByTestId('weakness-table').getByRole('textbox', { name: /^Owner for/ }).first()).toHaveValue('IT supplier');
+  await expect(page.getByTestId('report-hidden')).toContainText('Not tested today, but still a risk');
+  await expect(page.getByTestId('hidden-list').getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByTestId('plan-list').getByRole('listitem').first()).toContainText('Automatic fail');
+  await expect(report.getByRole('button', { name: 'Print or save as PDF (A4)' })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), report.getByRole('button', { name: 'Download .xlsx' }).click()]);
+  expect(download.suggestedFilename()).toBe('ce-plus-results-yorvale-modular-ltd.xlsx');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectAccessible(page);
+  expect(errors).toEqual([]);
+});
+
+test('results report trainer mode reveals one section at a time; results reach the readiness report, debrief and action sheet', async ({ page }) => {
+  await freshStart(page);
+  await seedPlus(page, { seed: 1, c1: {}, judgements: {}, checked: ALL_CHECKED, retest: {}, retestDone: true });
+  await page.goto('/plus/report/');
+  await page.getByRole('checkbox', { name: /Trainer mode/ }).check();
+  await expect(page.getByTestId('plus-report')).toHaveClass(/presenter/);
+  await expect(page.getByTestId('report-verdict')).toBeVisible();
+  await expect(page.getByTestId('report-verdict')).toContainText('Cyber Essentials certificate also lost');
+  await expect(page.getByTestId('report-tests')).toBeHidden();
+  await page.locator('body').press('r');
+  await expect(page.getByTestId('report-tests')).toBeVisible();
+  await page.getByRole('button', { name: /Reveal the next section/ }).click();
+  await expect(page.getByTestId('report-weaknesses')).toBeVisible();
+  await expect(page.getByTestId('report-retest')).toBeHidden();
+
+  await page.goto('/report/');
+  await expect(page.getByTestId('report-plus-results')).toContainText('Likely fail');
+  await page.goto('/debrief/');
+  await expect(page.getByTestId('debrief-plus-results')).toContainText(/sample code\s*000001/);
+  await page.goto('/action-sheet/?v=plus');
+  await expect(page.getByTestId('sheet-plus-hidden').or(page.getByText('All five tests passed'))).toBeVisible();
+});
+
+test('the results report fits a phone screen (tables scroll inside their own box)', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await freshStart(page);
+  await seedPlus(page, { seed: 1, c1: {}, judgements: {}, checked: ALL_CHECKED, retest: {}, retestDone: true });
+  await page.goto('/plus/report/');
+  await expect(page.getByTestId('weakness-table')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

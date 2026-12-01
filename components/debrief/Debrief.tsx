@@ -14,6 +14,7 @@ import { awarenessSummaries, sessionMeters } from '@/lib/engine/progress';
 import { worstVerdict } from '@/lib/engine/run';
 import { budgetFor, budgetUsed, controlReadiness } from '@/lib/engine/essentials';
 import { PLUS_TESTS } from '@/lib/engine/plus';
+import { plusResults } from '@/lib/plus/report';
 import { usePlus } from '@/components/plus/usePlus';
 import { usePlayableGames } from '@/components/games/usePlayableGames';
 import { resultItems, scoreGame } from '@/lib/games/engine';
@@ -226,7 +227,8 @@ export function Debrief() {
 
 /** Module C results: C1 choices, C2 judgements and results per test, and the retest outcome. */
 function PlusDebrief() {
-  const { text, p, available, started, items, results, retest: report } = usePlus();
+  const { company, text, p, fixes, available, started, allChecked, items, results, retest: report } = usePlus();
+  const summary = useMemo(() => (started && allChecked ? plusResults({ company, fixes, p, text }) : null), [started, allChecked, company, fixes, p, text]);
   const c1 = text.prepare.questions.map((q) => ({ q, c: q.choices.find((c) => c.id === p.c1[q.id]) })).filter((x) => x.c);
   const judged = PLUS_TESTS.flatMap((t) => (p.checked[t] ? items[t] : []));
   const right = judged.filter((i) => p.judgements[i.key] === i.result).length;
@@ -281,7 +283,23 @@ function PlusDebrief() {
               <p className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="font-semibold">C3 · retest:</span>
                 <Pill tone={report.awarded ? 'ok' : 'bad'}>{report.awarded ? 'CE Plus awarded' : 'Second failure'}</Pill>
+                {report.certificateLost && <span className="text-sm font-semibold">Cyber Essentials certificate also lost</span>}
               </p>
+            )}
+            {summary && (
+              <div className="mt-3 border-l-4 border-fg pl-3" data-testid="debrief-plus-results">
+                <p className="flex flex-wrap items-center gap-2">
+                  <Pill tone={summary.verdict === 'pass' ? 'ok' : 'bad'}>{summary.verdict === 'pass' ? 'Likely pass' : 'Likely fail'}</Pill>
+                  <span className="text-sm">{summary.reason}</span>
+                </p>
+                <p className="mt-1 text-sm">
+                  {summary.weaknesses.length} weakness{summary.weaknesses.length === 1 ? '' : 'es'} found · {summary.hidden.length} device{summary.hidden.length === 1 ? '' : 's'} not tested but still at risk · sample code{' '}
+                  <span className="mono">{summary.code}</span>.{' '}
+                  <Link className="link" href="/plus/report/">
+                    Open the results report
+                  </Link>
+                </p>
+              </div>
             )}
           </div>
           <div>

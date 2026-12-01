@@ -218,7 +218,7 @@ function EssentialsSheetView() {
 }
 
 function PlusSheetView() {
-  const { company, text, p, failed, items, options, started, allChecked, update } = usePlus();
+  const { company, text, p, failed, items, options, started, allChecked, update, hidden } = usePlus();
   const today = isoDatePlusDays(text.sheet.targetDays);
   // Suggested wording: the fix that works everywhere for each failed test.
   const suggested: PlusSheet = {
@@ -274,6 +274,26 @@ function PlusSheetView() {
             </li>
           ))}
         </ol>
+      )}
+      {started && allChecked && hidden.length > 0 && (
+        <section aria-labelledby="plus-hidden" className="mt-8 break-inside-avoid border-2 border-dashed border-fg p-3" data-testid="sheet-plus-hidden">
+          <h2 id="plus-hidden" className="h3">
+            Not tested, still a risk
+          </h2>
+          <p className="mt-1 text-sm">The assessor didn’t sample these devices, but they have the same problems. Fix them too:</p>
+          <ul className="mt-1 list-disc pl-5 text-sm">
+            {hidden.map((h) => (
+              <li key={h.key}>
+                {h.label}: {[...new Set(h.items.map((i) => text.tests[i.test].title))].join(', ')}
+              </li>
+            ))}
+          </ul>
+          <p className="no-print mt-2 text-sm">
+            <Link className="link" href="/plus/report/">
+              Full results report with owners and dates
+            </Link>
+          </p>
+        </section>
       )}
       <div className="mt-8">
         <Field label={text.sheet.noteLabel} value={sheet.note} onChange={(v) => save({ ...sheet, note: v })} />

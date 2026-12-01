@@ -17,6 +17,7 @@ export function PlusIntro() {
     { code: 'C1', href: '/plus/prepare/', title: 'Before the assessor arrives', status: `${c1Answered} of ${text.prepare.questions.length} answered`, done: c1Answered === text.prepare.questions.length },
     { code: 'C2', href: '/plus/assessment/', title: 'Assessment day: five tests', status: started ? (allChecked ? `${5 - failed.length} of 5 passed` : 'In progress') : 'Not started', done: allChecked },
     { code: 'C3', href: '/plus/retest/', title: 'Fix the failures and face the retest', status: p.retestDone ? 'Retest done' : started && allChecked && failed.length ? `${failed.length} to fix` : '—', done: !!p.retestDone },
+    { code: 'R', href: '/plus/report/', title: 'Read the results report and plan the fixes', status: started && allChecked ? (p.retestDone ? 'After the retest' : 'Ready') : '—', done: false },
     { code: 'C4', href: '/action-sheet/?v=plus', title: 'Write the Plus action sheet', status: p.sheet ? 'Started' : 'Not started', done: !!p.sheet },
   ];
 

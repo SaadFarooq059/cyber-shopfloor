@@ -227,7 +227,10 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
 
               {!presenter && (
                 <div className="mt-6 flex flex-wrap gap-2">
-                  <Link className="btn btn-primary" href="/action-sheet/?v=plus">
+                  <Link className="btn btn-primary" href="/plus/report/">
+                    See the results report
+                  </Link>
+                  <Link className="btn" href="/action-sheet/?v=plus">
                     Next: C4, the Plus action sheet
                   </Link>
                   <button type="button" className="btn" onClick={() => update((x) => ({ ...x, retestDone: false }))}>

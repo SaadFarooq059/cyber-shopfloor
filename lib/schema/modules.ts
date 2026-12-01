@@ -133,6 +133,16 @@ export const PlusContentSchema = z
       certificateLost: Text,
     }),
     sheet: z.object({ title: Text, intro: Text, noteLabel: Text, noteSuggestion: Text, targetDays: z.number().int().positive() }),
+    /** The end-of-assessment results report. */
+    report: z.object({
+      title: Text,
+      intro: Text,
+      disclaimer: Text,
+      hiddenIntro: Text,
+      planIntro: Text,
+      severity: z.object({ autoFail: Text, high: Text, medium: Text }).strict(),
+      targetDays: z.object({ autoFail: z.number().int().positive(), high: z.number().int().positive(), medium: z.number().int().positive() }).strict(),
+    }),
   })
   .superRefine((p, ctx) => {
     for (const t of PlusTestId.options) {

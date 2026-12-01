@@ -318,5 +318,22 @@
     ],
     "assumption": "The assessor groups the in-scope devices by type and operating system (for example Windows 11 desktops, Windows 11 laptops, Android tablets) and treats cloud services as their own group, then picks at random from every group. How many are picked from a group grows with its size: 1 device → 1, 2–5 → 2, 6–19 → 3, 20–60 → 4, more than 60 → 5. This follows the approach of the NCSC Cyber Essentials Plus test specification (a random sample of each device type and operating system); the exact numbers are our assumption for the simulation. Check them against the current specification and your certification body.",
     "weaknessNote": "A weakness found in Module B doesn't always affect every unit: by default, missing updates and switched-off malware protection affect about half of a device type's units (chosen once per company, not by the sample), and admin rights or missing MFA affect them all. A company model can set this per device."
+  },
+  "report": {
+    "title": "Assessment results",
+    "intro": "What the practice assessment found, what it didn't see, and what to do next.",
+    "disclaimer": "A simulation, not a real assessment. Results come from a fictional or self-described company model and a random sample; a real Cyber Essentials Plus assessment is carried out by a licensed certification body.",
+    "hiddenIntro": "Not tested today, but still a risk: these devices weren't in the sample, so the assessor didn't see their problems. They could be caught at the retest, or found by an attacker.",
+    "planIntro": "Automatic-fail items first (security updates within 14 days, MFA on cloud services), then high, then medium. Fix each problem on every device, not just the ones that were sampled.",
+    "severity": {
+      "autoFail": "Automatic fail",
+      "high": "High",
+      "medium": "Medium"
+    },
+    "targetDays": {
+      "autoFail": 14,
+      "high": 30,
+      "medium": 60
+    }
   }
 }

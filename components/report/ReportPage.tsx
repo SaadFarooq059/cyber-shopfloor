@@ -341,6 +341,37 @@ function Plus({ r }: { r: Report }) {
               </ul>,
             ])}
           />
+          <h3 className="h3 mt-6">Practice assessment results</h3>
+          {!r.plus.results ? (
+            <p className="mt-1 text-muted">
+              Not run yet. Play{' '}
+              <Link className="link no-print" href="/plus/assessment/">
+                Module C, assessment day
+              </Link>
+              <span className="print-only inline">Module C, assessment day,</span> to add the sample-based results.
+            </p>
+          ) : (
+            <div className="mt-2" data-testid="report-plus-results">
+              <p className="flex flex-wrap items-center gap-2">
+                <Pill tone={r.plus.results.verdict === 'pass' ? 'ok' : 'bad'}>{r.plus.results.verdict === 'pass' ? 'Likely pass' : 'Likely fail'}</Pill>
+                <span>{r.plus.results.reason}</span>
+                <span className="mono text-xs uppercase text-muted">
+                  {r.plus.results.stage === 'retest' ? 'after the retest' : 'assessment day'} · sample code {r.plus.results.code}
+                </span>
+              </p>
+              <Table
+                caption="Weaknesses found in the practice assessment"
+                head={['Device', 'Control', 'What’s wrong', 'Severity', 'Owner', 'Target date']}
+                rows={r.plus.results.weaknesses.map((w) => [w.device, w.section, w.problem, w.severity === 'autoFail' ? 'Automatic fail' : w.severity === 'high' ? 'High' : 'Medium', w.owner || '—', w.date])}
+              />
+              <p className="mt-2 text-sm">
+                Not tested, still a risk: {r.plus.results.hidden.length ? r.plus.results.hidden.map((h) => h.device).join(' · ') : 'none'}.{' '}
+                <Link className="link no-print" href="/plus/report/">
+                  Full results report
+                </Link>
+              </p>
+            </div>
+          )}
         </>
       )}
     </Section>

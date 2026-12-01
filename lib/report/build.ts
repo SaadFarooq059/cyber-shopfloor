@@ -13,6 +13,7 @@ import type { CompanyProgress, DanzellStatus } from '@/lib/engine/progress';
 import { awarenessSummaries, isoDatePlusDays } from '@/lib/engine/progress';
 import { assessableFindings, chosenOption, controlReadiness, SCOPE_LABELS, type ScopeAnswer } from '@/lib/engine/essentials';
 import { checkResult, PLUS_TESTS, type PlusTestId } from '@/lib/engine/plus';
+import { plusResults, type PlusResults } from '@/lib/plus/report';
 import { worstVerdict } from '@/lib/engine/run';
 import { questionForFinding } from '@/lib/own/readiness';
 import { sectionReadiness, type SectionReadiness } from '@/lib/danzell/sections';
@@ -56,7 +57,12 @@ export type Report = {
   danzell: SectionReadiness[];
   /** The built-in Danzell readiness sheet: every check with the status (yours if you changed it), owner and date. */
   danzellSheet: { section: string; check: string; flag: string; status: DanzellStatus; owner: string; date: string }[];
-  plus: { available: boolean; tests: { id: PlusTestId; title: string; likely: 'pass' | 'fail'; reasons: string[] }[] };
+  plus: {
+    available: boolean;
+    tests: { id: PlusTestId; title: string; likely: 'pass' | 'fail'; reasons: string[] }[];
+    /** The practice assessment's results report (Module C), once assessment day is done. */
+    results: PlusResults | null;
+  };
   awareness: { id: string; title: string; outcome: string; flags: string; completed: string }[];
   plan: PlanRow[];
 };
@@ -76,7 +82,7 @@ export function buildReport(input: {
   progress: CompanyProgress;
   scenarios: Scenario[];
   essentials: Pick<Essentials, 'controls'>;
-  plus: Pick<PlusContent, 'tests'>;
+  plus: Pick<PlusContent, 'tests' | 'sampling' | 'retest' | 'report'>;
   danzell: Pick<DanzellContent, 'sections' | 'checks' | 'autoFailTopics'>;
   own?: Pick<OwnContent, 'questions' | 'labels'>;
   now?: Date;
@@ -215,7 +221,7 @@ export function buildReport(input: {
         };
       });
     })(),
-    plus: { available: !!p, tests },
+    plus: { available: !!p, tests, results: progress.plus && PLUS_TESTS.every((t) => progress.plus?.checked[t]) ? plusResults({ company, fixes, p: progress.plus, text: plus, today: input.now }) : null },
     awareness,
     plan,
   };

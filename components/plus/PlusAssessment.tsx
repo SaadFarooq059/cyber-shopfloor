@@ -296,6 +296,9 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
                           Next: C3, fix and retest
                         </Link>
                       )}
+                      <Link className="btn btn-primary" href="/plus/report/">
+                        See the results report
+                      </Link>
                       <Link className="btn" href="/action-sheet/?v=plus">
                         Open the Plus action sheet
                       </Link>

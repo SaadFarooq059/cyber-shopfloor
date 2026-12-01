@@ -144,6 +144,17 @@ export function buildContentReview(content: Content): string {
     `- Seeded: the sample code (6 characters) replays the same sample and retest. Second failure text: “${pl.retest.certificateLost}”.`,
     '',
   );
+  out.push(
+    `**Results report: ${pl.report.title}** — ☐ Reviewed`,
+    '',
+    `- Intro: ${pl.report.intro}`,
+    `- Disclaimer (top and bottom, and in the exports): ${pl.report.disclaimer}`,
+    `- Hidden weaknesses: ${pl.report.hiddenIntro}`,
+    `- Action plan: ${pl.report.planIntro}`,
+    `- Severity: patching (14 days) and MFA on cloud services → ${pl.report.severity.autoFail}; external scan and malware protection → ${pl.report.severity.high}; account separation → ${pl.report.severity.medium}. Default target dates: ${pl.report.targetDays.autoFail}, ${pl.report.targetDays.high} and ${pl.report.targetDays.medium} days.`,
+    '- Danzell sections: CEP-01 → A4 Firewalls, CEP-02 → A6 Security update management, CEP-03 → A8 Malware protection, CEP-04 and CEP-05 → A7 User access control.',
+    '',
+  );
   out.push(`**Intro: ${pl.intro.title}**`, '', ...pl.intro.paragraphs.map((p) => `> ${p}\n`), 'Key points:', ...pl.intro.keyPoints.map((k) => `- ${k}`), '');
   out.push(`**C1 intro:** ${pl.prepare.intro}`, '', 'C1 checklist:', ...Object.entries(pl.prepare.checklist).map(([k, v]) => `- ${k}: ${v}`), '');
   for (const q of pl.prepare.questions) {
