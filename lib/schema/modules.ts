@@ -115,6 +115,12 @@ export const PlusContentSchema = z
         )
         .min(2),
     }),
+    /** How the assessor's sample is drawn: per group of devices (type and operating system), sized by this table. */
+    sampling: z.object({
+      table: z.array(z.object({ upTo: z.number().int().positive(), sample: z.number().int().positive() })).min(1),
+      assumption: Text,
+      weaknessNote: Text,
+    }),
     assessment: z.object({ intro: Text, sampleNote: Text }),
     tests: z.record(PlusTestId, z.object({ title: Text, assessorDoes: Text, youDecide: Text, rule: Text, ref: PlusRef })),
     retest: z.object({
@@ -124,6 +130,7 @@ export const PlusContentSchema = z
       options: z.record(PlusTestId, z.array(RetestOptionSchema).min(2).max(4)),
       awarded: Text,
       notAwarded: Text,
+      certificateLost: Text,
     }),
     sheet: z.object({ title: Text, intro: Text, noteLabel: Text, noteSuggestion: Text, targetDays: z.number().int().positive() }),
   })

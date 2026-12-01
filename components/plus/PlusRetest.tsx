@@ -18,38 +18,34 @@ const VERDICT_TEXT = { best: 'Fixes it everywhere', sampleOnly: 'Fixes the sampl
 
 /** C3 — pick fixes within a limited budget, then see the retest (original sample + new random sample). */
 export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
-  const { company, text, p, started, allChecked, failed, items, options, sample, allUnits, fixes, update, available } = usePlus();
+  const { company, text, p, started, allChecked, failed, items, options, allUnits, fixes, update, available, retest: report, table, code } = usePlus();
   const budget = retestBudget(failed, options);
   const spent = retestSpent(p.retest, options, failed);
   const allChosen = failed.every((t) => p.retest[t]);
-  const report = useMemo(
-    () => (p.retestDone && p.seed !== undefined ? evaluateRetest(company, fixes, p.seed, sample, failed, p.retest, options) : null),
-    [p.retestDone, p.seed, company, fixes, sample, failed, p.retest, options],
-  );
   const label = (k: string) => allUnits.find((u) => u.key === k)?.label ?? k;
   const [events, setEvents] = useState<PlusEvent[]>([]);
   const n = useRef(0);
   const callBack = () => {
     update((x) => ({ ...x, retestDone: true }));
     if (p.seed !== undefined) {
-      const r = evaluateRetest(company, fixes, p.seed, sample, failed, p.retest, options);
-      setEvents((e) => [...e, { key: `r${++n.current}`, kind: 'retest', newSample: r.newSample }]);
+      const r = evaluateRetest(company, fixes, p.seed, failed, p.retest, options, table);
+      setEvents((e) => [...e, { key: `r${++n.current}`, kind: 'retest', newSample: r.newSample.map((x) => x.key) }]);
     }
   };
   const highlight = useMemo(() => {
     const m = new Map<string, string>();
     if (!report) return m;
     const asset = (k: string) => allUnits.find((u) => u.key === k)?.assetId;
-    for (const k of sample) {
+    for (const k of report.originalFailures) {
       const a = asset(k);
-      if (a) m.set(a, 'Original sample');
+      if (a) m.set(a, 'Failed before');
     }
-    for (const k of report.newSample) {
-      const a = asset(k);
-      if (a) m.set(a, m.has(a) ? 'Original + new' : 'New sample');
+    for (const e of report.newSample) {
+      const a = asset(e.key);
+      if (a) m.set(a, m.has(a) ? 'Failed before + new' : 'New sample');
     }
     return m;
-  }, [report, sample, allUnits]);
+  }, [report, allUnits]);
 
   const choose = (t: PlusTestId, id: string) => update((x) => ({ ...x, retest: { ...x.retest, [t]: id }, retestDone: false }));
   const affordable = (t: PlusTestId, cost: number) => spent - (options[t].find((o) => o.id === p.retest[t])?.cost ?? 0) + cost <= budget;
@@ -164,6 +160,13 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
                 <h2 id="retest-result" className="h1 mt-1 text-[2rem]">
                   {report.awarded ? 'Cyber Essentials Plus awarded' : 'Second failure'}
                 </h2>
+                {report.certificateLost && (
+                  <p className="mt-2 inline-flex items-center gap-2 border-2 border-fg bg-[var(--bad)] px-3 py-1 text-lg font-bold text-[var(--bad-on)]" data-testid="certificate-lost">
+                    <span aria-hidden="true">▲</span>
+                    {text.retest.certificateLost}
+                  </p>
+                )}
+                <p className="mono mt-2 text-xs uppercase text-muted">Sample code {code} · the retest sample follows from it</p>
                 <p className="mt-2 flex flex-wrap items-center gap-2">
                   <Pill tone={report.awarded ? 'ok' : 'bad'} large>
                     {report.awarded ? 'Passed' : 'Failed'}
@@ -173,18 +176,21 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
               </div>
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <div className="border border-border bg-surface">
-                  <h3 className="eyebrow panel-h">Original sample · checked again</h3>
-                  <ul className="mono px-3 py-2 text-sm">
-                    {sample.map((k) => (
-                      <li key={k}>{label(k)}</li>
-                    ))}
+                <div className="border border-border bg-surface" data-testid="retest-original">
+                  <h3 className="eyebrow panel-h">Failed last time · checked again</h3>
+                  <ul className="px-3 py-2 text-sm">
+                    {report.originalFailures.length ? report.originalFailures.map((k) => <li key={k} className="mono">{label(k)}</li>) : <li>Only the external scan failed: it is run again in full.</li>}
                   </ul>
                 </div>
-                <div className="border border-border-strong bg-surface">
-                  <h3 className="eyebrow panel-h">New random sample · different devices</h3>
-                  <ul className="mono px-3 py-2 text-sm">
-                    {report.newSample.length ? report.newSample.map((k) => <li key={k}>{label(k)}</li>) : <li>No other devices left to sample.</li>}
+                <div className="border border-border-strong bg-surface" data-testid="retest-new">
+                  <h3 className="eyebrow panel-h">New random sample · different devices, same groups</h3>
+                  <ul className="px-3 py-2 text-sm">
+                    {report.newSample.map((e) => (
+                      <li key={e.key} className="py-0.5">
+                        <span className="mono">{label(e.key)}</span>
+                        <span className="block text-muted">{e.reason}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>
@@ -212,6 +218,7 @@ export function PlusRetest({ presenter = false }: { presenter?: boolean }) {
                         <Pill tone={o.result === 'pass' ? 'ok' : 'bad'}>{o.result === 'pass' ? 'Pass' : 'Fail'}</Pill>
                         <p className="mt-1 text-sm">{o.explanation}</p>
                         {o.stillFailing.length > 0 && <p className="mono mt-1 text-xs uppercase">Still failing: {o.stillFailing.map(label).join(' · ')}</p>}
+                        {o.missed.length > 0 && <p className="mt-1 text-sm">Not checked, still unfixed: {o.missed.map(label).join(' · ')}</p>}
                       </td>
                     </tr>
                   ))}

@@ -1420,6 +1420,16 @@ Default readiness budget: 80% of the total cost of every best fix in the selecte
 
 - ☐ Reviewed (check against the current NCSC Cyber Essentials Plus test specification)
 
+**Sampling rule (ASSUMPTION, to confirm)** — ☐ Reviewed
+
+> The assessor groups the in-scope devices by type and operating system (for example Windows 11 desktops, Windows 11 laptops, Android tablets) and treats cloud services as their own group, then picks at random from every group. How many are picked from a group grows with its size: 1 device → 1, 2–5 → 2, 6–19 → 3, 20–60 → 4, more than 60 → 5. This follows the approach of the NCSC Cyber Essentials Plus test specification (a random sample of each device type and operating system); the exact numbers are our assumption for the simulation. Check them against the current specification and your certification body.
+
+- Table: 1 → 1, 2–5 → 2, 6–19 → 3, 20–60 → 4, 61+ → 5
+- Weaknesses per unit: A weakness found in Module B doesn't always affect every unit: by default, missing updates and switched-off malware protection affect about half of a device type's units (chosen once per company, not by the sample), and admin rights or missing MFA affect them all. A company model can set this per device.
+- Groups: type and operating system from the company model (`plus.devices[].kind` and `os`), else from the device name: laptops → Windows 11 laptops; servers → Windows Server servers; tablets, handhelds and phones → Android; anything else → Windows 11 desktops. Cloud services are one group.
+- Retest (2026 rules as described to us): every unit that failed is checked again, plus a new random sample of different devices from the same groups (the same devices only where a group has no others). A second failure: no CE Plus, and the Cyber Essentials certificate is lost too.
+- Seeded: the sample code (6 characters) replays the same sample and retest. Second failure text: “Cyber Essentials certificate also lost”.
+
 **Intro: Cyber Essentials Plus**
 
 > Cyber Essentials is a questionnaire you answer about your own business. Cyber Essentials Plus checks that the answers are true. An independent assessor tests your systems hands-on: they scan what your business shows to the internet, and then look at a sample of your devices and cloud accounts.
@@ -1476,7 +1486,7 @@ C1 checklist:
 
 **C2 intro:** The assessor works through five tests. For each, look at what they found and decide: pass or fail? Then check your answers. The assessor walks the factory to each device as you go.
 
-**C2 sample note:** The assessor picked these devices at random from your in-scope list. You didn't choose them, and the retest will pick others.
+**C2 sample note:** The assessor picked these devices at random from each group of your in-scope devices. You didn't choose them. Type a sample code to replay the same sample, or re-roll for a new one.
 
 **CEP-01 · External scan**
 
@@ -1511,7 +1521,7 @@ C1 checklist:
 **C3 intro:** Some tests failed. You get a chance to fix them before the assessor comes back. Your IT time is limited, so pick one fix for each failure.
 
 C3 rules:
-- The retest covers the devices that were sampled before, plus a new random sample of different devices. Fixing only the devices the assessor saw won't pass.
+- The retest checks every device that failed, plus a new random sample of different devices from the same groups. Fixing only the devices the assessor saw may not pass: the new sample can land on the ones you didn't fix.
 - A second failure means no Cyber Essentials Plus, and under the 2026 rules you lose your Cyber Essentials certificate too. Check the current rules with your certification body.
 
 Budget label: Days of IT time before the retest

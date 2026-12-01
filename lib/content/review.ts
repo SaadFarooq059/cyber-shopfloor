@@ -132,6 +132,18 @@ export function buildContentReview(content: Content): string {
 
   const pl = content.plus;
   out.push('', '### Module C wording — `content/plus.json`', '', '- ☐ Reviewed (check against the current NCSC Cyber Essentials Plus test specification)', '');
+  out.push(
+    '**Sampling rule (ASSUMPTION, to confirm)** — ☐ Reviewed',
+    '',
+    `> ${pl.sampling.assumption}`,
+    '',
+    `- Table: ${pl.sampling.table.map((r, i, t) => `${i ? t[i - 1]!.upTo + 1 : 1}${r.upTo >= 100000 ? '+' : r.upTo === (i ? t[i - 1]!.upTo + 1 : 1) ? '' : `–${r.upTo}`} → ${r.sample}`).join(', ')}`,
+    `- Weaknesses per unit: ${pl.sampling.weaknessNote}`,
+    '- Groups: type and operating system from the company model (`plus.devices[].kind` and `os`), else from the device name: laptops → Windows 11 laptops; servers → Windows Server servers; tablets, handhelds and phones → Android; anything else → Windows 11 desktops. Cloud services are one group.',
+    '- Retest (2026 rules as described to us): every unit that failed is checked again, plus a new random sample of different devices from the same groups (the same devices only where a group has no others). A second failure: no CE Plus, and the Cyber Essentials certificate is lost too.',
+    `- Seeded: the sample code (6 characters) replays the same sample and retest. Second failure text: “${pl.retest.certificateLost}”.`,
+    '',
+  );
   out.push(`**Intro: ${pl.intro.title}**`, '', ...pl.intro.paragraphs.map((p) => `> ${p}\n`), 'Key points:', ...pl.intro.keyPoints.map((k) => `- ${k}`), '');
   out.push(`**C1 intro:** ${pl.prepare.intro}`, '', 'C1 checklist:', ...Object.entries(pl.prepare.checklist).map(([k, v]) => `- ${k}: ${v}`), '');
   for (const q of pl.prepare.questions) {

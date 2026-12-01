@@ -65,7 +65,7 @@ export function PlusIntro() {
           </h2>
           {available ? (
             <p className="mt-1 text-muted">
-              {allUnits.length} in-scope devices, of which the assessor samples {sampleSize(company)}. Results follow{' '}
+              {allUnits.length} in-scope devices, of which the assessor samples {sampleSize(company, text.sampling.table)} (a random pick from every group of the same type and operating system). Results follow{' '}
               {bPlayed ? (
                 <>
                   your fixes in{' '}

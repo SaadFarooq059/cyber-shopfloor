@@ -1,12 +1,17 @@
 /**
  * Module C — Cyber Essentials Plus (SPEC §17). Pure functions, no React, so they can be unit tested.
  *
- * Results come from Module B: a check linked to a finding fails while that finding is unfixed or fixed
- * "ineffectively" in B2. If Module B wasn't played, the company model's default state applies.
- * The assessor samples individual device units (a "Finance PCs (x3)" asset is three units), so the retest's new
- * random sample can land on units the first sample missed.
+ * The sample is real: the assessor groups the in-scope devices by type and operating system (plus cloud services as
+ * their own group) and picks at random from every group, more from bigger groups (content/plus.json → sampling).
+ * The randomness is seeded, and the seed is shown as a sample code that replays the same sample.
+ *
+ * Results follow device state: a check linked to a Module B finding fails while that finding is unfixed or fixed
+ * "ineffectively" (if Module B wasn't played, the company model's default state applies). A weakness affects some
+ * or all of a device type's units (a "Finance PCs (x3)" asset is three units), chosen once per company, so a sample
+ * can miss it: weaknesses on devices that weren't sampled are not found on the day.
  */
 import type { Company, PlusCloud, PlusDevice, PlusService, PlusUpdate } from '@/lib/schema/company';
+import type { PlusContent } from '@/lib/schema/modules';
 import type { Fixes } from './essentials';
 
 export const PLUS_TESTS = ['CEP-01', 'CEP-02', 'CEP-03', 'CEP-04', 'CEP-05'] as const;
@@ -19,9 +24,9 @@ export type PlusSheet = { rows: Record<string, { action: string; owner: string; 
 
 /** Saved Module C progress for one company. */
 export type PlusProgress = {
-  /** Seeds the assessor's random samples; set when the assessment starts. */
+  /** Seeds the assessor's random samples (shown as the sample code); set when the assessment starts. */
   seed?: number;
-  /** The assessor's sample (unit keys), fixed when the assessment starts. */
+  /** Legacy: the sample used to be saved; it is now always worked out from the seed. */
   sample?: string[];
   /** C1 answers: question id → choice id. */
   c1: Record<string, string>;
@@ -51,45 +56,144 @@ export function rng(seed: number): () => number {
   };
 }
 
-export type Unit = { key: string; deviceId: string; assetId: string; n: number; of: number; label: string };
+/** A stable number from text (FNV-1a), for choices that must not depend on the sample. */
+export function hashText(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return h >>> 0;
+}
 
-/** Every individual in-scope end-user device the assessor could pick. */
+// Sample codes: 6 characters of Crockford base32 (no I, L, O or U), so a trainer can read one out and type it in.
+const CODE = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const SEED_LIMIT = 2 ** 30;
+export function sampleCode(seed: number): string {
+  let n = seed % SEED_LIMIT;
+  let out = '';
+  for (let i = 0; i < 6; i++) {
+    out = CODE[n % 32] + out;
+    n = Math.floor(n / 32);
+  }
+  return out;
+}
+/** Reads a sample code (case and look-alike letters forgiven). Null if it isn't one. */
+export function parseSampleCode(code: string): number | null {
+  const c = code.trim().toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  if (!/^[0-9A-HJKMNP-TV-Z]{6}$/.test(c)) return null;
+  return [...c].reduce((n, ch) => n * 32 + CODE.indexOf(ch), 0);
+}
+export const randomSeed = () => Math.floor(Math.random() * SEED_LIMIT);
+
+export type DeviceKind = 'desktop' | 'laptop' | 'tablet' | 'handheld' | 'phone' | 'server';
+export type Unit = {
+  key: string;
+  kind: 'device' | 'cloud';
+  /** Plus device id, or Plus cloud id. */
+  deviceId: string;
+  assetId: string;
+  n: number;
+  of: number;
+  label: string;
+  /** Sampling group: type and operating system ("Windows 11 desktops"), or "Cloud services". */
+  group: string;
+};
+
+const KIND_WORDS: { re: RegExp; kind: DeviceKind }[] = [
+  { re: /laptop|notebook/i, kind: 'laptop' },
+  { re: /server/i, kind: 'server' },
+  { re: /tablet|ipad/i, kind: 'tablet' },
+  { re: /handheld|scanner/i, kind: 'handheld' },
+  { re: /phone|mobile/i, kind: 'phone' },
+];
+const PLURAL: Record<DeviceKind, string> = { desktop: 'desktops', laptop: 'laptops', tablet: 'tablets', handheld: 'handhelds', phone: 'phones', server: 'servers' };
+const DEFAULT_OS: Record<DeviceKind, string> = { desktop: 'Windows 11', laptop: 'Windows 11', server: 'Windows Server', tablet: 'Android', handheld: 'Android', phone: 'Android' };
+
+/** Type and operating system of a Plus device: its own, else worked out from the asset's name and category. */
+export function deviceGroup(company: Company, d: PlusDevice): { kind: DeviceKind; os: string; label: string } {
+  const a = company.assets.find((x) => x.id === d.assetId);
+  const kind: DeviceKind = d.kind ?? KIND_WORDS.find((w) => w.re.test(a?.name ?? ''))?.kind ?? (a?.category === 'Mobile' ? 'tablet' : 'desktop');
+  const os = d.os ?? DEFAULT_OS[kind];
+  return { kind, os, label: `${os} ${PLURAL[kind]}` };
+}
+
+export const CLOUD_GROUP = 'Cloud services';
+
+/** Every in-scope end-user device unit and cloud service the assessor could pick, with its group. */
 export function units(company: Company): Unit[] {
   const plus = company.plus;
   if (!plus) return [];
-  return plus.devices.flatMap((d) => {
+  const devices = plus.devices.flatMap((d) => {
     const name = (company.assets.find((a) => a.id === d.assetId)?.name ?? d.assetId).replace(/\s*\(x\d+\)\s*$/i, '');
-    return Array.from({ length: d.units }, (_, i) => ({
+    const group = deviceGroup(company, d).label;
+    return Array.from({ length: d.units }, (_, i): Unit => ({
       key: `${d.id}#${i + 1}`,
+      kind: 'device',
       deviceId: d.id,
       assetId: d.assetId,
       n: i + 1,
       of: d.units,
       label: d.units > 1 ? `${name} · unit ${i + 1} of ${d.units}` : name,
+      group,
     }));
   });
+  const cloud = plus.cloud.map((c): Unit => ({ key: `cloud:${c.id}`, kind: 'cloud', deviceId: c.id, assetId: c.assetId, n: 1, of: 1, label: company.assets.find((a) => a.id === c.assetId)?.name ?? c.assetId, group: CLOUD_GROUP }));
+  return [...devices, ...cloud];
 }
 
-/** How many units the assessor samples: the model's own figure, else about a fifth, at least 3. */
-export function sampleSize(company: Company): number {
-  const all = units(company).length;
-  return Math.min(all, company.plus?.sampleSize ?? Math.max(3, Math.ceil(all / 5)));
+export type SampleTable = PlusContent['sampling']['table'];
+/** Default sizes (content/plus.json overrides): 1 → 1, 2–5 → 2, 6–19 → 3, 20–60 → 4, more → 5. */
+export const DEFAULT_TABLE: SampleTable = [
+  { upTo: 1, sample: 1 },
+  { upTo: 5, sample: 2 },
+  { upTo: 19, sample: 3 },
+  { upTo: 60, sample: 4 },
+  { upTo: 100000, sample: 5 },
+];
+export const groupSampleSize = (count: number, table: SampleTable = DEFAULT_TABLE) => Math.min(count, (table.find((r) => count <= r.upTo) ?? table[table.length - 1]!).sample);
+
+export type Group = { label: string; units: Unit[]; size: number };
+export function groups(company: Company, table: SampleTable = DEFAULT_TABLE): Group[] {
+  const by = new Map<string, Unit[]>();
+  for (const u of units(company)) by.set(u.group, [...(by.get(u.group) ?? []), u]);
+  return [...by].map(([label, list]) => ({ label, units: list, size: groupSampleSize(list.length, table) }));
 }
 
-/**
- * Draws `size` different units at random, never from `exclude`. `mustInclude` units (if eligible) go in first:
- * the simulation uses this so a sample always gives the learner something to find (a real sample is just random).
- */
-export function drawSample(all: Unit[], seed: number, size: number, exclude: string[] = [], mustInclude: string[] = []): string[] {
-  const pool = all.filter((u) => !exclude.includes(u.key));
+/** How many units the assessor samples in total. */
+export function sampleSize(company: Company, table: SampleTable = DEFAULT_TABLE): number {
+  return groups(company, table).reduce((n, g) => n + g.size, 0);
+}
+
+/** Picks `size` different units of a group at random, avoiding `exclude` while others are left. */
+function pick(list: Unit[], size: number, r: () => number, exclude: Set<string> = new Set()): Unit[] {
+  const fresh = list.filter((u) => !exclude.has(u.key));
+  const pool = fresh.length >= size ? fresh : [...fresh, ...list.filter((u) => exclude.has(u.key))];
+  return pool.map((u) => ({ u, k: r() })).sort((a, b) => a.k - b.k).slice(0, size).map((x) => x.u);
+}
+
+export type SampleEntry = { key: string; group: string; groupCount: number; groupPicked: number; reason: string };
+
+/** The assessor's sample for a seed: a random pick from every group. Same seed, same sample. */
+export function drawSample(company: Company, seed: number, table: SampleTable = DEFAULT_TABLE, exclude: string[] = []): SampleEntry[] {
   const r = rng(seed);
-  const shuffled = pool.map((u) => ({ u, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.u.key);
-  const forced = mustInclude.filter((k) => shuffled.includes(k));
-  const out = [...new Set([...forced, ...shuffled])].slice(0, Math.min(size, pool.length));
-  // Keep the order stable for display: by device, then unit number.
-  const order = new Map(all.map((u, i) => [u.key, i]));
-  return out.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  const ex = new Set(exclude);
+  const order = new Map(units(company).map((u, i) => [u.key, i]));
+  return groups(company, table)
+    .flatMap((g) =>
+      pick(g.units, g.size, r, ex).map((u) => ({
+        key: u.key,
+        group: g.label,
+        groupCount: g.units.length,
+        groupPicked: g.size,
+        reason:
+          g.units.length === 1
+            ? `The only one of its kind (${g.label}), so it is always tested.`
+            : `Chosen at random: 1 of ${g.units.length} ${g.label}${g.size > 1 ? ` (${g.size} picked from this group)` : ''}.`,
+      })),
+    )
+    .sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
 }
+
+/** The keys of the assessor's sample for a seed. */
+export const assessmentSample = (company: Company, seed: number, table: SampleTable = DEFAULT_TABLE): string[] => drawSample(company, seed, table).map((e) => e.key);
 
 // ---------- Results ----------
 
@@ -142,8 +246,8 @@ export type PlusItem = {
 const assetName = (company: Company, id?: string) => company.assets.find((a) => a.id === id)?.name ?? id ?? '';
 const RATING = { low: 'low', medium: 'medium', high: 'high', critical: 'critical' } as const;
 
-function serviceItem(company: Company, s: PlusService, fixes: Fixes): PlusItem {
-  const result = checkResult(company, s, fixes);
+function serviceItem(company: Company, s: PlusService, fixes: Fixes, fixed?: UnitFixes): PlusItem {
+  const result = fixed?.['CEP-01'] === 'all' ? 'pass' : checkResult(company, s, fixes);
   return {
     key: `CEP-01:${s.id}`,
     test: 'CEP-01',
@@ -171,11 +275,37 @@ function patchReason(updates: PlusUpdate[]): string {
   return `Pass: nothing rated high or critical (CVSS 7.0 or more) has been waiting more than 14 days.${recent ? ` “${recent.title}” is serious but only ${recent.daysAvailable} days old, so it’s still inside the limit.` : ''} Lower-rated updates don’t fail the test on their own.`;
 }
 
-function deviceItems(company: Company, d: PlusDevice, unit: Unit, fixes: Fixes): PlusItem[] {
-  const p = checkResult(company, d.patching, fixes);
+type CheckName = 'patching' | 'malware' | 'separation';
+const CHECK_TEST: Record<CheckName, PlusTestId> = { patching: 'CEP-02', malware: 'CEP-03', separation: 'CEP-05' };
+
+/** Units fixed in C3 on top of Module B, per test: every unit ('all'), or just these unit keys. */
+export type UnitFixes = Partial<Record<PlusTestId, 'all' | Set<string>>>;
+const isFixed = (fixed: UnitFixes | undefined, test: PlusTestId, key: string) => {
+  const f = fixed?.[test];
+  return f === 'all' || !!f?.has(key);
+};
+
+/**
+ * Which units of a device type carry a weakness while its check fails. Missing updates and switched-off malware
+ * protection affect about half the units by default; admin rights affect them all (a company model can say how
+ * many). Which ones is fixed per company, never by the sample, so the sample can miss them.
+ */
+export function affectedUnits(company: Company, d: PlusDevice, check: CheckName, fixes: Fixes): Set<number> {
+  if (checkResult(company, d[check], fixes) === 'pass') return new Set();
+  const n = Math.min(d.units, d[check].affectedUnits ?? (check === 'separation' || d.units <= 1 ? d.units : Math.ceil(d.units / 2)));
+  const r = rng(hashText(`${company.id}|${d.id}|${check}`));
+  const order = Array.from({ length: d.units }, (_, i) => ({ i: i + 1, k: r() }))
+    .sort((a, b) => a.k - b.k)
+    .map((x) => x.i);
+  return new Set(order.slice(0, n));
+}
+
+function deviceItems(company: Company, d: PlusDevice, unit: Unit, fixes: Fixes, fixed?: UnitFixes): PlusItem[] {
+  const state = (c: CheckName): Result => (affectedUnits(company, d, c, fixes).has(unit.n) && !isFixed(fixed, CHECK_TEST[c], unit.key) ? 'fail' : 'pass');
+  const p = state('patching');
   const updates = p === 'fail' ? d.patching.updates : d.patching.updates.filter((u) => !breaksPatchRule(u));
-  const m = checkResult(company, d.malware, fixes);
-  const s = checkResult(company, d.separation, fixes);
+  const m = state('malware');
+  const s = state('separation');
   const email: MalwareOutcome = m === 'fail' ? d.malware.emailOnFail : 'delivered';
   const browser: MalwareOutcome = m === 'fail' ? d.malware.browserOnFail : 'blocked';
   const base = { label: unit.label, assetId: d.assetId, unitKey: unit.key, deviceId: d.id };
@@ -216,8 +346,8 @@ function deviceItems(company: Company, d: PlusDevice, unit: Unit, fixes: Fixes):
   ];
 }
 
-function cloudItem(company: Company, c: PlusCloud, fixes: Fixes): PlusItem {
-  const r = checkResult(company, c, fixes);
+function cloudItem(company: Company, c: PlusCloud, fixes: Fixes, fixed?: UnitFixes): PlusItem {
+  const r = isFixed(fixed, 'CEP-04', `cloud:${c.id}`) ? 'pass' : checkResult(company, c, fixes);
   const normal = r === 'fail' ? c.normalPromptedOnFail : true;
   const admin = r === 'fail' ? c.adminPromptedOnFail : true;
   return {
@@ -225,6 +355,7 @@ function cloudItem(company: Company, c: PlusCloud, fixes: Fixes): PlusItem {
     test: 'CEP-04',
     label: assetName(company, c.assetId),
     assetId: c.assetId,
+    unitKey: `cloud:${c.id}`,
     result: normal && admin ? 'pass' : 'fail',
     evidence: { kind: 'mfa', normal, admin },
     reason:
@@ -235,17 +366,20 @@ function cloudItem(company: Company, c: PlusCloud, fixes: Fixes): PlusItem {
   };
 }
 
-/** Everything the assessor checks for one test, given the sample. */
-export function itemsForTest(company: Company, test: PlusTestId, sample: string[], fixes: Fixes): PlusItem[] {
+/**
+ * Everything the assessor checks for one test, given the sample: the external scan covers every service on the
+ * internet address; MFA is checked on the sampled cloud services; the device tests on the sampled device units.
+ */
+export function itemsForTest(company: Company, test: PlusTestId, sample: string[], fixes: Fixes, fixed?: UnitFixes): PlusItem[] {
   const plus = company.plus;
   if (!plus) return [];
-  if (test === 'CEP-01') return plus.services.map((s) => serviceItem(company, s, fixes));
-  if (test === 'CEP-04') return plus.cloud.map((c) => cloudItem(company, c, fixes));
+  if (test === 'CEP-01') return plus.services.map((s) => serviceItem(company, s, fixes, fixed));
+  if (test === 'CEP-04') return plus.cloud.filter((c) => sample.includes(`cloud:${c.id}`)).map((c) => cloudItem(company, c, fixes, fixed));
   const all = units(company);
   return sample.flatMap((key) => {
-    const unit = all.find((u) => u.key === key);
+    const unit = all.find((u) => u.key === key && u.kind === 'device');
     const device = unit && plus.devices.find((d) => d.id === unit.deviceId);
-    return unit && device ? deviceItems(company, device, unit, fixes).filter((i) => i.test === test) : [];
+    return unit && device ? deviceItems(company, device, unit, fixes, fixed).filter((i) => i.test === test) : [];
   });
 }
 
@@ -253,20 +387,24 @@ export function testResult(items: PlusItem[]): Result {
   return items.some((i) => i.result === 'fail') ? 'fail' : 'pass';
 }
 
-/** Units whose device would fail at least one device test right now. */
-export function failingUnits(company: Company, fixes: Fixes, tests: PlusTestId[] = DEVICE_TESTS): string[] {
-  const all = units(company);
-  return all
-    .filter((u) => tests.some((t) => itemsForTest(company, t, [u.key], fixes).some((i) => i.result === 'fail')))
+const SAMPLED_TESTS: PlusTestId[] = ['CEP-02', 'CEP-03', 'CEP-04', 'CEP-05'];
+
+/** Units (devices and cloud services) that would fail at least one sampled test right now. */
+export function failingUnits(company: Company, fixes: Fixes, tests: PlusTestId[] = SAMPLED_TESTS, fixed?: UnitFixes): string[] {
+  return units(company)
+    .filter((u) => tests.some((t) => itemsForTest(company, t, [u.key], fixes, fixed).some((i) => i.result === 'fail')))
     .map((u) => u.key);
 }
 
-/** The assessor's sample for C2. Includes at least one weak unit when there is one, so there is something to find. */
-export function assessmentSample(company: Company, seed: number, fixes: Fixes): string[] {
-  const all = units(company);
-  const weak = failingUnits(company, fixes);
-  const pick = weak.length ? [weak[Math.floor(rng(seed ^ 0x9e3779b9)() * weak.length)] as string] : [];
-  return drawSample(all, seed, sampleSize(company), [], pick);
+export type HiddenWeakness = { key: string; label: string; assetId: string; group: string; items: PlusItem[] };
+
+/** Weaknesses on units that weren't tested: not found on the day, but still a risk (and a retest could find them). */
+export function hiddenWeaknesses(company: Company, fixes: Fixes, tested: string[], fixed?: UnitFixes): HiddenWeakness[] {
+  const seen = new Set(tested);
+  return units(company)
+    .filter((u) => !seen.has(u.key))
+    .map((u) => ({ key: u.key, label: u.label, assetId: u.assetId, group: u.group, items: SAMPLED_TESTS.flatMap((t) => itemsForTest(company, t, [u.key], fixes, fixed)).filter((i) => i.result === 'fail') }))
+    .filter((h) => h.items.length > 0);
 }
 
 // ---------- C3 retest ----------
@@ -278,56 +416,77 @@ export type RetestOutcome = {
   option?: RetestOption;
   result: Result;
   explanation: string;
-  /** Device tests: units in the new sample that still fail. */
+  /** Units checked at the retest that still fail this test. */
   stillFailing: string[];
+  /** Units not checked at the retest that still have this weakness (passed by luck, if the test passed). */
+  missed: string[];
 };
 
-export type RetestReport = { newSample: string[]; outcomes: RetestOutcome[]; awarded: boolean };
+export type RetestReport = {
+  /** New random sample of different devices from the same groups. */
+  newSample: SampleEntry[];
+  /** Units that failed the first time, checked again. */
+  originalFailures: string[];
+  /** Everything checked at the retest. */
+  checked: string[];
+  fixed: UnitFixes;
+  items: Record<PlusTestId, PlusItem[]>;
+  outcomes: RetestOutcome[];
+  awarded: boolean;
+  /** 2026 rules: failing the retest means the Cyber Essentials certificate goes too. */
+  certificateLost: boolean;
+};
+
+/** The retest's own seed, from the assessment's (so a sample code replays the retest too). */
+export const retestSeed = (seed: number) => hashText(`retest:${seed}`) % SEED_LIMIT;
+
+/** What the C3 fixes change on the devices: everywhere (best), only the units that were sampled, or nothing. */
+export function retestFixes(sample: string[], failed: PlusTestId[], choices: Partial<Record<PlusTestId, string>>, options: Record<PlusTestId, RetestOption[]>): UnitFixes {
+  const out: UnitFixes = {};
+  for (const t of failed) {
+    const v = options[t].find((o) => o.id === choices[t])?.verdict;
+    out[t] = v === 'best' ? 'all' : v === 'sampleOnly' ? new Set(sample) : new Set();
+  }
+  return out;
+}
 
 /**
- * Retest (2026 rules): the assessor checks the original sample PLUS a new random sample of different devices.
- * - best: the fix covers every in-scope device or account, so it passes.
- * - sampleOnly: only the originally sampled units were fixed; any other affected unit in the new sample fails.
- * - ineffective (or no choice): the failure is still there.
+ * Retest (2026 rules): the assessor checks every unit that failed, plus a new random sample of different devices
+ * from the same groups. Results follow the devices' state after the fixes: a fix to the sampled devices only passes
+ * if the new sample happens to miss the unfixed ones (which are then still a risk). Nothing is forced.
  */
 export function evaluateRetest(
   company: Company,
   fixes: Fixes,
   seed: number,
-  originalSample: string[],
   failed: PlusTestId[],
   choices: Partial<Record<PlusTestId, string>>,
   options: Record<PlusTestId, RetestOption[]>,
+  table: SampleTable = DEFAULT_TABLE,
 ): RetestReport {
-  const all = units(company);
-  const chosen = (t: PlusTestId) => options[t].find((o) => o.id === choices[t]);
-  // Units still broken after a sample-only fix: affected units the first sample missed.
-  const leftBroken = (t: PlusTestId) =>
-    all.filter((u) => !originalSample.includes(u.key) && itemsForTest(company, t, [u.key], fixes).some((i) => i.result === 'fail')).map((u) => u.key);
-  // One new sample for the whole retest; a real random sample would often land on a missed unit, so the simulation includes one.
-  const forced = failed.filter((t) => DEVICE_TESTS.includes(t) && chosen(t)?.verdict === 'sampleOnly').map((t) => leftBroken(t)[0]).filter((k): k is string => !!k);
-  const newSample = drawSample(all, seed ^ 0x5bd1e995, sampleSize(company), originalSample, forced);
-
+  const sample = assessmentSample(company, seed, table);
+  const originalFailures = failingUnits(company, fixes, SAMPLED_TESTS.filter((t) => failed.includes(t))).filter((k) => sample.includes(k));
+  const newSample = drawSample(company, retestSeed(seed), table, sample);
+  const checked = [...new Set([...originalFailures, ...newSample.map((e) => e.key)])];
+  const fixed = retestFixes(sample, failed, choices, options);
+  const items = {} as Record<PlusTestId, PlusItem[]>;
+  for (const t of PLUS_TESTS) items[t] = failed.includes(t) ? itemsForTest(company, t, checked, fixes, fixed) : [];
   const outcomes: RetestOutcome[] = failed.map((test) => {
-    const option = chosen(test);
-    if (!option) return { test, result: 'fail', explanation: 'No fix was chosen, so the failure is still there at the retest.', stillFailing: [] };
-    if (option.verdict === 'best') return { test, option, result: 'pass', explanation: `${option.feedback} The original sample and the new devices all pass.`, stillFailing: [] };
-    if (option.verdict === 'sampleOnly' && DEVICE_TESTS.includes(test)) {
-      const broken = leftBroken(test).filter((k) => newSample.includes(k));
-      if (!broken.length) {
-        return {
-          test,
-          option,
-          result: 'pass',
-          explanation: 'It passed this time only because every affected device happened to be in the first sample. On a real site you can’t count on that.',
-          stillFailing: [],
-        };
-      }
-      return { test, option, result: 'fail', explanation: `${option.feedback} The new sample picked devices you didn’t fix.`, stillFailing: broken };
-    }
-    return { test, option, result: 'fail', explanation: option.feedback, stillFailing: [] };
+    const option = options[test].find((o) => o.id === choices[test]);
+    const failing = items[test].filter((i) => i.result === 'fail');
+    const stillFailing = [...new Set(failing.map((i) => i.unitKey ?? i.key))];
+    const missed = test === 'CEP-01' ? [] : failingUnits(company, fixes, [test], fixed).filter((k) => !checked.includes(k));
+    const result = testResult(items[test]);
+    let explanation: string;
+    if (!option) explanation = 'No fix was chosen, so the failure is still there at the retest.';
+    else if (result === 'pass' && missed.length) explanation = `Passed, but only because the new sample missed ${missed.length} device${missed.length === 1 ? '' : 's'} you didn't fix. They're still a risk.`;
+    else if (result === 'pass') explanation = `${option.feedback} Every device checked passed.`;
+    else if (option.verdict === 'sampleOnly') explanation = `${option.feedback} The new sample picked devices you didn't fix.`;
+    else explanation = option.feedback;
+    return { test, option, result, explanation, stillFailing, missed };
   });
-  return { newSample, outcomes, awarded: outcomes.every((o) => o.result === 'pass') };
+  const awarded = outcomes.every((o) => o.result === 'pass');
+  return { newSample, originalFailures, checked, fixed, items, outcomes, awarded, certificateLost: !awarded };
 }
 
 /** Fix budget for C3: enough for the best fix to every failed test, and nothing spare. */

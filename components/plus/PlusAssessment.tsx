@@ -21,7 +21,9 @@ const PlusScene = dynamic(() => import('./PlusScene'), { ssr: false, loading: ()
 /** C2 — assessment day: the assessor walks the factory; the learner judges each of the five tests (SPEC §17). */
 export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
   const plus = usePlus();
-  const { company, text, p, started, sample, allUnits, items, results, update, start, available, allChecked, failed, bPlayed } = plus;
+  const { company, text, p, started, sample, entries, code, allUnits, items, results, update, start, replay, available, allChecked, failed, bPlayed, hidden } = plus;
+  const [codeInput, setCodeInput] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [test, setTest] = useState<PlusTestId>(PLUS_TESTS.find((t) => !p.checked[t]) ?? 'CEP-01');
   const [activeAsset, setActiveAsset] = useState<string | null | undefined>(undefined);
   const panel = useRef<HTMLHeadingElement>(null);
@@ -32,8 +34,51 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
   /** New sample: the spotlight picks it, then the current test's check plays. */
   const begin = () => {
     start();
+    setCodeError(null);
     push({ kind: 'sample' }, { kind: 'test', test });
   };
+  /** Replays the sample for a typed code (the trainer reads it out, everyone gets the same devices). */
+  const applyCode = () => {
+    if (!replay(codeInput)) {
+      setCodeError('That isn’t a sample code: 6 letters and numbers, like 7K2QXM.');
+      return;
+    }
+    setCodeError(null);
+    setCodeInput('');
+    push({ kind: 'sample' }, { kind: 'test', test });
+  };
+  const codeForm = (
+    <form
+      className="mt-3 flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        applyCode();
+      }}
+    >
+      <label className="block">
+        <span className="text-sm font-semibold">Replay a sample code</span>
+        <input
+          className="field mono mt-1 w-40 uppercase"
+          value={codeInput}
+          onChange={(e) => setCodeInput(e.target.value)}
+          maxLength={8}
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={!!codeError}
+          aria-describedby={codeError ? 'code-error' : undefined}
+          placeholder="e.g. 7K2QXM"
+        />
+      </label>
+      <button type="submit" className="btn btn-sm" disabled={!codeInput.trim()}>
+        Use this code
+      </button>
+      {codeError && (
+        <p id="code-error" className="w-full text-sm font-semibold text-bad" role="alert">
+          {codeError}
+        </p>
+      )}
+    </form>
+  );
   const list = items[test];
   const checked = !!p.checked[test];
   const t = text.tests[test];
@@ -104,10 +149,13 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
       {!started ? (
         <div className="mt-6 max-w-2xl border border-border-strong bg-surface p-4">
           <p className="font-semibold">The assessor is on site.</p>
-          <p className="mt-1 text-muted">They’ll pick devices at random from your {allUnits.length} in-scope devices, then run the five tests.</p>
+          <p className="mt-1 text-muted">
+            They’ll group your {allUnits.length} in-scope devices and cloud services by type and operating system, pick at random from every group, then run the five tests.
+          </p>
           <button type="button" className="btn btn-primary mt-3" onClick={begin}>
             Let the assessor pick the sample
           </button>
+          {codeForm}
         </div>
       ) : (
         <FullScreenRoot label="The assessment" shortcut={presenter ? 'shift+f' : 'f'} className="mt-6 [&>[data-fs-panel]>div]:mt-0">
@@ -119,19 +167,31 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
               </div>
               <div className="mt-3 border border-border bg-surface">
                 <div className="panel-h">
-                  <h2 className="eyebrow">The assessor’s sample · {sample.length} devices</h2>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={begin}>
-                    New sample
-                  </button>
+                  <h2 className="eyebrow">
+                    The assessor’s sample · {sample.length} of {allUnits.length}
+                  </h2>
+                  <p className="mono text-sm font-bold" data-testid="sample-code">
+                    Sample code <span className="border-2 border-fg bg-brand px-1.5 text-brand-fg">{code}</span>
+                  </p>
                 </div>
-                <ul className="mono px-3 py-2 text-sm">
-                  {sample.map((k) => (
-                    <li key={k} className="py-0.5">
-                      {allUnits.find((u) => u.key === k)?.label}
+                <ul className="px-3 py-2 text-sm" data-testid="sample-list">
+                  {entries.map((e) => (
+                    <li key={e.key} className="border-b border-border py-1 last:border-b-0">
+                      <span className="mono font-semibold">{allUnits.find((u) => u.key === e.key)?.label}</span>
+                      <span className="block text-muted">{e.reason}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="border-t border-border px-3 py-2 text-sm text-muted">{text.assessment.sampleNote}</p>
+                <div className="border-t border-border px-3 py-2">
+                  <p className="text-sm text-muted">{text.assessment.sampleNote}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button type="button" className="btn btn-sm" onClick={begin}>
+                      Re-roll sample
+                    </button>
+                    <span className="text-xs text-muted">Re-rolling or replaying clears your answers on this page.</span>
+                  </div>
+                  {codeForm}
+                </div>
               </div>
             </div>
   
@@ -223,6 +283,12 @@ export function PlusAssessment({ presenter = false }: { presenter?: boolean }) {
                       ? `Failed: ${failed.map((f) => `${f} ${text.tests[f].title}`).join(', ')}. You can fix them and be retested.`
                       : 'In the simulation, Cyber Essentials Plus is awarded first time.'}
                   </p>
+                  {hidden.length > 0 && (
+                    <p className="mt-2 border-l-4 border-fg pl-2" data-testid="hidden-count">
+                      Not tested today: {hidden.length} device{hidden.length === 1 ? '' : 's'} outside the sample still {hidden.length === 1 ? 'has' : 'have'} weaknesses. The assessor didn’t see{' '}
+                      {hidden.length === 1 ? 'it' : 'them'}, but a retest sample or an attacker could.
+                    </p>
+                  )}
                   {!presenter && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {failed.length > 0 && (

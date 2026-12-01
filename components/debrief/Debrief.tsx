@@ -13,7 +13,7 @@ import { IMPACT_KEYS } from '@/lib/schema/keys';
 import { awarenessSummaries, sessionMeters } from '@/lib/engine/progress';
 import { worstVerdict } from '@/lib/engine/run';
 import { budgetFor, budgetUsed, controlReadiness } from '@/lib/engine/essentials';
-import { evaluateRetest, PLUS_TESTS } from '@/lib/engine/plus';
+import { PLUS_TESTS } from '@/lib/engine/plus';
 import { usePlus } from '@/components/plus/usePlus';
 import { usePlayableGames } from '@/components/games/usePlayableGames';
 import { resultItems, scoreGame } from '@/lib/games/engine';
@@ -226,11 +226,10 @@ export function Debrief() {
 
 /** Module C results: C1 choices, C2 judgements and results per test, and the retest outcome. */
 function PlusDebrief() {
-  const { company, text, p, available, started, items, results, failed, fixes, sample, options } = usePlus();
+  const { text, p, available, started, items, results, retest: report } = usePlus();
   const c1 = text.prepare.questions.map((q) => ({ q, c: q.choices.find((c) => c.id === p.c1[q.id]) })).filter((x) => x.c);
   const judged = PLUS_TESTS.flatMap((t) => (p.checked[t] ? items[t] : []));
   const right = judged.filter((i) => p.judgements[i.key] === i.result).length;
-  const report = p.retestDone && p.seed !== undefined ? evaluateRetest(company, fixes, p.seed, sample, failed, p.retest, options) : null;
   return (
     <Section mark="C" id="mod-c" title="Module C: Cyber Essentials Plus">
       {!available ? (

@@ -66,7 +66,9 @@ test('Module C results follow Module B: fixing the MFA finding makes CEP-04 pass
   await page.getByRole('button', { name: /Cloud & Remote Working/ }).click();
   await page.getByRole('radio', { name: /Enforce MFA for every user account/ }).first().check();
   await page.goto('/plus/assessment/');
-  await page.getByRole('button', { name: 'Let the assessor pick the sample' }).click();
+  // A sample code whose sample includes the email service (MFA is checked on the sampled cloud services).
+  await page.getByLabel('Replay a sample code').fill('000001');
+  await page.getByRole('button', { name: 'Use this code' }).click();
   await page.getByRole('group', { name: 'Tests' }).getByRole('button', { name: /CEP-04/ }).click();
   const m365 = page.locator('#main fieldset').filter({ hasText: 'Email & office suite (cloud)' });
   await expect(m365.getByText('Normal account')).toBeVisible();
