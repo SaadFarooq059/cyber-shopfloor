@@ -183,6 +183,24 @@ export function buildContentReview(content: Content): string {
     ),
     '',
   );
+  out.push(
+    `**Built-in ${d.sheet.title}** — our own wording from the NCSC Requirements for IT Infrastructure v3.3, not IASME question text. ☐ Reviewed`,
+    '',
+    `> ${d.sheet.intro}`,
+    '',
+    'Shown at the top:',
+    ...d.sheet.flags.map((f) => `- ${f.kind === 'autoFail' ? 'Automatic fail' : 'Must meet'}: ${f.text}`),
+    '',
+  );
+  for (const sec of d.sections) {
+    out.push(`*${sec.prefixes[0]} – ${sec.title}*`, '');
+    for (const c of d.checks.filter((k) => k.section === sec.id)) {
+      const flag = c.autoFail ? ` **[automatic fail: ${d.autoFailTopics.find((t) => t.id === c.autoFail)?.label}]**` : c.mustMeet ? ' **[must meet]**' : '';
+      const how = c.prefill.kind === 'findings' ? `findings${c.prefill.control ? ` (${c.prefill.control})` : ''} matching “${c.prefill.match}”${c.prefill.question ? `; own company: question “${c.prefill.question}”` : ''}` : c.prefill.kind === 'scope' ? `scope decisions${c.prefill.category ? ` (${c.prefill.category})` : ''}` : c.prefill.kind === 'board' ? 'the board-level person' : 'not pre-filled (needs checking)';
+      out.push(`- \`${c.id}\`${flag}: ${c.text} — evidence: ${c.evidence} — pre-filled from: ${how}`);
+    }
+    out.push('');
+  }
 
   const r = content.resources;
   out.push('### Official resources — `content/resources.json` (SPEC §19.4)', '', '- ☐ Reviewed (URLs checked by `node scripts/dev/check-resources.mjs`)', '');

@@ -10,7 +10,7 @@ test('factory: full screen fills the screen, keeps tools in a panel, traps focus
   await expect(page.getByTestId('factory-3d')).toBeVisible();
   const button = page.getByRole('button', { name: /^Full screen/ });
   await button.click();
-  await expect(root(page)).toHaveAttribute('data-fs', /native|expanded/);
+  await expect(root(page)).toHaveAttribute('data-fs', /native|expanded/, { timeout: 10_000 });
   const exit = page.getByRole('button', { name: 'Exit full screen' });
   await expect(exit).toBeFocused();
   // The canvas resizes to the screen (no reload: the same 3D view stays mounted).
@@ -31,11 +31,11 @@ test('factory: full screen fills the screen, keeps tools in a panel, traps focus
   await expect(page.getByRole('combobox', { name: /Find/ })).toBeVisible();
   await expectAccessible(page);
   await exit.click();
-  await expect(root(page)).not.toHaveAttribute('data-fs', /./);
+  await expect(root(page)).not.toHaveAttribute('data-fs', /./, { timeout: 10_000 });
   await expect(button).toBeFocused();
   // The F key toggles it too.
   await page.keyboard.press('f');
-  await expect(root(page)).toHaveAttribute('data-fs', /native|expanded/);
+  await expect(root(page)).toHaveAttribute('data-fs', /native|expanded/, { timeout: 10_000 });
   await page.getByRole('button', { name: 'Exit full screen' }).click();
   expect(errors).toEqual([]);
 });

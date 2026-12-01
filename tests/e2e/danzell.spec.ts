@@ -68,3 +68,56 @@ test('Danzell: upload, automatic-fail first, notes kept (text never stored), wor
   expect(errors).toEqual([]);
   expect(external, 'requests to other sites').toEqual([]);
 });
+
+test('Danzell readiness sheet works without uploading anything: checks by section, flags first, owner and date, exports', async ({ page, baseURL }, info) => {
+  const errors = trackErrors(page);
+  const external = trackExternalRequests(page, baseURL as string);
+  await page.goto('/essentials/');
+  await page.getByRole('link', { name: /Danzell readiness sheet/ }).first().click();
+  await expect(page).toHaveURL(/\/danzell\/$/);
+
+  const flags = page.getByRole('region', { name: 'Check these first' });
+  await expect(flags.getByText('Automatic fail')).toHaveCount(2);
+  await expect(flags.getByText('Must meet')).toHaveCount(1);
+  await expect(page.getByRole('heading', { level: 3, name: /^A6 – Security update management/ })).toBeVisible();
+  await expect(page.getByTestId('dz-check')).toHaveCount(29);
+  const os = page.locator('#chk-su-os-14');
+  await expect(os).toContainText('Automatic fail');
+  await expect(os).toContainText('Gap');
+  await expect(page.locator('#chk-su-supported')).toContainText('Must meet');
+  await expect(page.locator('#chk-ins-info')).toContainText('Not assessed');
+
+  await os.getByLabel(/^Owner/).fill('IT supplier');
+  await os.getByLabel(/^Target date/).fill('2027-01-10');
+  await os.getByLabel(/^Your status/).selectOption('ready');
+  await os.getByLabel(/^Your notes/).fill('Patch report requested');
+  await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible();
+  // Scan from the top: the sticky header would otherwise sit over whatever was just filled in.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the workbook (.xlsx)' }).click()]);
+  const f = info.outputPath('sheet.xlsx');
+  await d.saveAs(f);
+  const wb = XLSX.read(fs.readFileSync(f));
+  const rows = XLSX.utils.sheet_to_json<Record<string, string>>(wb.Sheets['Readiness sheet']!);
+  expect(rows).toHaveLength(29);
+  expect(rows.find((r) => String(r.Check).startsWith('High-risk or critical updates for operating systems'))).toMatchObject({
+    Section: 'A6 – Security update management',
+    'Your status': 'Ready',
+    Owner: 'IT supplier',
+    'Target date': '2027-01-10',
+    'Your notes': 'Patch report requested',
+  });
+  const about = XLSX.utils.sheet_to_json<string[]>(wb.Sheets.About!, { header: 1 });
+  expect(JSON.stringify(about)).toContain('iasme.co.uk');
+
+  await page.reload();
+  await expect(page.locator('#chk-su-os-14').getByLabel(/^Owner/)).toHaveValue('IT supplier');
+  // The readiness report includes the sheet.
+  await page.goto('/report/');
+  await expect(page.getByTestId('report-danzell-sheet')).toContainText('29 checks');
+  expect(errors).toEqual([]);
+  expect(external, 'requests to other sites').toEqual([]);
+});

@@ -279,7 +279,39 @@ function Danzell({ r }: { r: Report }) {
           s.evidence,
         ])}
       />
+      <DanzellSheet r={r} />
     </Section>
+  );
+}
+
+/** The built-in readiness sheet: counts, then the must-meet and automatic-fail checks and every gap, with owners. */
+function DanzellSheet({ r }: { r: Report }) {
+  const n = (st: string) => r.danzellSheet.filter((c) => c.status === st).length;
+  const shown = r.danzellSheet.filter((c) => c.flag || c.status === 'gap');
+  return (
+    <>
+      <h3 className="h3 mt-6">Danzell readiness sheet</h3>
+      <p className="mt-1 text-muted" data-testid="report-danzell-sheet">
+        {r.danzellSheet.length} checks: {n('ready')} ready, {n('gap')} {n('gap') === 1 ? 'gap' : 'gaps'}, {n('check')} needing checking. The must-meet and automatic-fail
+        checks, and every gap:
+      </p>
+      <Table
+        caption="Danzell readiness sheet: must-meet and automatic-fail checks, and gaps"
+        head={['Section', 'Check', 'Status', 'Owner', 'Target date']}
+        rows={shown.map((c) => [
+          c.section,
+          <span key="c">
+            {c.flag && <span className="badge badge-warn mr-1 h-auto whitespace-normal">{c.flag}</span>}
+            {c.check}
+          </span>,
+          <Pill key="p" tone={SECTION_TONE[c.status]}>
+            {DANZELL_STATUS[c.status]}
+          </Pill>,
+          c.owner || '—',
+          c.date || '—',
+        ])}
+      />
+    </>
   );
 }
 

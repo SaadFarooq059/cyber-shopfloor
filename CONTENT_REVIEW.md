@@ -1694,7 +1694,7 @@ Budget label: Days of IT time before the retest
 
 > Danzell is the official Cyber Essentials question set for applications from 27 April 2026, assessed against version 3.3 of the NCSC Requirements for IT Infrastructure. It is published by IASME, the Cyber Essentials delivery partner.
 
-> The simulator does not include the questions. Download the official Excel file from the IASME preview page and upload it here: it is read in your browser and matched to your readiness answers, section by section. Nothing is sent anywhere, and the question text is not saved or exported unless you choose to include it.
+> The simulator does not include the IASME questions. Work through the built-in readiness sheet below: our own checks, section by section, pre-filled from your readiness answers. When you have the official Excel file from the IASME preview page, you can upload it too: it is read in your browser and its questions appear under the matching sections. Nothing is sent anywhere, and the question text is not saved or exported unless you choose to include it.
 
 - Not certification: These are readiness notes to work from. The simulator never submits answers to IASME and does not answer the assessment for you: your organisation completes and declares its own answers.
 
@@ -1711,6 +1711,68 @@ Automatic-fail topics (matched by section and keywords; the booklet numbers only
 - Operating system and router/firewall firmware updates within 14 days (booklet: A6.4): High-risk or critical updates to operating systems and router or firewall firmware not installed within 14 days of release is an automatic fail. · section: A6 · keywords: 14 days, fourteen days + one of: operating system, firmware, router, firewall
 - Application updates within 14 days (booklet: A6.5): High-risk or critical updates to applications not installed within 14 days of release is an automatic fail. · section: A6 · keywords: 14 days, fourteen days + one of: application, apps, software
 - MFA on every cloud service account (booklet: A7.15, A7.16, A7.17): Cloud service accounts without MFA (where it is available) are an automatic fail. · section: A7 · keywords: multi-factor, mfa, two-factor, 2fa + one of: cloud, online service
+
+**Built-in Danzell readiness sheet** — our own wording from the NCSC Requirements for IT Infrastructure v3.3, not IASME question text. ☐ Reviewed
+
+> Work through these checks without uploading anything. They follow the sections of the Danzell question set (A1 to A8) and are written in our own words from the NCSC Requirements for IT Infrastructure v3.3. They are not the official questions: download those from IASME when you are ready to apply.
+
+Shown at the top:
+- Automatic fail: A6 Security update management: high-risk or critical updates installed within 14 days of release, for operating systems and router or firewall firmware, and for applications. Missing either is an automatic fail.
+- Automatic fail: A7 User access control: MFA on every account on every cloud service, wherever the service offers it. Missing it is an automatic fail.
+- Must meet: A6 Security update management: all software is licensed and still supported by its maker. Unsupported software must be removed, or kept out of scope on a separate network.
+
+*A1 – Your company*
+
+- `org-details`: Your organisation's registered name, number and address are correct and match what you will put on the application. — evidence: Companies House (or charity) record and your trading address — pre-filled from: not pre-filled (needs checking)
+- `org-signer`: Someone at board level (a director or equivalent) knows they will sign the declaration and has seen these notes. — evidence: Name and role of the board-level person who will sign — pre-filled from: the board-level person
+- `org-contact`: There is a named contact for the assessment who can answer questions about your IT, or who knows who can. — evidence: Contact name, email and phone number — pre-filled from: not pre-filled (needs checking)
+
+*A2 – Scope of assessment*
+
+- `scope-boundary`: You have decided what is in scope: the whole organisation, or a clearly separated part with its own network boundary. — evidence: A short scope statement and a network diagram showing the boundary — pre-filled from: scope decisions
+- `scope-devices`: Every computer, laptop, server, tablet and phone in scope is listed with its make, model and operating system, including staff-owned devices used for work. — evidence: A device list (from your device management tool or a spreadsheet) — pre-filled from: scope decisions
+- `scope-cloud`: Every cloud service the organisation uses is listed (email, file storage, accounts, ordering and so on): cloud services you use are always in scope. — evidence: A list of cloud services, with who manages each one — pre-filled from: scope decisions (Cloud)
+- `scope-home`: Devices used at home or on the move that reach organisation data are included, and are protected by their own firewall rather than the home router. — evidence: Who works from home or on the road, and how their devices are protected — pre-filled from: not pre-filled (needs checking)
+- `scope-ot`: Machines and production equipment are clearly in or out of scope, with the reasons written down. Where the boundary is unclear, take advice. — evidence: Scope decisions for machines and their controllers, with reasons (Module B, B1) — pre-filled from: scope decisions (OT)
+
+*A3 – Insurance*
+
+- `ins-info`: Find out whether your organisation can take up the cyber insurance offered with certification, and who would be the contact. This is information only and is not assessed. — evidence: Eligibility and the contact for any insurance included with certification — pre-filled from: not pre-filled (needs checking)
+
+*A4 – Firewalls*
+
+- `fw-boundary`: Every device in scope is protected by a firewall: a router or firewall at the edge of the office network, and the device's own firewall when it is used on other networks (home, public Wi-Fi). — evidence: Router or firewall make and model; screenshots of device firewalls switched on — pre-filled from: findings (firewalls) matching “firewall|boundary|port”; own company: question “firewall”
+- `fw-password`: The default admin password on every router and firewall has been changed to a strong, unique one. — evidence: When it was changed and who holds it — pre-filled from: findings matching “default (admin )?password”; own company: question “defaults”
+- `fw-remote-admin`: Router and firewall settings can't be changed from the internet, or, where that is needed, it is protected by MFA or limited to known addresses. — evidence: A screenshot of the remote management setting — pre-filled from: findings (firewalls) matching “remote admin”; own company: question “firewall”
+- `fw-inbound`: Each connection allowed in through the firewall has a business reason and was approved, and is removed when it's no longer needed. Supplier remote access is on only when needed, and supervised. — evidence: A list of open inbound rules and remote access, with who approved each — pre-filled from: findings (firewalls) matching “remote access|always on|inbound”; own company: question “remote”
+
+*A5 – Secure configuration*
+
+- `sc-defaults`: Default and easily guessed passwords on every device and service have been changed. — evidence: A record of default passwords changed, device by device — pre-filled from: findings matching “default (admin )?password”; own company: question “defaults”
+- `sc-unused`: Accounts, software and services that aren't needed have been removed or switched off. — evidence: What was removed or switched off, and when — pre-filled from: findings (secureConfiguration) matching “unused|unnecessary|not needed”; own company: question “defaults”
+- `sc-autorun`: Auto-run is off, so files on USB sticks or downloads don't open by themselves. — evidence: The auto-run setting on each type of device — pre-filled from: findings (secureConfiguration) matching “auto|usb”
+- `sc-lock`: Every device needs a PIN, password or fingerprint to unlock, and repeated wrong guesses are blocked or slowed down. — evidence: Device unlock settings (for example from your device management tool) — pre-filled from: findings (secureConfiguration) matching “screen lock|unlock”
+
+*A6 – Security update management*
+
+- `su-supported` **[must meet]**: All software in scope is licensed and still supported by its maker (still getting security updates). Anything unsupported is removed, or kept out of scope on a separate network. — evidence: Software list with versions and the maker's support end dates — pre-filled from: findings (securityUpdates) matching “unsupported|no longer supported|end of (life|support)”; own company: question “supported”
+- `su-os-14` **[automatic fail: Operating system and router/firewall firmware updates within 14 days]**: High-risk or critical updates for operating systems and for router or firewall firmware are installed within 14 days of release. — evidence: Update settings or a patch report showing install dates — pre-filled from: findings (securityUpdates) matching “updates? (paused|outstanding)|high-risk update|patch|firmware|14 days”; own company: question “updates”
+- `su-apps-14` **[automatic fail: Application updates within 14 days]**: High-risk or critical updates for applications (office software, browsers, PDF readers, design and other tools) are installed within 14 days of release. — evidence: Application update settings or a patch report — pre-filled from: findings (securityUpdates) matching “updates? (paused|outstanding)|high-risk update|patch|14 days”; own company: question “updates”
+- `su-auto`: Automatic updates are switched on wherever they can be. — evidence: Screenshots of automatic update settings on each type of device — pre-filled from: findings (securityUpdates) matching “updates? (paused|outstanding)|automatic”; own company: question “updates”
+
+*A7 – User access control*
+
+- `ua-mfa-cloud` **[automatic fail: MFA on every cloud service account]**: MFA is on for every account on every cloud service where the service offers it, including admin accounts. — evidence: Screenshots of the MFA setting for each cloud service, for normal and admin accounts — pre-filled from: findings (userAccessControl) matching “mfa|multi-factor|two-factor”; own company: question “mfa”
+- `ua-admin`: Admin rights are given only to people who need them, through a separate admin account that isn't used for email or web browsing. — evidence: A list of admin accounts, who holds each and why — pre-filled from: findings (userAccessControl) matching “admin”; own company: question “admin”
+- `ua-own-accounts`: Everyone has their own account for everyday work: no shared logins. — evidence: The user account list compared with the staff list — pre-filled from: findings (userAccessControl) matching “shared”
+- `ua-leavers`: New accounts are approved before they're created, and accounts are removed promptly when someone leaves or no longer needs them. — evidence: How accounts are requested, approved and removed, and the last check of old accounts — pre-filled from: findings (userAccessControl) matching “leaver|former|still (active|works)”
+- `ua-passwords`: Where passwords are used, they're long enough (at least 12 characters, or at least 8 with MFA or a block on common passwords) and repeated guessing is limited. — evidence: Your password rules and the lock-out or throttling settings — pre-filled from: not pre-filled (needs checking)
+
+*A8 – Malware protection*
+
+- `mp-on`: Malware protection is on and up to date on every device that supports it, and users can't switch it off (or apps are limited to an approved list). — evidence: Screenshots of malware protection on and up to date on each type of device — pre-filled from: findings (malwareProtection) matching “malware|anti-?virus”; own company: question “malware”
+- `mp-web`: Malware protection, or the web browser, checks files when they're opened and warns about or blocks known harmful websites. — evidence: The relevant protection or browser settings — pre-filled from: findings (malwareProtection) matching “malware|anti-?virus”; own company: question “malware”
+- `mp-apps`: Phones and tablets only install apps from the official app store or an approved list. — evidence: Device management settings or a note of how app installs are controlled — pre-filled from: not pre-filled (needs checking)
 
 ### Official resources — `content/resources.json` (SPEC §19.4)
 

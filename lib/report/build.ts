@@ -16,6 +16,7 @@ import { checkResult, PLUS_TESTS, type PlusTestId } from '@/lib/engine/plus';
 import { worstVerdict } from '@/lib/engine/run';
 import { questionForFinding } from '@/lib/own/readiness';
 import { sectionReadiness, type SectionReadiness } from '@/lib/danzell/sections';
+import { checkKey, checkReadiness } from '@/lib/danzell/checks';
 
 export type FindingStatus = 'open' | 'fixed' | 'partly' | 'ineffective';
 export const FINDING_STATUS: Record<FindingStatus, string> = { open: 'Open', fixed: 'Fixed', partly: 'Partly fixed', ineffective: 'Fix would not work' };
@@ -53,6 +54,8 @@ export type Report = {
   scope: { asset: string; area: string; type: string; decision: string; suggested: string }[];
   controls: { control: ControlKey; label: string; percent: number | null; findings: ReportFinding[] }[];
   danzell: SectionReadiness[];
+  /** The built-in Danzell readiness sheet: every check with the status (yours if you changed it), owner and date. */
+  danzellSheet: { section: string; check: string; flag: string; status: DanzellStatus; owner: string; date: string }[];
   plus: { available: boolean; tests: { id: PlusTestId; title: string; likely: 'pass' | 'fail'; reasons: string[] }[] };
   awareness: { id: string; title: string; outcome: string; flags: string; completed: string }[];
   plan: PlanRow[];
@@ -74,7 +77,7 @@ export function buildReport(input: {
   scenarios: Scenario[];
   essentials: Pick<Essentials, 'controls'>;
   plus: Pick<PlusContent, 'tests'>;
-  danzell: Pick<DanzellContent, 'sections'>;
+  danzell: Pick<DanzellContent, 'sections' | 'checks' | 'autoFailTopics'>;
   own?: Pick<OwnContent, 'questions' | 'labels'>;
   now?: Date;
 }): Report {
@@ -195,6 +198,23 @@ export function buildReport(input: {
     }),
     controls,
     danzell: sectionReadiness(company, progress, danzell, own),
+    danzellSheet: (() => {
+      const ready = new Map(checkReadiness(company, progress, danzell).map((c) => [c.id, c]));
+      const saved = progress.danzell;
+      return danzell.checks.map((c) => {
+        const sec = danzell.sections.find((s) => s.id === c.section)!;
+        const k = checkKey(c.id);
+        const suggested = ready.get(c.id)?.status ?? 'check';
+        return {
+          section: `${sec.prefixes[0]} – ${sec.title}`,
+          check: c.text,
+          flag: c.autoFail ? `Automatic fail: ${danzell.autoFailTopics.find((t) => t.id === c.autoFail)?.label ?? c.autoFail}` : c.mustMeet ? 'Must meet' : '',
+          status: suggested === 'notAssessed' ? suggested : (saved?.status[k] ?? suggested),
+          owner: saved?.owners?.[k] ?? '',
+          date: saved?.dates?.[k] ?? '',
+        };
+      });
+    })(),
     plus: { available: !!p, tests },
     awareness,
     plan,

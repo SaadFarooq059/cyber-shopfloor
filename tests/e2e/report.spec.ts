@@ -61,7 +61,7 @@ test('report: every section, editable plan, prints on A4, exports .xlsx and JSON
   const xp = info.outputPath('report.xlsx');
   await x.saveAs(xp);
   const wb = XLSX.read(fs.readFileSync(xp));
-  expect(wb.SheetNames).toEqual(['About', 'Company', 'Scope', 'Findings', 'Danzell readiness', 'CE Plus risks', 'Awareness', 'Action plan']);
+  expect(wb.SheetNames).toEqual(['About', 'Company', 'Scope', 'Findings', 'Danzell readiness', 'Danzell readiness sheet', 'CE Plus risks', 'Awareness', 'Action plan']);
   const about = XLSX.utils.sheet_to_json<string[]>(wb.Sheets.About!, { header: 1 });
   expect(about.map((r) => r[0])).toEqual(['Readiness report', 'Generated', 'Storage', 'Not certification', 'Disclaimer']);
   const plan = XLSX.utils.sheet_to_json<Record<string, string>>(wb.Sheets['Action plan']!);

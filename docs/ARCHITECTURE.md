@@ -94,7 +94,7 @@ them all and fails the build on any error.
 | `store/` | `progress.ts` is the Zustand store for progress (per company), saved to `localStorage` through `safeStorage.ts`, which never throws |
 | `own/` | "Your own company": draft types, validation, readiness answers to findings, conversion to the company template, the builder, the spreadsheet parser, .xlsx and JSON input and output, the IndexedDB store and the in-memory registry |
 | `report/` | `build.ts` assembles the readiness report from company and progress; `exports.ts` writes the .xlsx and JSON versions |
-| `danzell/` | `parse.ts` reads an uploaded Danzell workbook; `sections.ts` rates readiness per section and per automatic-fail topic; `workbook.ts` writes the readiness workbook |
+| `danzell/` | `checks.ts` pre-fills the built-in readiness sheet (our own checks, A1–A8, in `content/danzell.json`); `parse.ts` reads an uploaded Danzell workbook; `sections.ts` rates readiness per section and per automatic-fail topic; `workbook.ts` writes the readiness workbook |
 | `config/` | `modules.ts` (the three modules in teaching order), `brand.ts` (the logo switch: off until logos are approved) |
 | `client/` | Small browser helpers: environment checks, the "reduce motion" setting, an effects-busy flag |
 

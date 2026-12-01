@@ -56,6 +56,11 @@ export async function reportXlsx(r: Report, notes: ReportNotes): Promise<Blob> {
         rows: [['Section', 'Status', 'Why', 'Evidence to gather'], ...r.danzell.map((s) => [s.title, DANZELL_STATUS[s.status], s.reasons.join(' '), s.evidence])],
       },
       {
+        name: 'Danzell readiness sheet',
+        widths: [34, 80, 34, 16, 24, 14],
+        rows: [['Section', 'Check', 'Must meet / automatic fail', 'Status', 'Owner', 'Target date'], ...r.danzellSheet.map((c) => [c.section, c.check, c.flag, DANZELL_STATUS[c.status], c.owner, c.date])],
+      },
+      {
         name: 'CE Plus risks',
         widths: [10, 36, 14, 80],
         rows: [['Test', 'What is tested', 'Likely', 'Why'], ...(r.plus.available ? r.plus.tests.map((t) => [t.id, t.title, t.likely === 'fail' ? 'Would fail' : 'Would pass', t.reasons.join('; ')]) : [['', 'Not available: no in-scope computers, laptops, phones or tablets', '', '']])],

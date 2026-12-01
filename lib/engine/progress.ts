@@ -48,6 +48,9 @@ export type DanzellProgress = {
   notes: Record<string, string>;
   /** The user's own status where they changed the suggested one. */
   status: Record<string, DanzellStatus>;
+  /** Built-in readiness sheet: who owns each check and the target date (keyed chk:<id>). */
+  owners?: Record<string, string>;
+  dates?: Record<string, string>;
 };
 
 export { emptyCompanyProgress } from './shapes';

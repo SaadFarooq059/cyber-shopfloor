@@ -50,9 +50,55 @@ export const DanzellContentSchema = z
         }),
       )
       .min(1),
+    /** The built-in readiness sheet: our own plain-English checks, by section (never IASME question text). */
+    sheet: z.object({
+      title: Text,
+      intro: Text,
+      /** Shown at the top: automatic-fail and must-meet requirements. */
+      flags: z.array(z.object({ kind: z.enum(['autoFail', 'mustMeet']), section: SectionId, text: Text })).min(1),
+    }),
+    checks: z
+      .array(
+        z
+          .object({
+            id: Id,
+            section: SectionId,
+            text: Text,
+            evidence: Text,
+            /** One of the automatic-fail topics above. */
+            autoFail: Id.optional(),
+            /** A requirement that must be met (e.g. supported software), short of an automatic fail. */
+            mustMeet: z.boolean().optional(),
+            /**
+             * How the suggested status is worked out: from Module B findings (by control and words in the finding;
+             * for your own company, by readiness question), from the scope decisions, from the board-level person,
+             * or not at all ("needs checking").
+             */
+            prefill: z.discriminatedUnion('kind', [
+              z.object({ kind: z.literal('manual') }),
+              z.object({ kind: z.literal('board') }),
+              z.object({ kind: z.literal('scope'), category: z.enum(['Cloud', 'OT']).optional() }),
+              z.object({ kind: z.literal('findings'), control: ControlKey.optional(), match: z.string().min(1), question: Id.optional() }),
+            ]),
+          })
+          .strict(),
+      )
+      .min(8),
   })
   .superRefine((c, ctx) => {
     checkUnique(ctx, c.sections, ['sections'], 'section');
+    checkUnique(ctx, c.checks, ['checks'], 'check');
+    c.checks.forEach((k, i) => {
+      if (k.autoFail && !c.autoFailTopics.some((t) => t.id === k.autoFail)) ctx.addIssue({ code: 'custom', path: ['checks', i, 'autoFail'], message: `unknown automatic-fail topic "${k.autoFail}"` });
+      if (k.prefill.kind === 'findings') {
+        try {
+          new RegExp(k.prefill.match, 'i');
+        } catch {
+          ctx.addIssue({ code: 'custom', path: ['checks', i, 'prefill', 'match'], message: 'not a valid pattern' });
+        }
+      }
+    });
+    for (const s of DANZELL_SECTIONS) if (!c.checks.some((k) => k.section === s)) ctx.addIssue({ code: 'custom', path: ['checks'], message: `no check for section "${s}"` });
     c.autoFailTopics.forEach((t, i) => {
       if (c.sections.find((s) => s.id === t.section)?.assessed === false)
         ctx.addIssue({ code: 'custom', path: ['autoFailTopics', i, 'section'], message: `automatic-fail topic "${t.id}" is in a section that is not assessed` });
