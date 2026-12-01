@@ -14,9 +14,11 @@ import type { FxCue } from '@/lib/schema/fx';
 import type { Scenario } from '@/lib/schema/scenario';
 import type { FactoryLayout, Rect, Vec3 } from '@/lib/factory/layout';
 import { archPoint, attachPoint, carParkPoint, internetPoint, routerAsset } from '@/lib/factory/network';
+import { siteExtras } from '@/lib/factory/site';
 import { parseSelector, type Selector } from './select';
 
-export type PacketKind = 'email' | 'chat' | 'data' | 'money' | 'file' | 'alert' | 'login' | 'usb';
+export type PacketKind = 'email' | 'chat' | 'data' | 'money' | 'file' | 'alert' | 'login' | 'usb' | 'sms' | 'call' | 'photo' | 'qr';
+export type Walker = 'visitor' | 'staff' | 'thief';
 export type MachineMode = 'running' | 'erratic' | 'stopping' | 'stopped';
 export type SoundKind = 'send' | 'block' | 'alarm' | 'lock' | 'ok' | 'fail' | 'tick';
 export type FixVerdict = 'best' | 'acceptable' | 'ineffective';
@@ -35,6 +37,7 @@ export type CueBody =
   | { kind: 'padlock'; target: FxNode[]; open: boolean }
   | { kind: 'glint'; target: FxNode }
   | { kind: 'line'; from: FxNode; to: FxNode[]; state: 'open' | 'supervised' | 'closed' }
+  | { kind: 'walk'; from: FxNode; to: FxNode; who: Walker }
   // Module B
   | { kind: 'control'; control: ControlKey; verdict: FixVerdict; target: FxNode }
   | { kind: 'scope'; target: FxNode; answer: 'in' | 'out' | 'advice' }
@@ -132,6 +135,10 @@ export function resolveSelector(sel: Selector, ctx: FxContext): FxNode[] {
       return [{ key: 'internet', name: 'the internet', pos: internetPoint(layout, ctx.company) }];
     case 'carpark':
       return [{ key: 'carpark', name: 'the car park', pos: carParkPoint(layout) }];
+    case 'gate': {
+      const g = siteExtras(layout).gate;
+      return [{ key: 'gate', name: 'the site gate', pos: [g[0], 0.6, g[1]] }];
+    }
   }
 }
 
@@ -151,7 +158,12 @@ export const PACKET_NAMES: Record<PacketKind, string> = {
   alert: 'Warning',
   login: 'Sign-in request',
   usb: 'USB data',
+  sms: 'Text message',
+  call: 'Phone call',
+  photo: 'Photo',
+  qr: 'QR code scan',
 };
+const WALKER_NAMES: Record<Walker, string> = { visitor: 'An unknown visitor', staff: 'A member of staff', thief: 'Someone' };
 const list = (ns: FxNode[]) => {
   const names = [...new Set(ns.map((n) => n.name))];
   return names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
@@ -260,6 +272,11 @@ export function resolveCue(cue: FxCue, key: string, ctx: FxContext): Cue {
         closed: `Remote connection from ${from.name} closed.`,
       }[cue.state];
       return { key, kind: 'line', from, to, state: cue.state, duration: 1.6, events: [{ at: 0, text: first(text), sound: cue.state === 'closed' ? 'ok' : 'send' }], ...par };
+    }
+    case 'walk': {
+      const from = nodes(cue.from, ctx)[0] as FxNode;
+      const to = nodes(cue.to, ctx)[0] as FxNode;
+      return { key, kind: 'walk', from, to, who: cue.who, duration: 3.4, events: [{ at: 0, text: first(`${WALKER_NAMES[cue.who]} walks from ${from.name} to ${to.name}.`), sound: cue.who === 'staff' ? 'tick' : 'alarm' }], ...par };
     }
   }
 }
@@ -422,6 +439,8 @@ export type Scene = {
   spotlights: { key: string; pos: Vec3; style: 'sweep' | 'brackets'; landed: FxNode[]; p: number }[];
   radars: { key: string; pos: Vec3; p: number }[];
   mfas: { key: string; node: FxNode; ok: boolean; p: number }[];
+  /** People walking (they stay where they arrive). */
+  walkers: { key: string; who: Walker; pos: Vec3; heading: number; p: number }[];
   /** A transient effect is mid-flight: keep rendering frames. */
   active: boolean;
   /** Something persistent moves (a turning beacon, a live remote line): keep rendering while motion is allowed. */
@@ -432,7 +451,7 @@ const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
 
 export function emptyScene(): Scene {
-  return { machines: new Map(), beacons: new Set(), locks: new Map(), red: new Set(), redLabel: new Map(), isolated: new Map(), padlocks: new Map(), lines: [], packets: [], pulses: [], shields: [], glints: [], controls: [], spotlights: [], radars: [], mfas: [], active: false, looping: false };
+  return { machines: new Map(), beacons: new Set(), locks: new Map(), red: new Set(), redLabel: new Map(), isolated: new Map(), padlocks: new Map(), lines: [], packets: [], pulses: [], shields: [], glints: [], controls: [], spotlights: [], radars: [], mfas: [], walkers: [], active: false, looping: false };
 }
 
 /** Machine state at time t for one asset (used every frame by the machine animation). */
@@ -547,6 +566,22 @@ export function sceneAt(s: Scheduled[], t: number): Scene {
       case 'radar':
         if (p < 1) for (const n of c.target) sc.radars.push({ key: `${c.key}:${n.key}`, pos: n.pos, p });
         break;
+      case 'walk': {
+        // On foot along the ground: across first, then in (right angles, like the paths round the site).
+        const a = c.from.pos;
+        const b = c.to.pos;
+        const corner: Vec3 = [b[0], 0, a[2]];
+        const l1 = Math.abs(b[0] - a[0]);
+        const l2 = Math.abs(b[2] - a[2]);
+        const k = easeInOut(p) * (l1 + l2);
+        const along = k <= l1;
+        const pos: Vec3 = along ? [a[0] + Math.sign(b[0] - a[0]) * k, 0, a[2]] : [corner[0], 0, a[2] + Math.sign(b[2] - a[2]) * (k - l1)];
+        const heading = along ? Math.atan2(Math.sign(b[0] - a[0]) || 1, 0) : Math.atan2(0, Math.sign(b[2] - a[2]) || 1);
+        const i = sc.walkers.findIndex((w) => w.who === c.who);
+        if (i >= 0) sc.walkers.splice(i, 1);
+        sc.walkers.push({ key: c.key, who: c.who, pos, heading, p });
+        break;
+      }
       case 'mfa':
         c.target.forEach((n, i) => {
           const mp = clamp01(p * c.target.length - i);
@@ -585,6 +620,8 @@ export function cueNodes(c: CueBody): FxNode[] {
       return [c.from, ...c.to];
     case 'line':
       return [c.from, ...c.to];
+    case 'walk':
+      return [c.from, c.to];
     case 'glint':
     case 'control':
     case 'scope':

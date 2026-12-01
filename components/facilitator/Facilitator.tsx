@@ -1,6 +1,7 @@
 'use client';
 
 import { Pill } from '@/components/ui/Pill';
+import { TRACK_LABELS } from '@/components/scenario/labels';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
@@ -99,7 +100,9 @@ export function Facilitator() {
                   <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--primary)]" checked={playlist.includes(raw.id)} onChange={() => toggle(raw.id)} />
                   <span>
                     <strong className="mono">{scenario.id}</strong> {scenario.title}
-                    <span className="mono block text-xs uppercase text-muted">~{scenario.estimatedMinutes} min</span>
+                    <span className="mono block text-xs uppercase text-muted">
+                      ~{scenario.estimatedMinutes} min · {TRACK_LABELS[scenario.track].title}
+                    </span>
                   </span>
                 </label>
               </li>

@@ -1,0 +1,236 @@
+{
+  "id": "A7",
+  "module": "awareness",
+  "title": "Your parcel is held",
+  "summary": "A text on the dispatch phone says a parcel is held and asks for a small payment.",
+  "track": "messages",
+  "roles": [
+    "allStaff",
+    "operator"
+  ],
+  "zoneType": "stores",
+  "estimatedMinutes": 3,
+  "requires": {
+    "zoneTypes": [
+      "stores"
+    ],
+    "assetCategories": [
+      "Mobile"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-02",
+    "AW-05"
+  ],
+  "affects": [
+    {
+      "zoneType": "stores",
+      "categories": [
+        "Mobile"
+      ]
+    },
+    {
+      "zoneType": "cloud",
+      "categories": [
+        "Cloud"
+      ]
+    }
+  ],
+  "startStepId": "s1",
+  "steps": [
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "sms",
+      "from": "+44 7700 900461",
+      "body": "PARCEL HELD: we tried to deliver your parcel today but there is a £1.45 redelivery fee to pay. Pay within 2 hours or it will be returned to the sender: parcel-redelivery-uk.example/pay. Do not reply to this message.",
+      "redFlags": [
+        {
+          "id": "f1",
+          "quote": "we tried to deliver your parcel today",
+          "category": "unexpected",
+          "explanation": "Nobody here was expecting a parcel on the dispatch handset. Messages you weren't expecting deserve a second look."
+        },
+        {
+          "id": "f2",
+          "quote": "Pay within 2 hours",
+          "category": "urgent",
+          "explanation": "A short deadline is there to stop you thinking it through or checking."
+        },
+        {
+          "id": "f3",
+          "quote": "a £1.45 redelivery fee",
+          "category": "unusual",
+          "explanation": "A tiny fee by text link is a classic hook: the real target is the card or sign-in details the page asks for."
+        },
+        {
+          "id": "f4",
+          "quote": "Do not reply to this message",
+          "category": "unusual",
+          "explanation": "You can't check with the sender, only follow the link they want you to use."
+        }
+      ],
+      "next": "d1",
+      "fx": [
+        {
+          "type": "flow",
+          "packet": "sms",
+          "from": "internet",
+          "to": "asset:stores:Mobile",
+          "label": "A text message arrives on the dispatch handset."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "The text is on the {{asset:Mobile.name}} you use for deliveries. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Don't tap the link. Report the text the way your company asks (to IT or your manager; a scam text can also be forwarded to 7726), then delete it",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Unexpected, urgent and unusual: three warning signs. Reporting means IT can warn everyone else who gets the same text.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "block",
+              "packet": "sms",
+              "from": "internet",
+              "to": "asset:stores:Mobile",
+              "label": "The link is never opened: the text is reported and deleted."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Delete it and get on with the shift",
+          "next": "o3",
+          "verdict": "acceptable",
+          "effects": {
+            "information": 5
+          },
+          "feedback": "Safe for you, but nobody else is warned, and the same text may be on every handset in the team.",
+          "learningAidRef": "AW-02"
+        },
+        {
+          "id": "c3",
+          "label": "Tap the link to see whether it's a real delivery",
+          "next": "e1",
+          "verdict": "risky",
+          "effects": {
+            "information": 15
+          },
+          "feedback": "The link is the trap. Checking a delivery means going to the courier's own site or app, never a link in a text.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "login",
+              "from": "asset:stores:Mobile",
+              "to": "internet",
+              "label": "The handset opens a page that looks like a courier's site."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "screen",
+      "title": "A payment page",
+      "body": "The page looks like a courier's website. It asks for your name, address and card number, then for the sign-in of the company email account on the handset \"to confirm your identity\".",
+      "next": "d2"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "The page wants your details. What now?",
+      "choices": [
+        {
+          "id": "c4",
+          "label": "Close it and tell IT or your manager straight away exactly what you tapped and what you saw",
+          "next": "o2",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Reporting early, even after a slip, is what limits the damage. IT can check the handset and the account.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            {
+              "type": "block",
+              "packet": "login",
+              "from": "asset:stores:Mobile",
+              "to": "internet",
+              "label": "Nothing is typed in: the page is closed and reported."
+            }
+          ]
+        },
+        {
+          "id": "c5",
+          "label": "Close it and say nothing: you didn't type anything in",
+          "next": "o3",
+          "verdict": "acceptable",
+          "effects": {
+            "information": 5
+          },
+          "feedback": "Probably no harm done, but IT can't warn others or check the handset if nobody tells them.",
+          "learningAidRef": "AW-05"
+        },
+        {
+          "id": "c6",
+          "label": "Fill it in: it's only £1.45",
+          "next": "o4",
+          "verdict": "risky",
+          "effects": {
+            "information": 25,
+            "reputation": 10
+          },
+          "feedback": "The fee was never the point. Card details and the company email sign-in are now with someone else.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "login",
+              "from": "asset:stores:Mobile",
+              "to": "internet",
+              "label": "Card details and the email sign-in go to the fake page."
+            },
+            {
+              "type": "padlock",
+              "target": "asset:cloud:Cloud",
+              "state": "open",
+              "label": "Someone else signs in to the company email."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Reported, and others warned",
+      "body": "IT sends a warning to the dispatch team: three more handsets had the same text, and nobody tapped the link.\n\nA short report turned one person's good catch into everyone's."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "A slip, caught early",
+      "body": "IT checks the handset and resets the email password as a precaution. Nothing was taken.\n\nTelling someone straight away is what made this a non-event."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "Nothing happened to you",
+      "body": "You were fine, but a colleague on the next shift got the same text and paid. Nobody had warned the team.\n\nReport scam messages, even when you didn't fall for them."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "Details handed over",
+      "body": "The card is used within the hour, and the company email account starts sending the same scam to customers. IT has to lock the account and contact everyone who received it.\n\nCheck deliveries on the courier's own app or website, never through a link in a text."
+    }
+  ]
+}

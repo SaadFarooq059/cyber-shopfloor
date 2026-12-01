@@ -8,8 +8,10 @@ test('a 4-scenario playlist runs on a projector without a mouse (SPEC §13 M5)',
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await freshStart(page);
   await page.goto('/facilitator/');
+  // The original four (A1, A4, A5, A6): the newer incidents come out first, then A2 and A3 by keyboard.
+  for (const id of ['A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16']) await page.getByRole('checkbox', { name: new RegExp(`^${id} `) }).uncheck();
   for (const id of ['A2', 'A3']) {
-    await page.getByRole('checkbox', { name: new RegExp(`^${id}`) }).focus();
+    await page.getByRole('checkbox', { name: new RegExp(`^${id} `) }).focus();
     await page.keyboard.press('Space');
   }
   await expect(page.getByRole('heading', { name: /Playlist \(4\)/ })).toBeVisible();

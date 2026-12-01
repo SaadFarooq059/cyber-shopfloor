@@ -1,0 +1,222 @@
+{
+  "id": "A8",
+  "module": "awareness",
+  "title": "The boss on the phone",
+  "summary": "A call that sounds exactly like the managing director asks finance for an urgent same-day payment.",
+  "track": "messages",
+  "beyondHandout": "Voices copied with AI tools (\"voice cloning\") aren't covered by the workshop handout. The answer is AW-02's: verify through a channel you already trust, whoever seems to be asking.",
+  "roles": [
+    "manager",
+    "allStaff"
+  ],
+  "zoneType": "office",
+  "estimatedMinutes": 4,
+  "requires": {
+    "zoneTypes": [
+      "office"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-02"
+  ],
+  "affects": [
+    {
+      "zoneType": "office",
+      "categories": [
+        "IT"
+      ]
+    }
+  ],
+  "startStepId": "s1",
+  "steps": [
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "phone",
+      "from": "Caller: {{person:board.name}} ({{person:board.jobTitle}})",
+      "body": "It's me. I'm about to go into a meeting with a new customer and I need you to make a same-day payment of £18,400 to secure their order. I'll text you the account details. Don't mention it to anyone yet, it's confidential until the deal is signed. My battery's nearly dead, so just get it done before two o'clock.",
+      "redFlags": [
+        {
+          "id": "f1",
+          "quote": "make a same-day payment of £18,400",
+          "category": "unexpected",
+          "explanation": "A large payment out of the blue, outside the usual approval process."
+        },
+        {
+          "id": "f2",
+          "quote": "get it done before two o'clock",
+          "category": "urgent",
+          "explanation": "A deadline that leaves no time to check."
+        },
+        {
+          "id": "f3",
+          "quote": "I'll text you the account details",
+          "category": "unusual",
+          "explanation": "New bank details by text, for a supplier nobody has set up, is not how payments are normally made."
+        },
+        {
+          "id": "f4",
+          "quote": "Don't mention it to anyone yet",
+          "category": "secret",
+          "explanation": "Secrecy cuts out the colleagues who would normally catch a mistake."
+        }
+      ],
+      "next": "d1",
+      "fx": [
+        {
+          "type": "flow",
+          "packet": "call",
+          "from": "internet",
+          "to": "asset:office:IT",
+          "label": "A call comes in to the finance office. The voice sounds just like {{person:board.jobTitle}}."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "The voice sounds exactly like {{person:board.firstName}}. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Say you'll call straight back, then ring {{person:board.firstName}} on the number you already have, and follow the normal payment approval, whoever is asking",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Voices can be copied. Calling back on a number you already trust is the check that works, and a real boss will understand.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "block",
+              "packet": "money",
+              "from": "asset:office:IT",
+              "to": "internet",
+              "label": "No payment goes out until the request is checked on a known number."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Ask a question only the real {{person:board.firstName}} would know",
+          "next": "e1",
+          "verdict": "acceptable",
+          "effects": {},
+          "feedback": "Better than nothing, but a lot about a business and its people can be found online. A call back on a known number is stronger.",
+          "learningAidRef": "AW-02"
+        },
+        {
+          "id": "c3",
+          "label": "Make the payment: it's definitely their voice, and they're the boss",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": {
+            "reputation": 15,
+            "production": 10,
+            "information": 5
+          },
+          "feedback": "Recognising a voice isn't proof any more. Pressure plus secrecy plus new bank details is the pattern of this fraud.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "money",
+              "from": "asset:office:IT",
+              "to": "internet",
+              "label": "£18,400 leaves the company account."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "observation",
+      "title": "They know the answer",
+      "body": "The caller answers your question easily and sounds irritated: \"Come on, we haven't got time for this.\" A text arrives with the account details.",
+      "next": "d2"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "They passed your question. Now what?",
+      "choices": [
+        {
+          "id": "c4",
+          "label": "Still call back on the number you already have before paying anything",
+          "next": "o2",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "The right check doesn't change because the caller is convincing or cross.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "block",
+              "packet": "money",
+              "from": "asset:office:IT",
+              "to": "internet",
+              "label": "The payment is held until the call back."
+            }
+          ]
+        },
+        {
+          "id": "c5",
+          "label": "Ask a second person in finance to approve it before it goes",
+          "next": "o4",
+          "verdict": "acceptable",
+          "effects": {
+            "reputation": 5
+          },
+          "feedback": "Two people is a good control, but neither of you has checked who was really on the phone.",
+          "learningAidRef": "AW-02"
+        },
+        {
+          "id": "c6",
+          "label": "Pay it now",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": {
+            "reputation": 15,
+            "production": 10,
+            "information": 5
+          },
+          "feedback": "A good answer to a question doesn't prove who is calling.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "money",
+              "from": "asset:office:IT",
+              "to": "internet",
+              "label": "£18,400 leaves the company account."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "It wasn't them",
+      "body": "{{person:board.firstName}} answers from their desk: there's no new customer and no payment. The call used a copy of their voice, probably made from a video on the company website.\n\nYou report the call so everyone in finance knows what to listen for."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Checked anyway",
+      "body": "The call back reaches the real {{person:board.firstName}}, who knew nothing about it. The caller had found the answer to your question on social media.\n\nYour check held because you didn't stop at the first one."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "The money has gone",
+      "body": "{{person:board.firstName}} walks in an hour later and knows nothing about it. The bank is contacted, but most of the money has already been moved on.\n\nAny request to pay, however senior it sounds, is checked on a number you already trust."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "Caught by the second check",
+      "body": "Your colleague hesitates and rings {{person:board.firstName}} before approving. The request was fake.\n\nTwo people helped, but only the call back on a known number proved it."
+    }
+  ]
+}

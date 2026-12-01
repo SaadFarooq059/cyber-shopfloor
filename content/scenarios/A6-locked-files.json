@@ -3,6 +3,7 @@
   "module": "awareness",
   "title": "The screen that says your files are locked",
   "summary": "The dispatch computer shows a ransom-style message. Put the reporting steps in order, then decide what to do.",
+  "track": "devices",
   "roles": ["allStaff"],
   "zoneType": "stores",
   "estimatedMinutes": 5,

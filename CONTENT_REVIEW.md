@@ -130,9 +130,20 @@ Tokens such as `{{supplier:materialsSupplier.name}}` are filled in from the sele
 
 Effects (“fx”) are what the 3D factory shows at that step or choice. Targets are selectors such as `asset:office:IT` (the first IT device in the office) or `supplier:machineVendor`, filled in from the selected company model; `:all` means every match. Each effect is also announced to screen readers: the custom text is shown after “says”, otherwise a sentence is generated from the names (e.g. “Infection spread to CNC panel saw controller.”).
 
+### Beyond the handout — please review
+
+These scenarios go beyond the workshop learning aids. Each still names the nearest aid; the note says what is new.
+
+- ☐ **A8 The boss on the phone** (nearest: AW-02): Voices copied with AI tools ("voice cloning") aren't covered by the workshop handout. The answer is AW-02's: verify through a channel you already trust, whoever seems to be asking.
+- ☐ **A10 Right behind you at the gate** (nearest: AW-03, AW-05): Physical access (tailgating, challenging visitors politely) goes beyond the workshop handout. Mapped to AW-03 (everyone has a part to play) and AW-05 (report early).
+- ☐ **A11 Record week!** (nearest: AW-03, AW-05): What staff share on social media isn't covered by the workshop handout. Mapped to AW-03 (everyone has a part to play) and AW-05 (report early).
+- ☐ **A12 The password on the sticky note** (nearest: AW-03, AW-05): Passwords and shared accounts aren't covered by the workshop handout (they're part of Cyber Essentials user access control, CE-03-UA). Mapped to AW-03 and AW-05.
+- ☐ **A15 The AI wrote the quote** (nearest: AW-03): Using public AI tools with company information goes beyond the workshop handout. Mapped to AW-03 (everyone has a part to play); check the company has a policy on approved AI tools.
+- ☐ **A16 Scan to keep your parking permit** (nearest: AW-02, AW-05): QR codes used to send people to fake sign-in pages aren't named in the workshop handout. The checks are AW-02's: unexpected, urgent, unusual, and verify through a known channel.
+
 ### A1 — New bank details from a regular supplier
 
-- ☐ Reviewed · Roles: manager · Zone: office · 4 min · Refs: AW-02
+- ☐ Reviewed · Track: messages · Roles: manager · Zone: office · 4 min · Refs: AW-02
 - Summary: A familiar supplier asks you to pay an overdue invoice into a new account, today.
 
 **s1 · Message (email)** — from: accounts@{{supplier:materialsSupplier.slug}}-payments.example · subject: “URGENT: updated bank details – overdue invoice”
@@ -218,7 +229,7 @@ Red flags:
 
 ### A2 — "Production is waiting" password reset
 
-- ☐ Reviewed · Roles: allStaff · Zone: office · 4 min · Refs: AW-02, AW-03
+- ☐ Reviewed · Track: messages · Roles: allStaff · Zone: office · 4 min · Refs: AW-02, AW-03
 - Summary: A chat message that seems to come from a senior manager asks you to approve a sign-in or share a code, quickly.
 
 **e1 · Event (screen)** — Sign-in request on your phone
@@ -313,7 +324,7 @@ Red flags:
 
 ### A3 — The USB stick in the car park
 
-- ☐ Reviewed · Roles: engineer · Zone: engineering · 4 min · Refs: AW-04a
+- ☐ Reviewed · Track: devices · Roles: engineer · Zone: engineering · 4 min · Refs: AW-04a
 - Summary: You find a labelled USB stick, and later a contractor offers you an updated program on theirs.
 
 **e1 · Event (observation)** — Found in the car park
@@ -393,7 +404,7 @@ Red flags:
 
 ### A4 — The machine program that changed overnight
 
-- ☐ Reviewed · Roles: operator · Zone: production · 4 min · Refs: AW-04b, AW-05
+- ☐ Reviewed · Track: devices · Roles: operator · Zone: production · 4 min · Refs: AW-04b, AW-05
 - Summary: At the start of your shift the machine's program has changed, nobody recorded it, and the machine is behaving oddly.
 
 **e1 · Event (machineHmi)** — {{asset:OT.name}}: program P-2214, modified 02:47
@@ -473,7 +484,7 @@ Red flags:
 
 ### A5 — Remote support call from "the machine vendor"
 
-- ☐ Reviewed · Roles: engineer · Zone: production · 5 min · Refs: AW-04c
+- ☐ Reviewed · Track: people · Roles: engineer · Zone: production · 5 min · Refs: AW-04c
 - Summary: A caller says they're from the machine vendor and need remote access right now for an urgent fix.
 
 **s1 · Message (phone)** — from: Caller: "{{supplier:machineVendor.name}} support" (withheld number)
@@ -573,7 +584,7 @@ Red flags:
 
 ### A6 — The screen that says your files are locked
 
-- ☐ Reviewed · Roles: allStaff · Zone: stores · 5 min · Refs: AW-05, AW-01
+- ☐ Reviewed · Track: devices · Roles: allStaff · Zone: stores · 5 min · Refs: AW-05, AW-01
 - Summary: The dispatch computer shows a ransom-style message. Put the reporting steps in order, then decide what to do.
 
 **e1 · Event (screen)** — YOUR FILES HAVE BEEN LOCKED
@@ -638,6 +649,691 @@ Correct order: stop → preserve → report → explain · → next: d1
 > By the time you reported it, the message had also appeared on the second dispatch computer. IT isolate both, and today's deliveries go out late from the cloud copy of the schedule.
 >
 > People: drivers kept safe on paper run sheets. Production: most of a day of disruption in dispatch. Information: still being checked. Reputation: several customers told of delays.
+
+### A7 — Your parcel is held
+
+- ☐ Reviewed · Track: messages · Roles: allStaff, operator · Zone: stores · 3 min · Refs: AW-02, AW-05
+- Summary: A text on the dispatch phone says a parcel is held and asks for a small payment.
+
+**s1 · Message (sms)** — from: +44 7700 900461
+
+> PARCEL HELD: we tried to deliver your parcel today but there is a £1.45 redelivery fee to pay. Pay within 2 hours or it will be returned to the sender: parcel-redelivery-uk.example/pay. Do not reply to this message.
+
+Red flags:
+- “we tried to deliver your parcel today” — *unexpected*: Nobody here was expecting a parcel on the dispatch handset. Messages you weren't expecting deserve a second look.
+- “Pay within 2 hours” — *urgent*: A short deadline is there to stop you thinking it through or checking.
+- “a £1.45 redelivery fee” — *unusual*: A tiny fee by text link is a classic hook: the real target is the card or sign-in details the page asks for.
+- “Do not reply to this message” — *unusual*: You can't check with the sender, only follow the link they want you to use.
+
+- Effect: *flow*: sms travels internet → asset:stores:Mobile — says: “A text message arrives on the dispatch handset.”
+→ next: d1
+
+**d1 · Decision** — The text is on the {{asset:Mobile.name}} you use for deliveries. What do you do?
+
+- **BEST** · Don't tap the link. Report the text the way your company asks (to IT or your manager; a scam text can also be forwarded to 7726), then delete it
+  - Feedback: Unexpected, urgent and unusual: three warning signs. Reporting means IT can warn everyone else who gets the same text.
+  - AW-02 · no impact · → o1
+  - Effect: *block*: sms from internet blocked before asset:stores:Mobile — says: “The link is never opened: the text is reported and deleted.”
+- **ACCEPTABLE** · Delete it and get on with the shift
+  - Feedback: Safe for you, but nobody else is warned, and the same text may be on every handset in the team.
+  - AW-02 · information +5 · → o3
+- **RISKY** · Tap the link to see whether it's a real delivery
+  - Feedback: The link is the trap. Checking a delivery means going to the courier's own site or app, never a link in a text.
+  - AW-02 · information +15 · → e1
+  - Effect: *flow*: login travels asset:stores:Mobile → internet — says: “The handset opens a page that looks like a courier's site.”
+
+**e1 · Event (screen)** — A payment page
+
+> The page looks like a courier's website. It asks for your name, address and card number, then for the sign-in of the company email account on the handset "to confirm your identity".
+
+→ next: d2
+
+**d2 · Decision** — The page wants your details. What now?
+
+- **BEST** · Close it and tell IT or your manager straight away exactly what you tapped and what you saw
+  - Feedback: Reporting early, even after a slip, is what limits the damage. IT can check the handset and the account.
+  - AW-05 · no impact · → o2
+  - Effect: *block*: login from asset:stores:Mobile blocked before internet — says: “Nothing is typed in: the page is closed and reported.”
+- **ACCEPTABLE** · Close it and say nothing: you didn't type anything in
+  - Feedback: Probably no harm done, but IT can't warn others or check the handset if nobody tells them.
+  - AW-05 · information +5 · → o3
+- **RISKY** · Fill it in: it's only £1.45
+  - Feedback: The fee was never the point. Card details and the company email sign-in are now with someone else.
+  - AW-02 · information +25, reputation +10 · → o4
+  - Effect: *flow*: login travels asset:stores:Mobile → internet — says: “Card details and the email sign-in go to the fake page.”
+  - Effect: *padlock*: padlock open on asset:cloud:Cloud — says: “Someone else signs in to the company email.”
+
+**o1 · Outcome** — Reported, and others warned
+
+> IT sends a warning to the dispatch team: three more handsets had the same text, and nobody tapped the link.
+>
+> A short report turned one person's good catch into everyone's.
+
+**o2 · Outcome** — A slip, caught early
+
+> IT checks the handset and resets the email password as a precaution. Nothing was taken.
+>
+> Telling someone straight away is what made this a non-event.
+
+**o3 · Outcome** — Nothing happened to you
+
+> You were fine, but a colleague on the next shift got the same text and paid. Nobody had warned the team.
+>
+> Report scam messages, even when you didn't fall for them.
+
+**o4 · Outcome** — Details handed over
+
+> The card is used within the hour, and the company email account starts sending the same scam to customers. IT has to lock the account and contact everyone who received it.
+>
+> Check deliveries on the courier's own app or website, never through a link in a text.
+
+### A8 — The boss on the phone
+
+- ☐ Reviewed · Track: messages · Roles: manager, allStaff · Zone: office · 4 min · Refs: AW-02 · **Beyond the handout**
+- Summary: A call that sounds exactly like the managing director asks finance for an urgent same-day payment.
+
+**s1 · Message (phone)** — from: Caller: {{person:board.name}} ({{person:board.jobTitle}})
+
+> It's me. I'm about to go into a meeting with a new customer and I need you to make a same-day payment of £18,400 to secure their order. I'll text you the account details. Don't mention it to anyone yet, it's confidential until the deal is signed. My battery's nearly dead, so just get it done before two o'clock.
+
+Red flags:
+- “make a same-day payment of £18,400” — *unexpected*: A large payment out of the blue, outside the usual approval process.
+- “get it done before two o'clock” — *urgent*: A deadline that leaves no time to check.
+- “I'll text you the account details” — *unusual*: New bank details by text, for a supplier nobody has set up, is not how payments are normally made.
+- “Don't mention it to anyone yet” — *secret*: Secrecy cuts out the colleagues who would normally catch a mistake.
+
+- Effect: *flow*: call travels internet → asset:office:IT — says: “A call comes in to the finance office. The voice sounds just like {{person:board.jobTitle}}.”
+→ next: d1
+
+**d1 · Decision** — The voice sounds exactly like {{person:board.firstName}}. What do you do?
+
+- **BEST** · Say you'll call straight back, then ring {{person:board.firstName}} on the number you already have, and follow the normal payment approval, whoever is asking
+  - Feedback: Voices can be copied. Calling back on a number you already trust is the check that works, and a real boss will understand.
+  - AW-02 · no impact · → o1
+  - Effect: *block*: money from asset:office:IT blocked before internet — says: “No payment goes out until the request is checked on a known number.”
+- **ACCEPTABLE** · Ask a question only the real {{person:board.firstName}} would know
+  - Feedback: Better than nothing, but a lot about a business and its people can be found online. A call back on a known number is stronger.
+  - AW-02 · no impact · → e1
+- **RISKY** · Make the payment: it's definitely their voice, and they're the boss
+  - Feedback: Recognising a voice isn't proof any more. Pressure plus secrecy plus new bank details is the pattern of this fraud.
+  - AW-02 · reputation +15, production +10, information +5 · → o3
+  - Effect: *flow*: money travels asset:office:IT → internet — says: “£18,400 leaves the company account.”
+
+**e1 · Event (observation)** — They know the answer
+
+> The caller answers your question easily and sounds irritated: "Come on, we haven't got time for this." A text arrives with the account details.
+
+→ next: d2
+
+**d2 · Decision** — They passed your question. Now what?
+
+- **BEST** · Still call back on the number you already have before paying anything
+  - Feedback: The right check doesn't change because the caller is convincing or cross.
+  - AW-02 · no impact · → o2
+  - Effect: *block*: money from asset:office:IT blocked before internet — says: “The payment is held until the call back.”
+- **ACCEPTABLE** · Ask a second person in finance to approve it before it goes
+  - Feedback: Two people is a good control, but neither of you has checked who was really on the phone.
+  - AW-02 · reputation +5 · → o4
+- **RISKY** · Pay it now
+  - Feedback: A good answer to a question doesn't prove who is calling.
+  - AW-02 · reputation +15, production +10, information +5 · → o3
+  - Effect: *flow*: money travels asset:office:IT → internet — says: “£18,400 leaves the company account.”
+
+**o1 · Outcome** — It wasn't them
+
+> {{person:board.firstName}} answers from their desk: there's no new customer and no payment. The call used a copy of their voice, probably made from a video on the company website.
+>
+> You report the call so everyone in finance knows what to listen for.
+
+**o2 · Outcome** — Checked anyway
+
+> The call back reaches the real {{person:board.firstName}}, who knew nothing about it. The caller had found the answer to your question on social media.
+>
+> Your check held because you didn't stop at the first one.
+
+**o3 · Outcome** — The money has gone
+
+> {{person:board.firstName}} walks in an hour later and knows nothing about it. The bank is contacted, but most of the money has already been moved on.
+>
+> Any request to pay, however senior it sounds, is checked on a number you already trust.
+
+**o4 · Outcome** — Caught by the second check
+
+> Your colleague hesitates and rings {{person:board.firstName}} before approving. The request was fake.
+>
+> Two people helped, but only the call back on a known number proved it.
+
+### A9 — The real supplier, the wrong account
+
+- ☐ Reviewed · Track: messages · Roles: manager, allStaff · Zone: office · 4 min · Refs: AW-02
+- Summary: A genuine supplier's email account, in a thread you know, asks for payments to go to a new bank account.
+
+**s1 · Message (email)** — from: Accounts, {{supplier:materialsSupplier.name}} · subject: “RE: RE: Invoice 30418, March delivery”
+
+> Hi, thanks for confirming the March delivery below. Please note our bank has changed this month, so this invoice and all future payments need to go to our new account (details attached). Could you process it today, as our finance cut-off is tonight. Please reply to this email only while our phone lines are being upgraded. Many thanks, Accounts
+
+Red flags:
+- “our bank has changed this month” — *unexpected*: A change of bank details is exactly what fraudsters want you to accept, even in a genuine thread.
+- “all future payments need to go to our new account” — *unusual*: Every future payment rerouted at once: worth a phone call.
+- “Could you process it today” — *urgent*: A same-day deadline leaves no time to check.
+- “Please reply to this email only” — *secret*: If you can only reply by email, you can only reach whoever is reading that mailbox.
+
+- Effect: *flow*: email travels supplier:materialsSupplier → asset:office:IT — says: “An email arrives from {{supplier:materialsSupplier.name}}'s real address, in a thread you recognise.”
+→ next: d1
+
+**d1 · Decision** — It's from their real address, in a thread you've used for weeks. What do you do?
+
+- **BEST** · Phone {{supplier:materialsSupplier.name}} on the number in your own records (not one from the email) to confirm the change before paying, and tell your manager
+  - Feedback: A real address in a real thread only proves the mailbox, not who is using it. A phone call to a number you already have does.
+  - AW-02 · no impact · → o1
+  - Effect: *block*: money from asset:office:IT blocked before internet — says: “No payment goes to the new account until the supplier confirms by phone.”
+- **ACCEPTABLE** · Reply to the email asking them to confirm the new details
+  - Feedback: Asking is good, but the reply goes straight back to whoever controls the mailbox.
+  - AW-02 · no impact · → e1
+  - Effect: *flow*: email travels asset:office:IT → supplier:materialsSupplier — says: “Your reply goes back into the same mailbox.”
+- **RISKY** · Update the bank details and pay: it's their real email address
+  - Feedback: This is how a hacked mailbox is used: genuine address, genuine history, false bank details.
+  - AW-02 · reputation +10, production +15, information +5 · → o3
+  - Effect: *flow*: money travels asset:office:IT → internet — says: “The payment goes to an account the supplier doesn't own.”
+
+**e1 · Event (screen)** — A quick reply
+
+> Two minutes later: "Yes, confirmed, the new account is correct. Please go ahead today. Thanks!"
+
+→ next: d2
+
+**d2 · Decision** — They've confirmed by email. Now what?
+
+- **BEST** · Phone them on the number in your records anyway before changing anything
+  - Feedback: An email confirming an email isn't a check. The phone call is.
+  - AW-02 · no impact · → o2
+- **ACCEPTABLE** · Hold the payment and ask your manager what to do
+  - Feedback: Holding it is wise. Your manager will still need to check with the supplier on a known number.
+  - AW-02 · no impact · → o4
+- **RISKY** · Pay today as asked
+  - Feedback: The confirmation came from the same mailbox that asked for the change.
+  - AW-02 · reputation +10, production +15, information +5 · → o3
+  - Effect: *flow*: money travels asset:office:IT → internet — says: “The payment goes to an account the supplier doesn't own.”
+
+**o1 · Outcome** — Their mailbox had been taken over
+
+> {{supplier:materialsSupplier.name}} hasn't changed banks. Someone had got into their email account and was replying to their customers' threads. They warn everyone they trade with.
+>
+> Your call protected your money and theirs.
+
+**o2 · Outcome** — The phone call settled it
+
+> The supplier knew nothing about the emails. Their account had been hacked, and the "confirmation" was the fraudster.
+>
+> Always check a change of bank details on a number you already have.
+
+**o3 · Outcome** — Paid to the wrong account
+
+> A month later, {{supplier:materialsSupplier.name}} chases the unpaid invoice. The money went to a fraudster, and you still owe the supplier.
+>
+> Changes to bank details are checked by phone on a known number, every time.
+
+**o4 · Outcome** — Held, then checked
+
+> Your manager rings the supplier: their mailbox had been hacked. The payment is made to the right account a day late, with an apology.
+>
+> Holding a payment while you check is always fine.
+
+### A10 — Right behind you at the gate
+
+- ☐ Reviewed · Track: people · Roles: allStaff, operator · Zone: production · 4 min · Refs: AW-03, AW-05 · **Beyond the handout**
+- Summary: A man in hi-vis follows you through the staff gate and onto the shop floor without signing in.
+
+**e0 · Event (observation)** — Someone at your shoulder
+
+> You badge in through the staff gate. A man in a hi-vis jacket with a clipboard is right behind you. "Cheers, mate. I'm from the fire alarm company, they're expecting me on {{zone:production.name}}." He hasn't got a visitor badge.
+
+- Effect: *walk*: a visitor walks from carpark to gate — says: “A man in hi-vis walks up close behind you at the staff gate.”
+→ next: d1
+
+**d1 · Decision** — The gate is opening. What do you do?
+
+- **BEST** · Politely ask him to sign in at reception, where he'll get a badge and be met. Let the gate close behind you
+  - Feedback: Friendly and firm. Signing in is how the site knows who is here and why, and genuine contractors expect it.
+  - AW-03 · no impact · → o1
+  - Effect: *walk*: a visitor walks from gate to zone:office — says: “He's sent round to reception to sign in.”
+- **ACCEPTABLE** · Let him in, but walk him to reception yourself
+  - Feedback: Kind, and you kept an eye on him, but he was on site before anyone knew he was there.
+  - AW-03 · people +5 · → o2
+  - Effect: *walk*: a visitor walks from gate to zone:office — says: “You walk him to reception.”
+- **RISKY** · Hold the gate for him: he looks like he's meant to be here
+  - Feedback: Hi-vis and a clipboard are easy to get. Holding the gate lets anyone past every check the site has.
+  - AW-03 · people +10, information +10 · → e1
+  - Effect: *walk*: a visitor walks from gate to zone:production — says: “He follows you straight onto the shop floor.”
+
+**e1 · Event (observation)** — On the shop floor
+
+> Twenty minutes later you see him on {{zone:production.name}}, photographing the {{asset:OT.name}} screen and an open cabinet of network equipment. Nobody has asked who he is.
+
+- Effect: *flow*: photo travels asset:production:OT → internet — says: “He photographs the machine screen and the network cabinet.”
+→ next: d2
+
+**d2 · Decision** — What do you do now?
+
+- **BEST** · Don't confront him alone. Tell your supervisor or the site manager straight away and describe what you saw
+  - Feedback: Report early and explain what you saw: the right person can deal with him safely.
+  - AW-05 · no impact · → o3
+  - Effect: *beacon*: warning beacon on at asset:production:OT — says: “The supervisor is alerted and heads to the machine.”
+- **ACCEPTABLE** · Go over and ask him who he's here to see
+  - Feedback: Asking is reasonable, but tell a supervisor too: he may have a ready answer.
+  - AW-03 · people +5 · → o4
+- **RISKY** · Leave it: someone else must have let him in
+  - Feedback: Everyone assuming someone else checked is how strangers end up on the shop floor.
+  - AW-03 · information +20, production +10, reputation +5 · → o5
+  - Effect: *flow*: photo travels asset:production:OT → internet — says: “The photos leave the site with him.”
+
+**o1 · Outcome** — Signed in, or gone
+
+> Reception has no fire alarm visit booked. By the time they ring the alarm company, the man has driven off.
+>
+> Holding the line at the gate is everyone's job, and it only takes a polite word.
+
+**o2 · Outcome** — Kept an eye on him
+
+> At reception it turns out no visit was booked, and he leaves. He was only on site for two minutes, with you beside him.
+>
+> Next time, ask him to wait at the gate and call reception to come and get him.
+
+**o3 · Outcome** — Reported, and dealt with
+
+> The site manager finds him and asks for ID. He leaves quickly. IT changes the passwords visible in his photos, and the network cabinet is locked.
+>
+> You reported what you saw without putting yourself at risk.
+
+**o4 · Outcome** — A ready answer
+
+> He says a name you don't recognise and carries on. You mention it to your supervisor at break; by then he's gone, with his photos.
+>
+> If something feels off, tell a supervisor straight away as well.
+
+**o5 · Outcome** — Nobody asked
+
+> A week later the machine's remote login is used from outside the company: the photo showed the login details on the screen. Production stops while it's investigated.
+>
+> If you see someone you don't know where they shouldn't be, report it.
+
+### A11 — Record week!
+
+- ☐ Reviewed · Track: people · Roles: allStaff, manager · Zone: production · 3 min · Refs: AW-03, AW-05 · **Beyond the handout**
+- Summary: A proud team photo on social media shows a whiteboard with passwords and machine details.
+
+**e0 · Event (screen)** — A proud post
+
+> A colleague has posted a team photo on social media: "Record week on {{zone:production.name}}!" Behind the team you can read the whiteboard: the Wi-Fi password, the sign-in for the {{asset:OT.name}}, and the name of the company that supports it remotely. The post is public and has 40 likes.
+
+- Effect: *flow*: photo travels zone:production → internet — says: “A photo of the team, and the whiteboard behind them, goes online.”
+→ next: d1
+
+**d1 · Decision** — You've spotted what's on the whiteboard. What do you do?
+
+- **BEST** · Message your colleague privately to take the post down now, and tell your manager so the passwords are changed and the board is wiped
+  - Feedback: Kind and quick: the post comes down, and the details in it stop working.
+  - AW-03 · no impact · → o1
+  - Effect: *padlock*: padlock closed on asset:production:OT — says: “The passwords on the whiteboard are changed.”
+- **ACCEPTABLE** · Comment on the post telling them to remove it
+  - Feedback: Right idea, but a public comment points everyone to exactly what you want hidden.
+  - AW-03 · information +5 · → o2
+- **RISKY** · Like it: it's a great photo
+  - Feedback: Passwords and supplier names on a public post are an invitation.
+  - AW-03 · information +15 · → e1
+  - Effect: *flow*: photo travels internet → internet — says: “The photo is shared and saved by people you don't know.”
+
+**e1 · Event (machineHmi)** — A sign-in at 3 a.m.
+
+> A week later, the {{asset:OT.name}} screen shows the remote-support account signed in at 03:12. Nobody on the night shift used it.
+
+- Effect: *padlock*: padlock open on asset:production:OT — says: “Someone outside the company signs in to the machine's remote support.”
+→ next: d2
+
+**d2 · Decision** — The night shift reports the odd sign-in. What should happen?
+
+- **BEST** · Report it straight away so the remote access is closed and passwords changed. Leave the screen as it is for whoever investigates
+  - Feedback: Report, preserve, explain: closing the access fast matters most, and the screen is evidence.
+  - AW-05 · no impact · → o3
+  - Effect: *isolate*: asset:production:OT isolated from the network — says: “The machine's remote access is cut off while it's checked.”
+- **ACCEPTABLE** · Change the machine's password yourself
+  - Feedback: Helpful, but the remote-support account may still be open, and nobody knows what was changed.
+  - AW-05 · production +5 · → o4
+- **RISKY** · Ignore it: the machine is still running
+  - Feedback: Running normally now doesn't mean nobody is inside.
+  - AW-05 · production +25, people +10 · → o5
+  - Effect: *machineState*: asset:production:OT becomes erratic — says: “The machine starts behaving oddly.”
+
+**o1 · Outcome** — Down in ten minutes
+
+> Your colleague takes the post down, a bit embarrassed. The passwords are changed that afternoon, and the whiteboard now only shows the production targets.
+>
+> What's behind you in a photo matters as much as who's in it.
+
+**o2 · Outcome** — Down, but seen
+
+> The post comes down, but your comment drew attention to it and the photo had already been saved and shared. The passwords are changed the next day.
+>
+> A private message would have done the same job without the spotlight.
+
+**o3 · Outcome** — Closed quickly
+
+> IT closes the remote access and finds a sign-in from abroad using the password from the whiteboard. Nothing was changed on the machine.
+>
+> Fast reporting kept a near miss a near miss.
+
+**o4 · Outcome** — Only half fixed
+
+> The machine password is changed, but the remote-support account stays open until IT finds it two days later.
+>
+> Report it so the whole route in can be closed.
+
+**o5 · Outcome** — Production stops
+
+> Settings on the machine had been changed overnight. A batch is ruined and the line is down for a day while it's checked.
+>
+> An unexpected sign-in is always worth reporting.
+
+### A12 — The password on the sticky note
+
+- ☐ Reviewed · Track: devices · Roles: operator, allStaff · Zone: production · 3 min · Refs: AW-03, AW-05 · **Beyond the handout**
+- Summary: A shared login is written on the shop-floor PC, and the same password is used for the ordering system.
+
+**e0 · Event (observation)** — A sticky note on the screen
+
+> On the shop-floor PC there's a sticky note: "Login: floor1 / Password: Shift2024!" Everyone on every shift uses it. You know the same password is used for the online ordering system, because the supervisor set them both up on the same day.
+
+- Effect: *glint*: something glints at zone:production — says: “A sticky note with a shared password on the shop-floor PC.”
+→ next: d1
+
+**d1 · Decision** — What do you do about the sticky note?
+
+- **BEST** · Take the note down and tell your supervisor: ask for the password to be changed, never reused elsewhere, and for people to have their own logins
+  - Feedback: Shared, written down and reused: three problems with one fix. Your own login also shows what was done by whom.
+  - AW-03 · no impact · → o1
+  - Effect: *padlock*: padlock closed on asset:cloud:Cloud — says: “The ordering system gets its own password.”
+- **ACCEPTABLE** · Take the note down and keep the password in your head
+  - Feedback: The note's gone, but the password is still shared, and still opens the ordering system too.
+  - AW-03 · information +5 · → o2
+- **RISKY** · Leave it: it's handy on the night shift
+  - Feedback: Anyone who walks past, or sees a photo of the screen, can sign in as everyone.
+  - AW-03 · information +15 · → e1
+
+**e1 · Event (screen)** — Signed in from somewhere else
+
+> The ordering system shows a warning: "New sign-in from an unrecognised device." Next week's orders have been changed.
+
+- Effect: *padlock*: padlock open on asset:cloud:Cloud — says: “Someone signs in to the ordering system with the shared password.”
+→ next: d2
+
+**d2 · Decision** — Someone has used the shared login. What do you do?
+
+- **BEST** · Report it now, and say the same password is on the shop-floor PC so both get changed
+  - Feedback: Report and explain everything you know: the shared password is the clue IT needs.
+  - AW-05 · no impact · → o3
+  - Effect: *padlock*: padlock closed on asset:cloud:Cloud — says: “Both passwords are changed and the stranger is signed out.”
+- **ACCEPTABLE** · Change the orders back yourself
+  - Feedback: Fixing the orders helps the customer, but whoever got in can still get in.
+  - AW-05 · production +10 · → o4
+- **RISKY** · Say nothing in case you get blamed for the sticky note
+  - Feedback: Reporting early isn't about blame. Keeping quiet gives whoever got in more time.
+  - AW-05 · production +20, reputation +15 · → o5
+  - Effect: *flow*: data travels asset:cloud:Cloud → internet — says: “Customer orders are copied out of the ordering system.”
+
+**o1 · Outcome** — One login each
+
+> The supervisor sets up individual logins that week and changes the ordering system's password. The night shift gets a quick way to sign in that doesn't need a sticky note.
+>
+> A password that's shared, written down and reused is three risks at once.
+
+**o2 · Outcome** — Out of sight, still shared
+
+> A month later the ordering system is signed in to from outside using the old password: someone had photographed the note weeks before.
+>
+> Taking the note down was a start. The password needed changing too.
+
+**o3 · Outcome** — Locked out quickly
+
+> IT changes both passwords and finds the stranger had got in with the shared one. The orders are put right before anything ships.
+>
+> Your report joined the dots.
+
+**o4 · Outcome** — Put right, for now
+
+> The orders are fixed, but they're changed again the following night. Only then is it reported.
+>
+> Someone using your login is always reported, not just tidied up.
+
+**o5 · Outcome** — Wrong orders shipped
+
+> Changed orders go out to the wrong customers, and customer details are copied. It takes a week to unpick.
+>
+> Nobody is in trouble for reporting a problem early.
+
+### A13 — Stolen from the van
+
+- ☐ Reviewed · Track: devices · Roles: allStaff, manager · Zone: stores · 3 min · Refs: AW-05, AW-04a
+- Summary: A driver calls: the delivery van has been broken into and the handheld with today's customer list has gone.
+
+**s1 · Message (phone)** — from: Caller: your delivery driver
+
+> Hi, it's me. I stopped for fuel and someone's broken into the van. They've taken my bag with the {{asset:Mobile.name}} in it. It's got today's delivery list with customers' addresses, and it's still signed in to our email. Should I just carry on with the round?
+
+- Effect: *walk*: a thief walks from carpark to gate — says: “Someone walks off with the driver's bag and the handheld in it.”
+→ next: d1
+
+**d1 · Decision** — The driver is waiting. What do you tell them?
+
+- **BEST** · Make sure they're safe and report it to the police; meanwhile you report the lost device to IT and your manager right now so it can be locked and signed out
+  - Feedback: Stop safely, report straight away: the sooner IT knows, the less time anyone has with the device.
+  - AW-05 · no impact · → q1
+  - Effect: *screenLock*: screens lock: asset:stores:Mobile — says: “IT locks the handheld remotely.”
+  - Effect: *padlock*: padlock closed on asset:cloud:Cloud — says: “The handheld is signed out of the company email.”
+- **ACCEPTABLE** · Carry on with the round and report it when they're back
+  - Feedback: The deliveries matter, but a device still signed in to email should be reported now, not at the end of the day.
+  - AW-05 · information +10 · → o2
+- **RISKY** · Don't worry about it: it's only a handheld, we'll buy another
+  - Feedback: The device is cheap; the email account and the customer list on it aren't.
+  - AW-04a · information +25, reputation +15 · → o3
+  - Effect: *padlock*: padlock open on asset:cloud:Cloud — says: “Someone signs in to the company email from the stolen handheld.”
+
+**q1 · Sequence** — Put what happens next in order. (AW-05)
+
+Shown in this order:
+- The driver makes sure they're safe and calls the police
+- You report the lost handheld to IT straight away
+- IT locks the device and signs it out of email and other accounts
+- Your manager decides whether customers need to be told
+
+Correct order: i1 → i2 → i3 → i4 · → next: o1
+
+**o1 · Outcome** — Locked within minutes
+
+> The handheld is locked and signed out before anyone can use it. Your manager checks what customer details were on it and decides who needs to know.
+>
+> Lost or stolen kit is reported straight away, whatever it cost.
+
+**o2 · Outcome** — Five hours later
+
+> By the time it's reported, the email account on the handheld has sent messages to customers asking them to update their payment details.
+>
+> Report lost devices as soon as you know, even mid-shift.
+
+**o3 · Outcome** — More than a handheld
+
+> The handheld is used to read company email and send fake invoices to customers. Several customers have to be told their details were on a stolen device.
+>
+> A lost device is reported straight away so it can be locked.
+
+### A14 — Sent to the wrong Sam
+
+- ☐ Reviewed · Track: devices · Roles: engineer, allStaff · Zone: engineering · 3 min · Refs: AW-05
+- Summary: Customer drawings go to someone at a different customer because the email address filled itself in.
+
+**e0 · Event (screen)** — The email has gone
+
+> You've just emailed the full drawing pack for a customer's new building, with their site address and contact details, to "Sam". As it sends, you notice the address filled itself in: it went to a Sam at a different customer.
+
+- Effect: *flow*: file travels asset:engineering:IT → internet — says: “Customer drawings go to the wrong email address.”
+→ next: d1
+
+**d1 · Decision** — The email has gone. What do you do?
+
+- **BEST** · Tell your manager (or whoever handles data protection) straight away, try to recall the email, and politely ask the other Sam to delete it and confirm
+  - Feedback: Report and explain: the business may need to decide quickly whether it has to tell the customer or anyone else.
+  - AW-05 · no impact · → o1
+  - Effect: *block*: file from internet blocked before internet — says: “The mistake is reported and the other Sam deletes the email.”
+- **ACCEPTABLE** · Email the other Sam asking them to delete it, and leave it at that
+  - Feedback: A good instinct, but the business needs to know too: it's their decision what happens next.
+  - AW-05 · information +10 · → o2
+- **RISKY** · Say nothing and hope they don't open it
+  - Feedback: Mistakes happen. Hiding them is what turns a slip into a breach the business finds out about later.
+  - AW-05 · information +20, reputation +15 · → o3
+
+**o1 · Outcome** — Handled properly
+
+> The other Sam confirms the email is deleted. Your manager tells the customer what happened and what was done about it; they appreciate the honesty.
+>
+> Reporting a mistake straight away is what makes it manageable.
+
+**o2 · Outcome** — Deleted, but not told
+
+> The other Sam deletes it. Weeks later, the customer hears about it from someone else and asks why nobody told them.
+>
+> The business can only handle a mistake it knows about.
+
+**o3 · Outcome** — Found out later
+
+> The other Sam's company works for a competitor of your customer. The drawings turn up in a rival bid, and your customer asks how.
+>
+> Tell someone straight away: everyone sends an email to the wrong person sometime.
+
+### A15 — The AI wrote the quote
+
+- ☐ Reviewed · Track: newtech · Roles: allStaff, engineer, manager · Zone: office · 3 min · Refs: AW-03 · **Beyond the handout**
+- Summary: A colleague pastes a customer's drawings and the price list into a free public AI chatbot.
+
+**s1 · Message (chat)** — from: A colleague in {{zone:office.name}}
+
+> This AI chatbot is brilliant! I pasted in the customer's drawings and our price list and it wrote the whole quote in seconds. You should use it for the tender you're doing. It's free and you don't need to ask IT.
+
+Red flags:
+- “I pasted in the customer's drawings and our price list” — *unusual*: Customer drawings and prices are confidential. Pasting them into a public website sends them outside the company.
+- “It's free” — *unusual*: Free public tools may keep what you type and use it to train themselves. Approved tools have agreed terms.
+- “you don't need to ask IT” — *secret*: Skipping the people responsible for company information is a warning sign, however handy the tool.
+
+- Effect: *flow*: file travels asset:office:IT → internet — says: “Customer drawings and the price list go to a public AI website.”
+→ next: d1
+
+**d1 · Decision** — You've got a tender to write. What do you do?
+
+- **BEST** · Don't put customer or pricing information into a public AI tool. Ask your manager or IT which tools are approved, and mention what your colleague did
+  - Feedback: AI can help, but company and customer information stays in tools the business has approved.
+  - AW-03 · no impact · → o1
+  - Effect: *block*: file from asset:office:IT blocked before internet — says: “The tender stays inside the company's own systems.”
+- **ACCEPTABLE** · Use it, but take out the customer's name first
+  - Feedback: Better, but drawings and prices still identify the job and still leave the business.
+  - AW-03 · information +10 · → o2
+- **RISKY** · Paste the whole tender in: it'll save hours
+  - Feedback: Hours saved, but the customer's confidential information has left the company.
+  - AW-03 · information +20, reputation +10 · → o3
+  - Effect: *flow*: file travels asset:office:IT → internet — says: “The whole tender goes to a public AI website.”
+
+**o1 · Outcome** — Help, within the rules
+
+> IT points you to an approved AI tool that keeps company information private, and reminds the office what can and can't go into public ones. Your colleague's quote is checked with the customer.
+>
+> New tools, same rule: company information stays in approved places.
+
+**o2 · Outcome** — Still recognisable
+
+> The customer later spots parts of their own design in a competitor's brochure. They can't prove where it came from, but they ask hard questions.
+>
+> Removing a name doesn't make a drawing anonymous.
+
+**o3 · Outcome** — Out of the company's hands
+
+> The tender is written in minutes, but the customer's contract says their drawings must not be shared. When they find out, they put future work on hold.
+>
+> Check which AI tools are approved before putting work into them.
+
+### A16 — Scan to keep your parking permit
+
+- ☐ Reviewed · Track: newtech · Roles: allStaff · Zone: office · 4 min · Refs: AW-02, AW-05 · **Beyond the handout**
+- Summary: A new QR code sticker on the staff parking poster asks you to sign in with your work account.
+
+**e0 · Event (observation)** — A new sticker on the poster
+
+> On the staff parking poster, someone has stuck a new QR code over the old one: "New parking permits: scan and sign in with your work account by Friday or your permit will be cancelled."
+
+- Effect: *glint*: something glints at carpark — says: “A QR code sticker on the car-park poster catches the light.”
+→ next: d1
+
+**d1 · Decision** — You need your parking permit. What do you do?
+
+- **BEST** · Don't scan it. Check with reception or facilities whether permits really changed, and report the sticker so it can be removed
+  - Feedback: Unexpected, urgent, and asking for your work sign-in: check through people you already know.
+  - AW-02 · no impact · → o1
+  - Effect: *block*: qr from carpark blocked before internet — says: “The QR code is never scanned: the sticker is reported.”
+- **ACCEPTABLE** · Scan it to see where it goes, but don't sign in
+  - Feedback: Not signing in was the key thing, but even opening the page can tell its owner a phone took the bait.
+  - AW-02 · information +5 · → o2
+  - Effect: *flow*: qr travels carpark → internet — says: “A phone opens the page behind the sticker.”
+- **RISKY** · Scan it and sign in with your work account
+  - Feedback: A QR code is just a link you can't read. Your work sign-in should only go into pages you reached yourself.
+  - AW-02 · information +20 · → e1
+  - Effect: *flow*: qr travels carpark → internet — says: “A phone scans the sticker and opens a sign-in page.”
+
+**e1 · Event (screen)** — A familiar sign-in page
+
+> The page looks just like your company's email sign-in. After you type your password it says "Error, please try again later". The web address at the top isn't your company's.
+
+- Effect: *flow*: login travels internet → asset:cloud:Cloud — says: “Your work password goes to a fake page, and someone tries it on the real email.”
+- Effect: *padlock*: padlock open on asset:cloud:Cloud
+→ next: d2
+
+**d2 · Decision** — Something's not right. What now?
+
+- **BEST** · Report it to IT straight away so they can reset your password and check your account, and warn colleagues about the sticker
+  - Feedback: Report early and explain what you did: IT can shut the door before it's used.
+  - AW-05 · no impact · → o3
+  - Effect: *padlock*: padlock closed on asset:cloud:Cloud — says: “IT resets the password and signs the stranger out.”
+- **ACCEPTABLE** · Change your password yourself and say nothing
+  - Feedback: Changing it helps, but IT can't check whether someone already got in, or warn others.
+  - AW-05 · information +10 · → o4
+- **RISKY** · Try again later
+  - Feedback: The error is part of the trick. Your password has already gone.
+  - AW-02 · information +25, reputation +10 · → o5
+
+**o1 · Outcome** — Sticker removed
+
+> Facilities hadn't changed anything. They find the same sticker on the canteen poster too and remove both, and IT warns everyone.
+>
+> An unexpected QR code asking for your work sign-in gets the same checks as a suspicious email.
+
+**o2 · Outcome** — Close call
+
+> The page was a fake sign-in. You didn't type anything, so no harm done, but you should still report the sticker so it comes down.
+>
+> When in doubt, don't scan: ask.
+
+**o3 · Outcome** — Shut in time
+
+> IT resets your password and finds a failed sign-in attempt from abroad minutes after yours. The stickers are removed and everyone is warned.
+>
+> Reporting straight away made the difference.
+
+**o4 · Outcome** — Changed, but unchecked
+
+> Your new password stops the stranger, but they had already set up a rule forwarding your email to themselves. IT only finds it weeks later.
+>
+> Tell IT, so they can check what happened while someone else was in.
+
+**o5 · Outcome** — Someone else in your inbox
+
+> Your email account is used to send the same fake parking message to everyone in the company. IT has to lock several accounts.
+>
+> If a sign-in page seems odd after you've typed your password, report it at once.
 
 ### Module B wording — `content/essentials.json`
 
@@ -1022,9 +1718,9 @@ Automatic-fail topics (matched by section and keywords; the booklet numbers only
 
 **Get started**
 
-- Cyber Action Toolkit (NCSC, checked 2026-11-28) — Free, tailored cyber security actions for small organisations, a few at a time. · <https://cybertoolkit.service.ncsc.gov.uk/> · shown at: report:findings, report:plan, control:secureConfiguration, control:userAccessControl
+- Cyber Action Toolkit (NCSC, checked 2026-11-28) — Free, tailored cyber security actions for small organisations, a few at a time. · <https://cybertoolkit.service.ncsc.gov.uk/> · shown at: report:findings, report:plan, control:secureConfiguration, control:userAccessControl, scenario:A12
 - Cyber Essentials overview (NCSC, checked 2026-11-28) — What Cyber Essentials and Cyber Essentials Plus are, and how certification works. · <https://www.ncsc.gov.uk/cyberessentials/overview> · shown at: report:scope
-- Small Business Guide (now the Small organisations guide) (NCSC, checked 2026-11-28) — Low-cost steps to protect a small organisation: backups, malware, devices, passwords and phishing. · <https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security> · shown at: report:awareness, scenario:A3, scenario:A5, control:malwareProtection
+- Small Business Guide (now the Small organisations guide) (NCSC, checked 2026-11-28) — Low-cost steps to protect a small organisation: backups, malware, devices, passwords and phishing. · <https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security> · shown at: report:awareness, scenario:A3, scenario:A5, control:malwareProtection, scenario:A10, scenario:A11, scenario:A12, scenario:A13, scenario:A14, scenario:A15
 
 **Check yourself**
 
@@ -1033,7 +1729,7 @@ Automatic-fail topics (matched by section and keywords; the booklet numbers only
 
 **Train staff**
 
-- Staying Safe Online: Top Tips for Staff (NCSC, checked 2026-11-28) — Free, short e-learning for all staff on phishing, passwords, devices and reporting. · <https://www.ncsc.gov.uk/blog-post/ncsc-cyber-security-training-for-staff-now-available> · shown at: report:awareness, scenario:A2, scenario:A3
+- Staying Safe Online: Top Tips for Staff (NCSC, checked 2026-11-28) — Free, short e-learning for all staff on phishing, passwords, devices and reporting. · <https://www.ncsc.gov.uk/blog-post/ncsc-cyber-security-training-for-staff-now-available> · shown at: report:awareness, scenario:A2, scenario:A3, scenario:A7, scenario:A8, scenario:A10, scenario:A11, scenario:A15, scenario:A16
 
 **Practise**
 
@@ -1047,8 +1743,8 @@ Automatic-fail topics (matched by section and keywords; the booklet numbers only
 
 **Report it**
 
-- Report a cyber incident to the NCSC (NCSC, checked 2026-11-28) — Report a cyber incident affecting your organisation and get help. · <https://report.ncsc.gov.uk/> · shown at: scenario:A2, scenario:A5, scenario:A6
-- Forward suspicious emails to report@phishing.gov.uk (NCSC, checked 2026-11-28) — Forward a suspicious email as it is; the NCSC can take down scam sites it links to. · <mailto:report@phishing.gov.uk> · shown at: scenario:A1
-- Action Fraud (Action Fraud, checked 2026-11-28) — The UK's national reporting centre for fraud and cyber crime (England, Wales and Northern Ireland). · <https://www.actionfraud.police.uk/> · shown at: scenario:A1
+- Report a cyber incident to the NCSC (NCSC, checked 2026-11-28) — Report a cyber incident affecting your organisation and get help. · <https://report.ncsc.gov.uk/> · shown at: scenario:A2, scenario:A5, scenario:A6, scenario:A13, scenario:A14
+- Forward suspicious emails to report@phishing.gov.uk (NCSC, checked 2026-11-28) — Forward a suspicious email as it is; the NCSC can take down scam sites it links to. · <mailto:report@phishing.gov.uk> · shown at: scenario:A1, scenario:A7, scenario:A9, scenario:A16
+- Action Fraud (Action Fraud, checked 2026-11-28) — The UK's national reporting centre for fraud and cyber crime (England, Wales and Northern Ireland). · <https://www.actionfraud.police.uk/> · shown at: scenario:A1, scenario:A8, scenario:A9
 - Cyber Incident Signposting Service (GOV.UK, checked 2026-11-28) — Answers a few questions and tells you which organisations to report an incident to. · <https://www.gov.uk/report-cyber> · shown at: scenario:A4, scenario:A6
 <!-- scenarios:end -->

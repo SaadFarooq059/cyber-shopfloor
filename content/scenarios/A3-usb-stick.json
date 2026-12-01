@@ -3,6 +3,7 @@
   "module": "awareness",
   "title": "The USB stick in the car park",
   "summary": "You find a labelled USB stick, and later a contractor offers you an updated program on theirs.",
+  "track": "devices",
   "roles": ["engineer"],
   "zoneType": "engineering",
   "estimatedMinutes": 4,

@@ -14,6 +14,7 @@ export function validScenario(): Record<string, any> {
     module: 'awareness',
     title: 'Test scenario',
     summary: 'A test.',
+    track: 'messages',
     roles: ['manager'],
     zoneType: 'office',
     estimatedMinutes: 3,

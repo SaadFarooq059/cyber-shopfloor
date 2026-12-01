@@ -29,6 +29,8 @@ function fxLine(c: FxCue): string {
         return `something glints at ${c.target}`;
       case 'remoteLine':
         return `remote line ${c.from} → ${c.to}: ${c.state}`;
+      case 'walk':
+        return `a ${c.who} walks from ${c.from} to ${c.to}`;
     }
   })();
   return `*${c.type}*: ${what}${c.parallel ? ' (with the previous effect)' : ''}${c.label ? ` — says: “${c.label}”` : ''}`;
@@ -82,11 +84,22 @@ export function buildContentReview(content: Content): string {
     'Effects (“fx”) are what the 3D factory shows at that step or choice. Targets are selectors such as `asset:office:IT` (the first IT device in the office) or `supplier:machineVendor`, filled in from the selected company model; `:all` means every match. Each effect is also announced to screen readers: the custom text is shown after “says”, otherwise a sentence is generated from the names (e.g. “Infection spread to CNC panel saw controller.”).',
     '',
   ];
+  const beyond = content.scenarios.filter((sc) => sc.beyondHandout);
+  if (beyond.length) {
+    out.push(
+      '### Beyond the handout — please review',
+      '',
+      'These scenarios go beyond the workshop learning aids. Each still names the nearest aid; the note says what is new.',
+      '',
+      ...beyond.map((sc) => `- ☐ **${sc.id} ${sc.title}** (nearest: ${sc.learningAidRefs.join(', ')}): ${sc.beyondHandout}`),
+      '',
+    );
+  }
   for (const sc of content.scenarios) {
     out.push(
       `### ${sc.id} — ${sc.title}`,
       '',
-      `- ☐ Reviewed · Roles: ${sc.roles.join(', ')} · Zone: ${sc.zoneType} · ${sc.estimatedMinutes} min · Refs: ${sc.learningAidRefs.join(', ')}`,
+      `- ☐ Reviewed · Track: ${sc.track} · Roles: ${sc.roles.join(', ')} · Zone: ${sc.zoneType} · ${sc.estimatedMinutes} min · Refs: ${sc.learningAidRefs.join(', ')}${sc.beyondHandout ? ' · **Beyond the handout**' : ''}`,
       `- Summary: ${sc.summary}`,
       '',
     );

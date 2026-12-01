@@ -7,7 +7,7 @@
  *   person:<role|board>                                           e.g. person:manager
  *   people:<zoneType>                                             everyone working in that area
  *   zone:<zoneType>                                               the middle of that area
- *   router | internet | carpark                                   the site router, the internet, the car park
+ *   router | internet | carpark | gate                            the site router, the internet, the car park, the site gate
  *
  * No Zod here: the client resolves selectors, the schema only validates them.
  */
@@ -22,7 +22,8 @@ export type Selector =
   | { kind: 'zone'; zone: ZoneType }
   | { kind: 'router' }
   | { kind: 'internet' }
-  | { kind: 'carpark' };
+  | { kind: 'carpark' }
+  | { kind: 'gate' };
 
 const isZone = (s: string): s is ZoneType => (ZONE_TYPES as readonly string[]).includes(s);
 const isCat = (s: string): s is AssetCategory => (ASSET_CATEGORIES as readonly string[]).includes(s);
@@ -30,7 +31,7 @@ const isCat = (s: string): s is AssetCategory => (ASSET_CATEGORIES as readonly s
 /** Parses a selector string. Returns null if it isn't valid. */
 export function parseSelector(raw: string): Selector | null {
   const s = raw.trim();
-  if (s === 'router' || s === 'internet' || s === 'carpark') return { kind: s };
+  if (s === 'router' || s === 'internet' || s === 'carpark' || s === 'gate') return { kind: s };
   const parts = s.split(':');
   const [head, a, b, c] = parts;
   switch (head) {

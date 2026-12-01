@@ -1,0 +1,209 @@
+{
+  "id": "A11",
+  "module": "awareness",
+  "title": "Record week!",
+  "summary": "A proud team photo on social media shows a whiteboard with passwords and machine details.",
+  "track": "people",
+  "beyondHandout": "What staff share on social media isn't covered by the workshop handout. Mapped to AW-03 (everyone has a part to play) and AW-05 (report early).",
+  "roles": [
+    "allStaff",
+    "manager"
+  ],
+  "zoneType": "production",
+  "estimatedMinutes": 3,
+  "requires": {
+    "zoneTypes": [
+      "production"
+    ],
+    "assetCategories": [
+      "OT"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-03",
+    "AW-05"
+  ],
+  "affects": [
+    {
+      "zoneType": "production",
+      "categories": [
+        "OT"
+      ]
+    }
+  ],
+  "startStepId": "e0",
+  "steps": [
+    {
+      "id": "e0",
+      "type": "event",
+      "channel": "screen",
+      "title": "A proud post",
+      "body": "A colleague has posted a team photo on social media: \"Record week on {{zone:production.name}}!\" Behind the team you can read the whiteboard: the Wi-Fi password, the sign-in for the {{asset:OT.name}}, and the name of the company that supports it remotely. The post is public and has 40 likes.",
+      "next": "d1",
+      "fx": [
+        {
+          "type": "flow",
+          "packet": "photo",
+          "from": "zone:production",
+          "to": "internet",
+          "label": "A photo of the team, and the whiteboard behind them, goes online."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "You've spotted what's on the whiteboard. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Message your colleague privately to take the post down now, and tell your manager so the passwords are changed and the board is wiped",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Kind and quick: the post comes down, and the details in it stop working.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            {
+              "type": "padlock",
+              "target": "asset:production:OT",
+              "state": "closed",
+              "label": "The passwords on the whiteboard are changed."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Comment on the post telling them to remove it",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": {
+            "information": 5
+          },
+          "feedback": "Right idea, but a public comment points everyone to exactly what you want hidden.",
+          "learningAidRef": "AW-03"
+        },
+        {
+          "id": "c3",
+          "label": "Like it: it's a great photo",
+          "next": "e1",
+          "verdict": "risky",
+          "effects": {
+            "information": 15
+          },
+          "feedback": "Passwords and supplier names on a public post are an invitation.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "photo",
+              "from": "internet",
+              "to": "internet",
+              "label": "The photo is shared and saved by people you don't know."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "machineHmi",
+      "title": "A sign-in at 3 a.m.",
+      "body": "A week later, the {{asset:OT.name}} screen shows the remote-support account signed in at 03:12. Nobody on the night shift used it.",
+      "next": "d2",
+      "fx": [
+        {
+          "type": "padlock",
+          "target": "asset:production:OT",
+          "state": "open",
+          "label": "Someone outside the company signs in to the machine's remote support."
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "The night shift reports the odd sign-in. What should happen?",
+      "choices": [
+        {
+          "id": "c4",
+          "label": "Report it straight away so the remote access is closed and passwords changed. Leave the screen as it is for whoever investigates",
+          "next": "o3",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Report, preserve, explain: closing the access fast matters most, and the screen is evidence.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            {
+              "type": "isolate",
+              "target": "asset:production:OT",
+              "label": "The machine's remote access is cut off while it's checked."
+            }
+          ]
+        },
+        {
+          "id": "c5",
+          "label": "Change the machine's password yourself",
+          "next": "o4",
+          "verdict": "acceptable",
+          "effects": {
+            "production": 5
+          },
+          "feedback": "Helpful, but the remote-support account may still be open, and nobody knows what was changed.",
+          "learningAidRef": "AW-05"
+        },
+        {
+          "id": "c6",
+          "label": "Ignore it: the machine is still running",
+          "next": "o5",
+          "verdict": "risky",
+          "effects": {
+            "production": 25,
+            "people": 10
+          },
+          "feedback": "Running normally now doesn't mean nobody is inside.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            {
+              "type": "machineState",
+              "target": "asset:production:OT",
+              "state": "erratic",
+              "label": "The machine starts behaving oddly."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Down in ten minutes",
+      "body": "Your colleague takes the post down, a bit embarrassed. The passwords are changed that afternoon, and the whiteboard now only shows the production targets.\n\nWhat's behind you in a photo matters as much as who's in it."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Down, but seen",
+      "body": "The post comes down, but your comment drew attention to it and the photo had already been saved and shared. The passwords are changed the next day.\n\nA private message would have done the same job without the spotlight."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "Closed quickly",
+      "body": "IT closes the remote access and finds a sign-in from abroad using the password from the whiteboard. Nothing was changed on the machine.\n\nFast reporting kept a near miss a near miss."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "Only half fixed",
+      "body": "The machine password is changed, but the remote-support account stays open until IT finds it two days later.\n\nReport it so the whole route in can be closed."
+    },
+    {
+      "id": "o5",
+      "type": "outcome",
+      "title": "Production stops",
+      "body": "Settings on the machine had been changed overnight. A batch is ruined and the line is down for a day while it's checked.\n\nAn unexpected sign-in is always worth reporting."
+    }
+  ]
+}

@@ -21,3 +21,6 @@ export const SUPPLIER_KINDS = [
 ] as const;
 export const SUPPLIER_ACCESS = ['remoteSupport', 'onSite', 'cloudService', 'none'] as const;
 export const DATA_TYPES = ['design', 'productionProgram', 'customer', 'financial', 'employee', 'credential'] as const;
+
+/** Awareness tracks (the Awareness page groups scenarios by these). */
+export const TRACKS = ['messages', 'people', 'devices', 'newtech'] as const;

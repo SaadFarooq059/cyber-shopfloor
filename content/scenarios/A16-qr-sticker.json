@@ -1,0 +1,215 @@
+{
+  "id": "A16",
+  "module": "awareness",
+  "title": "Scan to keep your parking permit",
+  "summary": "A new QR code sticker on the staff parking poster asks you to sign in with your work account.",
+  "track": "newtech",
+  "beyondHandout": "QR codes used to send people to fake sign-in pages aren't named in the workshop handout. The checks are AW-02's: unexpected, urgent, unusual, and verify through a known channel.",
+  "roles": [
+    "allStaff"
+  ],
+  "zoneType": "office",
+  "estimatedMinutes": 4,
+  "requires": {
+    "zoneTypes": [
+      "office"
+    ],
+    "assetCategories": [
+      "Cloud"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-02",
+    "AW-05"
+  ],
+  "affects": [
+    {
+      "zoneType": "cloud",
+      "categories": [
+        "Cloud"
+      ]
+    }
+  ],
+  "startStepId": "e0",
+  "steps": [
+    {
+      "id": "e0",
+      "type": "event",
+      "channel": "observation",
+      "title": "A new sticker on the poster",
+      "body": "On the staff parking poster, someone has stuck a new QR code over the old one: \"New parking permits: scan and sign in with your work account by Friday or your permit will be cancelled.\"",
+      "next": "d1",
+      "fx": [
+        {
+          "type": "glint",
+          "target": "carpark",
+          "label": "A QR code sticker on the car-park poster catches the light."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "You need your parking permit. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Don't scan it. Check with reception or facilities whether permits really changed, and report the sticker so it can be removed",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Unexpected, urgent, and asking for your work sign-in: check through people you already know.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "block",
+              "packet": "qr",
+              "from": "carpark",
+              "to": "internet",
+              "label": "The QR code is never scanned: the sticker is reported."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Scan it to see where it goes, but don't sign in",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": {
+            "information": 5
+          },
+          "feedback": "Not signing in was the key thing, but even opening the page can tell its owner a phone took the bait.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "qr",
+              "from": "carpark",
+              "to": "internet",
+              "label": "A phone opens the page behind the sticker."
+            }
+          ]
+        },
+        {
+          "id": "c3",
+          "label": "Scan it and sign in with your work account",
+          "next": "e1",
+          "verdict": "risky",
+          "effects": {
+            "information": 20
+          },
+          "feedback": "A QR code is just a link you can't read. Your work sign-in should only go into pages you reached yourself.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "qr",
+              "from": "carpark",
+              "to": "internet",
+              "label": "A phone scans the sticker and opens a sign-in page."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "screen",
+      "title": "A familiar sign-in page",
+      "body": "The page looks just like your company's email sign-in. After you type your password it says \"Error, please try again later\". The web address at the top isn't your company's.",
+      "next": "d2",
+      "fx": [
+        {
+          "type": "flow",
+          "packet": "login",
+          "from": "internet",
+          "to": "asset:cloud:Cloud",
+          "label": "Your work password goes to a fake page, and someone tries it on the real email."
+        },
+        {
+          "type": "padlock",
+          "target": "asset:cloud:Cloud",
+          "state": "open"
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "Something's not right. What now?",
+      "choices": [
+        {
+          "id": "c4",
+          "label": "Report it to IT straight away so they can reset your password and check your account, and warn colleagues about the sticker",
+          "next": "o3",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Report early and explain what you did: IT can shut the door before it's used.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            {
+              "type": "padlock",
+              "target": "asset:cloud:Cloud",
+              "state": "closed",
+              "label": "IT resets the password and signs the stranger out."
+            }
+          ]
+        },
+        {
+          "id": "c5",
+          "label": "Change your password yourself and say nothing",
+          "next": "o4",
+          "verdict": "acceptable",
+          "effects": {
+            "information": 10
+          },
+          "feedback": "Changing it helps, but IT can't check whether someone already got in, or warn others.",
+          "learningAidRef": "AW-05"
+        },
+        {
+          "id": "c6",
+          "label": "Try again later",
+          "next": "o5",
+          "verdict": "risky",
+          "effects": {
+            "information": 25,
+            "reputation": 10
+          },
+          "feedback": "The error is part of the trick. Your password has already gone.",
+          "learningAidRef": "AW-02"
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Sticker removed",
+      "body": "Facilities hadn't changed anything. They find the same sticker on the canteen poster too and remove both, and IT warns everyone.\n\nAn unexpected QR code asking for your work sign-in gets the same checks as a suspicious email."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Close call",
+      "body": "The page was a fake sign-in. You didn't type anything, so no harm done, but you should still report the sticker so it comes down.\n\nWhen in doubt, don't scan: ask."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "Shut in time",
+      "body": "IT resets your password and finds a failed sign-in attempt from abroad minutes after yours. The stickers are removed and everyone is warned.\n\nReporting straight away made the difference."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "Changed, but unchecked",
+      "body": "Your new password stops the stranger, but they had already set up a rule forwarding your email to themselves. IT only finds it weeks later.\n\nTell IT, so they can check what happened while someone else was in."
+    },
+    {
+      "id": "o5",
+      "type": "outcome",
+      "title": "Someone else in your inbox",
+      "body": "Your email account is used to send the same fake parking message to everyone in the company. IT has to lock several accounts.\n\nIf a sign-in page seems odd after you've typed your password, report it at once."
+    }
+  ]
+}

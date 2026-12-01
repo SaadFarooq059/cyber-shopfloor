@@ -111,6 +111,14 @@ and `ssr: false`, so three.js never runs during the build and only downloads on 
 colours come from `components/factory/palette.ts`, which mirrors the CSS tokens. Everything is built from simple
 shapes (`models.ts`, `geometry.ts`); there are no downloaded models, textures or fonts.
 
+## Awareness scenarios
+
+Sixteen scenarios (A1–A16) in `content/scenarios/`, grouped into four tracks on the Awareness page (`track`: messages
+and money, people and site, devices and data, new technology). Each names its learning aids; those that go beyond the
+workshop handouts carry a `beyondHandout` note, listed at the top of the scenario section in `CONTENT_REVIEW.md`.
+Effects include a person walking (`walk`, e.g. a tailgater coming in through the `gate`) and packets for texts,
+calls, photos and QR codes. A unit test plays every scenario on both company models.
+
 ## The factory page
 
 `components/factory/FactoryView.tsx` holds the page's state and works everything out once, then hands it to

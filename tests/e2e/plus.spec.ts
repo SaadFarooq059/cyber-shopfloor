@@ -79,7 +79,7 @@ test('a Module C step runs in a facilitator playlist from the keyboard', async (
   await page.goto('/facilitator/');
   // Add C1 first: an empty playlist falls back to every scenario.
   await page.getByRole('checkbox', { name: /^C1/ }).check();
-  for (const id of ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']) await page.getByRole('checkbox', { name: new RegExp(`^${id}`) }).uncheck();
+  for (let i = 1; i <= 16; i++) await page.getByRole('checkbox', { name: new RegExp(`^A${i} `) }).uncheck();
   await expect(page.getByRole('heading', { name: /Playlist \(1\)/ })).toBeVisible();
   await page.getByRole('button', { name: 'Start session' }).click();
   await expect(page.getByRole('toolbar', { name: 'Presenter controls' })).toContainText('Step 1 of 1');
