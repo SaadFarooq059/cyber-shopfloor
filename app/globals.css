@@ -898,6 +898,12 @@ body {
 [data-fs-root][data-fs] [data-fs-bar] > * {
   pointer-events: auto;
 }
+/* The effects log under the scene stops short of the panel (wider screens). */
+@media (min-width: 641px) {
+  [data-fs-root][data-fs]:not([data-fs-collapsed]) [data-fs-scene] figcaption {
+    margin-right: calc(min(28rem, 100vw - 1.5rem) + 1.5rem);
+  }
+}
 /* Phones: the panel takes the lower part of the screen so the scene stays visible above it. */
 @media (max-width: 640px) {
   [data-fs-root][data-fs] [data-fs-panel] {
