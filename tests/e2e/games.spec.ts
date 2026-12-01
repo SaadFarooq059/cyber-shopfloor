@@ -204,4 +204,8 @@ test('games work at phone width without sideways scrolling', async ({ page }) =>
     await start(page, id);
     await expectNoHorizontalScroll(page);
   }
+  // The page clips sideways overflow, so also check Patch rush's dropdowns fit on screen.
+  const box = await page.getByLabel('Window for Router firmware fix', { exact: true }).boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(375);
 });

@@ -57,72 +57,60 @@ export default function PatchRush({ game: g, answer, trainer, onDone }: KindProp
         ))}
       </div>
 
-      <table className="table mt-4" data-testid="patch-table">
-        <caption className="sr-only">Updates to schedule</caption>
-        <thead>
-          <tr>
-            <th scope="col">Update</th>
-            <th scope="col">Severity</th>
-            <th scope="col">Released</th>
-            <th scope="col">Window</th>
-          </tr>
-        </thead>
-        <tbody>
-          {game.items.map((u, i) => {
-            const last = deadlineDay(u);
-            const show = checked && i < visible;
-            const ok = patchOk(game, u, plan[u.id]);
-            return (
-              <tr key={u.id} data-testid="patch-row" data-result={show ? (ok ? 'right' : 'wrong') : undefined}>
-                <th scope="row" className="font-sans text-base font-normal normal-case tracking-normal text-fg">
-                  <span className="font-semibold">{u.title}</span>
-                  <span className="block text-sm text-muted">{u.device}</span>
-                  {show && (
-                    <span className="mt-1 block text-sm">
-                      <strong>
-                        <span aria-hidden="true">{ok ? '✓ ' : '✗ '}</span>
-                        {ok ? 'Right' : `Better: ${rightWindows(game, u).map((w) => w.label).join(' or ')}`}
-                      </strong>{' '}
-                      {u.explanation} <RefChip id={u.ref} compact />
-                    </span>
-                  )}
-                </th>
-                <td>
-                  <span className={`badge ${u.severity === 'critical' || u.severity === 'high' ? 'badge-warn' : 'badge-norm'}`}>
-                    <span aria-hidden="true">{u.severity === 'critical' ? '▲' : u.severity === 'high' ? '◆' : '–'}</span>
-                    {SEV[u.severity]}
-                  </span>
-                  {Number.isFinite(last) && <span className="mono block text-xs uppercase">by day {Math.max(0, last)}</span>}
-                </td>
-                <td className="mono whitespace-nowrap">{u.daysSince === 0 ? 'today' : `${u.daysSince} day${u.daysSince === 1 ? '' : 's'} ago`}</td>
-                <td>
-                  <label className="sr-only" htmlFor={`win-${u.id}`}>
-                    Window for {u.title}
-                  </label>
-                  <select
-                    id={`win-${u.id}`}
-                    className="field min-w-48"
-                    value={plan[u.id] ?? ''}
-                    disabled={checked}
-                    onChange={(e) => setPlan((p) => ({ ...p, [u.id]: e.target.value }))}
-                  >
-                    <option value="">Choose a window…</option>
-                    {game.windows.map((w) => {
-                      const full = used(w.id) >= w.capacity && plan[u.id] !== w.id;
-                      return (
-                        <option key={w.id} value={w.id} disabled={full}>
-                          {w.label}
-                          {full ? ' (full)' : ''}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <ul className="mt-4 border-t-2 border-fg" aria-label="Updates to schedule" data-testid="patch-table">
+        {game.items.map((u, i) => {
+          const last = deadlineDay(u);
+          const show = checked && i < visible;
+          const ok = patchOk(game, u, plan[u.id]);
+          return (
+            <li
+              key={u.id}
+              data-testid="patch-row"
+              data-result={show ? (ok ? 'right' : 'wrong') : undefined}
+              className="grid gap-x-4 gap-y-2 border-b border-border py-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_9rem_8rem_18rem] lg:items-center"
+            >
+              <div className="min-w-0">
+                <p className="font-semibold">{u.title}</p>
+                <p className="text-sm text-muted">{u.device}</p>
+              </div>
+              <p className="flex flex-wrap items-center gap-2 lg:block">
+                <span className={`badge ${u.severity === 'critical' || u.severity === 'high' ? 'badge-warn' : 'badge-norm'}`}>
+                  <span aria-hidden="true">{u.severity === 'critical' ? '▲' : u.severity === 'high' ? '◆' : '–'}</span>
+                  {SEV[u.severity]}
+                </span>
+                {Number.isFinite(last) && <span className="mono text-xs uppercase lg:block">in by day {Math.max(0, last)}</span>}
+              </p>
+              <p className="mono text-sm">Released {u.daysSince === 0 ? 'today' : `${u.daysSince} day${u.daysSince === 1 ? '' : 's'} ago`}</p>
+              <div className="min-w-0">
+                <label className="sr-only" htmlFor={`win-${u.id}`}>
+                  Window for {u.title}
+                </label>
+                <select id={`win-${u.id}`} className="field w-full" value={plan[u.id] ?? ''} disabled={checked} onChange={(e) => setPlan((p) => ({ ...p, [u.id]: e.target.value }))}>
+                  <option value="">Choose a window…</option>
+                  {game.windows.map((w) => {
+                    const full = used(w.id) >= w.capacity && plan[u.id] !== w.id;
+                    return (
+                      <option key={w.id} value={w.id} disabled={full}>
+                        {w.label}
+                        {full ? ' (full)' : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              {show && (
+                <p className="text-sm sm:col-span-2 lg:col-span-4">
+                  <strong>
+                    <span aria-hidden="true">{ok ? '✓ ' : '✗ '}</span>
+                    {ok ? 'Right' : `Better: ${rightWindows(game, u).map((w) => w.label).join(' or ')}`}
+                  </strong>{' '}
+                  {u.explanation} <RefChip id={u.ref} compact />
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
       <p className="sr-only" role="status" aria-live="polite">
         {said}
       </p>
