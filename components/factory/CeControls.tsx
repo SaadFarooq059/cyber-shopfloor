@@ -109,6 +109,12 @@ export function CeControls({ view, rules }: { view: AssetCeView; rules: CeApplic
         </p>
       )}
 
+      {view.cloudNote && (
+        <p className="mt-2 border-l-4 border-fg pl-2 text-sm font-semibold" data-testid="ce-cloud-note">
+          {view.cloudNote}
+        </p>
+      )}
+
       {view.outOfScope ? (
         <div className="mt-2 border-l-4 border-border-strong bg-surface-2 p-2" data-testid="ce-out-of-scope">
           <p className="font-semibold">
@@ -146,6 +152,11 @@ export function CeControls({ view, rules }: { view: AssetCeView; rules: CeApplic
                   )}
                 </p>
                 <p className="mt-1">{c.why}</p>
+                {c.who && (
+                  <p className="mt-1 text-sm" data-testid="ce-who">
+                    <span className="font-semibold">{rules.responsibility.title}:</span> {c.who}
+                  </p>
+                )}
                 <p className="mt-1 text-sm font-semibold">What to check on this device</p>
                 <ul className="list-disc pl-5 text-sm">
                   {c.checks.map((k) => (

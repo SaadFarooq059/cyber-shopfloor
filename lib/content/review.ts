@@ -216,6 +216,10 @@ export function buildContentReview(content: Content): string {
     `- Controls: ${ce.controls.map((c) => `${c.label} (${c.short}, Danzell ${c.danzell}; resources: ${c.resources.join(', ')})`).join('; ')}`,
     `- Tokens: {This} = "This PC" or "Each PC" for "(x6)"; nouns from the name (${ce.nouns.map((n) => `${n.match} → ${n.noun}`).join(', ')}), else by category (${Object.entries(ce.categoryNouns).map(([k, v]) => `${k} → ${v}`).join(', ')})`,
     '',
+    '- ☑ **Resolved:** cloud shared responsibility checked against the NCSC Cyber Essentials Requirements for IT Infrastructure v3.3, **Table 1** (firewalls: IaaS both, PaaS provider and sometimes the applicant, SaaS provider; secure configuration: both for all three; security update management: IaaS both, PaaS both, SaaS provider; user access control: the applicant for all three; malware protection: IaaS both, PaaS provider and sometimes the applicant, SaaS provider). Levels: the applicant or both → Applies; the provider (sometimes also the applicant) → Partly applies, with the contract reminder.',
+    `- On every cloud service: ${ce.cloudNote}`,
+    `- ${ce.responsibility.title}: ${(['applicant', 'both', 'provider', 'providerSometimes'] as const).map((k) => ce.responsibility[k]).join(' · ')}`,
+    '',
     'Cloud service types (who is responsible for what):',
     ...Object.values(ce.serviceTypes).map((t) => `- **${t.label}**: ${t.who}`),
     '',
@@ -224,7 +228,7 @@ export function buildContentReview(content: Content): string {
   for (const [cat, rule] of Object.entries(ce.categories)) {
     out.push(`**${cat}** — ${rule.summary}`, '');
     for (const [k, r] of Object.entries(rule.controls)) {
-      out.push(`- *${label(k)}* — **${ce.levels[r.level]}**: ${r.why}`, ...r.checks.map((x) => `  - Check: ${x}`), ...(r.sheet.length ? [`  - Readiness sheet rows: ${r.sheet.join(', ')}`] : []));
+      out.push(`- *${label(k)}* — **${ce.levels[r.level]}**${r.who ? ` (who: ${ce.responsibility[r.who]})` : ''}: ${r.why}`, ...r.checks.map((x) => `  - Check: ${x}`), ...(r.sheet.length ? [`  - Readiness sheet rows: ${r.sheet.join(', ')}`] : []));
     }
     out.push('');
   }
@@ -235,7 +239,7 @@ export function buildContentReview(content: Content): string {
     out.push(`- \`${a.id}\` (${cond || 'always'}):`);
     for (const [k, v] of Object.entries(a.controls)) {
       if (!v) continue;
-      out.push(`  - *${label(k)}*${v.level ? ` → **${ce.levels[v.level]}**` : ''}${v.why ? `: ${v.why}` : ''}`, ...(v.checks ?? []).map((x) => `    - Check: ${x}`), ...(v.addChecks ?? []).map((x) => `    - Extra check: ${x}`));
+      out.push(`  - *${label(k)}*${v.level ? ` → **${ce.levels[v.level]}**` : ''}${v.who ? ` (who: ${ce.responsibility[v.who]})` : ''}${v.why ? `: ${v.why}` : ''}`, ...(v.checks ?? []).map((x) => `    - Check: ${x}`), ...(v.addChecks ?? []).map((x) => `    - Extra check: ${x}`));
     }
   }
   out.push('');

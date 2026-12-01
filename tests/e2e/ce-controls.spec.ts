@@ -46,7 +46,9 @@ test('router, cloud service and CNC machine get the right answers; "not checked"
   await list.getByRole('button', { name: /^ERP/ }).click();
   await expect(page.getByTestId('ce-service-type')).toContainText('Software as a service (SaaS)');
   await expect(level('User access control')).toContainText('automatic fail');
-  await expect(level('Firewalls')).toHaveAttribute('data-level', 'notApplicable');
+  await expect(level('Firewalls')).toHaveAttribute('data-level', 'partly');
+  await expect(level('Firewalls').getByTestId('ce-who')).toContainText('The provider');
+  await expect(page.getByTestId('ce-cloud-note')).toContainText('Your organisation is always responsible');
 
   await list.getByRole('button', { name: /^CNC panel saw controller/ }).click();
   for (const name of CONTROLS) await expect(level(name)).toHaveAttribute('data-level', 'check');

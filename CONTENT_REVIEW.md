@@ -1794,10 +1794,14 @@ Shown at the top:
 - Controls: Firewalls (FW, Danzell A4; resources: ce-requirements, check-your-cyber); Secure configuration (SC, Danzell A5; resources: ce-requirements, cyber-action-toolkit); Security update management (SU, Danzell A6; resources: ce-requirements, early-warning); User access control (UA, Danzell A7; resources: ce-requirements, cyber-action-toolkit); Malware protection (MP, Danzell A8; resources: ce-requirements, small-orgs-guide)
 - Tokens: {This} = "This PC" or "Each PC" for "(x6)"; nouns from the name (laptop → laptop, workstation → workstation, \bPCs?\b → PC, \btills?\b → till, server → server, tablet → tablet, handheld → handheld, phone → phone, router|firewall → router, remote access box|modem → remote access box, remote (support )?connection|remote tool → remote connection, sensor → sensor, control panel|\bHMI\b → control panel, controller|\bPLC\b → controller, portal → portal), else by category (IT → computer, OT → machine, Cloud → service, Network → network device, Mobile → device, IoT → sensor)
 
+- ☑ **Resolved:** cloud shared responsibility checked against the NCSC Cyber Essentials Requirements for IT Infrastructure v3.3, **Table 1** (firewalls: IaaS both, PaaS provider and sometimes the applicant, SaaS provider; secure configuration: both for all three; security update management: IaaS both, PaaS both, SaaS provider; user access control: the applicant for all three; malware protection: IaaS both, PaaS provider and sometimes the applicant, SaaS provider). Levels: the applicant or both → Applies; the provider (sometimes also the applicant) → Partly applies, with the contract reminder.
+- On every cloud service: Your organisation is always responsible for making sure each control is in place. Where the provider does it, make sure that's committed to in your contract.
+- Who does it (NCSC Requirements for IT Infrastructure v3.3, Table 1): Your organisation · Both: your organisation and the provider · The provider · The provider, and sometimes your organisation too
+
 Cloud service types (who is responsible for what):
-- **Software as a service (SaaS)**: The provider runs the software, the servers and the network; you are responsible for who has an account and for the settings you control.
-- **Platform as a service (PaaS)**: The provider runs the servers and the platform; you are responsible for your own application, its settings and its accounts.
-- **Infrastructure as a service (IaaS)**: The provider runs the physical servers and network; you are responsible for the virtual machines you set up, much like your own computers.
+- **Software as a service (SaaS)**: The provider runs the software, the servers and the network; you are responsible for who has an account, and you share responsibility for its settings.
+- **Platform as a service (PaaS)**: The provider runs the servers and the platform; you are responsible for accounts and share responsibility for settings and updates of your own application.
+- **Infrastructure as a service (IaaS)**: The provider runs the physical servers and network; you share responsibility for firewalls, settings, updates and malware protection on the virtual machines you set up, and you are responsible for accounts.
 
 **IT** — Desktops, laptops and servers: all five controls apply.
 
@@ -1851,27 +1855,27 @@ Cloud service types (who is responsible for what):
   - Check: Ask the machine maker what protection it supports
   - Readiness sheet rows: scope-ot
 
-**Cloud** — Cloud services: always in scope. Accounts and settings are yours; the rest is shared with the provider.
+**Cloud** — Cloud services: always in scope. Accounts are yours, settings are shared, and the rest depends on the service type (NCSC v3.3, Table 1).
 
-- *Firewalls* — **Partly applies**: Who looks after the firewall for {this} depends on the service type: ask {provider} which type it is.
+- *Firewalls* — **Partly applies**: Who looks after the firewall for {this} depends on the service type (IaaS, PaaS or SaaS): ask {provider} which type it is.
   - Check: Find out whether the service is SaaS, PaaS or IaaS
   - Check: Note what the provider is responsible for
   - Readiness sheet rows: fw-boundary
-- *Secure configuration* — **Applies**: The settings you control on {this} must be secure: default passwords, sharing options and admin settings are your responsibility.
+- *Secure configuration* — **Applies** (who: Both: your organisation and the provider): Secure settings on {this} are shared with {provider} whatever the service type: you are responsible for the settings you control, such as default passwords, sharing options and admin settings.
   - Check: Default passwords and sample accounts are gone
   - Check: Sharing and admin settings are reviewed
   - Check: Features nobody uses are switched off
   - Readiness sheet rows: sc-defaults, sc-unused
-- *Security update management* — **Partly applies**: Updates for {this} are shared with {provider}, depending on the service type: ask which parts you have to keep updated.
+- *Security update management* — **Partly applies**: Who updates {this} depends on the service type (IaaS, PaaS or SaaS): ask {provider} which type it is and which parts you must keep updated.
   - Check: Find out what the provider updates and what you update
   - Check: Keep anything you install on it up to date
   - Readiness sheet rows: su-apps-14
-- *User access control* — **Applies**: Every account on {this} must use MFA, including admin accounts: missing MFA on a cloud service is an automatic fail.
+- *User access control* — **Applies** (who: Your organisation): Every account on {this} must use MFA, including admin accounts: missing MFA on a cloud service is an automatic fail.
   - Check: MFA is on for every user and admin account
   - Check: Accounts of people who have left are removed
   - Check: Admin accounts are separate and used only for admin tasks
   - Readiness sheet rows: ua-mfa-cloud, ua-admin, ua-leavers
-- *Malware protection* — **Partly applies**: Malware protection for {this} is shared with {provider}, depending on the service type; the devices you use to reach it need their own.
+- *Malware protection* — **Partly applies**: Who provides malware protection for {this} depends on the service type (IaaS, PaaS or SaaS); the devices you use to reach it need their own.
   - Check: Find out what the provider protects
   - Check: The devices used to reach it have malware protection on
   - Readiness sheet rows: mp-on
@@ -1964,30 +1968,34 @@ Adjustments (applied in order when the asset matches):
     - Check: Supplier remote access is on only when needed, and supervised
     - Check: Write down how it is connected and to what
 - `saas` (category Cloud, service type SaaS):
-  - *Firewalls* → **Not applicable**: {This} is {type}: {provider} looks after the firewalls; your own devices need theirs.
+  - *Firewalls* → **Partly applies** (who: The provider): {This} is {type}: {provider} is responsible for the firewalls. Make sure that's in your contract; your own devices need their own firewalls.
+    - Check: The contract or terms commit the provider to firewall protection
     - Check: Keep the provider's security information on file
-  - *Security update management* → **Not applicable**: {This} is {type}: {provider} keeps the software updated; the devices and browsers you use to reach it must be updated under their own controls.
+  - *Security update management* → **Partly applies** (who: The provider): {This} is {type}: {provider} is responsible for updating it. Make sure that's in your contract; the browsers and apps you use to reach it are updated under their own controls.
+    - Check: The contract or terms commit the provider to timely security updates
     - Check: Keep the browsers and apps you use to reach it up to date
-  - *Malware protection* → **Not applicable**: {This} is {type}: {provider} protects the service; the devices you use to reach it need their own malware protection.
+  - *Malware protection* → **Partly applies** (who: The provider): {This} is {type}: {provider} is responsible for protecting the service from malware. Make sure that's in your contract; your devices need their own protection.
+    - Check: The contract or terms commit the provider to malware protection
     - Check: The devices used to reach it have malware protection on
 - `paas` (category Cloud, service type PaaS):
-  - *Firewalls*: {This} is {type}: {provider} runs the platform's network, but you set which parts of your application are open to the internet.
+  - *Firewalls* → **Partly applies** (who: The provider, and sometimes your organisation too): {This} is {type}: {provider} is mainly responsible for the firewalls, but you may also have to set which parts of your application are open to the internet.
+    - Check: Ask the provider which firewall settings, if any, are yours
     - Check: Only the parts that must be public are open to the internet
     - Check: Admin pages need MFA or are limited to known addresses
-  - *Security update management*: {This} is {type}: {provider} updates the platform, but you must update your own application and the add-ons it uses within 14 days.
+  - *Security update management* → **Applies** (who: Both: your organisation and the provider): {This} is {type}: {provider} updates the platform, and you must update your own application and the add-ons it uses within 14 days.
     - Check: Your application and its add-ons are updated within 14 days
     - Check: Whoever built it is contracted to keep it updated
-  - *Malware protection*: {This} is {type}: {provider} protects the platform; check whether files uploaded to your application are scanned.
+  - *Malware protection* → **Partly applies** (who: The provider, and sometimes your organisation too): {This} is {type}: {provider} is mainly responsible for malware protection, but you may also need to protect your own application, for example by scanning uploaded files.
     - Check: Ask the provider what malware protection the platform has
     - Check: Uploaded files are scanned, if it accepts uploads
 - `iaas` (category Cloud, service type IaaS):
-  - *Firewalls* → **Applies**: {This} is {type}: you set the firewall rules for your virtual machines, just as for your own network.
+  - *Firewalls* → **Applies** (who: Both: your organisation and the provider): {This} is {type}: firewalls are shared with {provider}, and you set the firewall rules for your virtual machines, just as for your own network.
     - Check: Each virtual machine's firewall rules have an approved reason
     - Check: Admin access isn't open to the whole internet
-  - *Security update management* → **Applies**: {This} is {type}: you must update the operating systems and software on your virtual machines within 14 days.
+  - *Security update management* → **Applies** (who: Both: your organisation and the provider): {This} is {type}: updates are shared with {provider}, and you must update the operating systems and software on your virtual machines within 14 days.
     - Check: Virtual machines are updated within 14 days
     - Check: Their operating systems are still supported
-  - *Malware protection* → **Applies**: {This} is {type}: your virtual machines need malware protection, just like your own computers.
+  - *Malware protection* → **Applies** (who: Both: your organisation and the provider): {This} is {type}: malware protection is shared with {provider}, and your virtual machines need it just like your own computers.
     - Check: Malware protection is on in each virtual machine
 
 ### Official resources — `content/resources.json` (SPEC §19.4)

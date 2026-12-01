@@ -23,6 +23,8 @@ export type ControlAnswer = {
   /** Built-in readiness sheet rows (B5) this answer relates to. */
   sheet: string[];
   resources: string[];
+  /** Cloud services: who implements it (NCSC v3.3 Table 1), in words. */
+  who?: string;
   /** Where the answer came from: the rules, or this asset's own override. */
   source: 'rules' | 'override';
 };
@@ -34,6 +36,8 @@ export type AssetControls = {
   serviceType?: ServiceType;
   /** Who is responsible for what, for a cloud service. */
   who?: string;
+  /** Cloud services: your organisation is always responsible for making sure each control is in place. */
+  cloudNote?: string;
   controls: ControlAnswer[];
 };
 
@@ -87,6 +91,7 @@ export function controlsFor(
     let why = base.why;
     let checks = [...base.checks];
     let source: ControlAnswer['source'] = 'rules';
+    let who = base.who;
     for (const a of matches) {
       const adj = a.controls[c.id];
       if (!adj) continue;
@@ -94,6 +99,7 @@ export function controlsFor(
       if (adj.why) why = adj.why;
       if (adj.checks) checks = [...adj.checks];
       if (adj.addChecks) checks = [...adj.addChecks, ...checks];
+      if (adj.who) who = adj.who;
     }
     const own = asset.ce?.controls?.[c.id];
     if (own) {
@@ -113,6 +119,7 @@ export function controlsFor(
       why: fill(why),
       checks: [...new Set(checks.map(fill))].slice(0, 3),
       sheet: base.sheet,
+      ...(who && asset.category === 'Cloud' ? { who: rules.responsibility[who] } : {}),
       resources: c.resources,
       source,
     };
@@ -124,6 +131,7 @@ export function controlsFor(
     assetId: asset.id,
     outOfScope,
     ...(serviceType ? { serviceType, who: rules.serviceTypes[serviceType].who } : {}),
+    ...(asset.category === 'Cloud' ? { cloudNote: rules.cloudNote } : {}),
     controls,
   };
 }

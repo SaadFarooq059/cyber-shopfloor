@@ -149,9 +149,9 @@ describe('which Cyber Essentials controls apply', () => {
     expect(lv(saas, 'userAccessControl')).toBe('applies');
     expect(saas.controls.find((c) => c.control === 'userAccessControl')!.why).toMatch(/automatic fail/);
     expect(lv(saas, 'secureConfiguration')).toBe('applies');
-    expect(lv(saas, 'firewalls')).toBe('notApplicable');
+    expect(lv(saas, 'firewalls')).toBe('partly');
     const paas = controlsFor(y, y.assets.find((a) => a.id === 'a-hire-portal')!, rules);
-    expect(lv(paas, 'securityUpdates')).toBe('partly');
+    expect(lv(paas, 'securityUpdates')).toBe('applies');
     // No type given: shared, ask the provider. IaaS: like your own computers.
     const raw = sampleCompany();
     const erp = raw.assets.find((a: { id: string }) => a.id === 'a-erp');
@@ -174,6 +174,32 @@ describe('which Cyber Essentials controls apply', () => {
     const hinted = s.assets.find((a) => a.scopeHint === 'likelyOutOfScope')!;
     expect(controlsFor(s, hinted, rules).outOfScope?.by).toBe('hint');
     expect(ceBadges({ ...controlsFor(s, hinted, rules), statuses: [] })[0]!.text).toBe('Out of scope');
+  });
+});
+
+describe('cloud shared responsibility (NCSC Requirements for IT Infrastructure v3.3, Table 1)', () => {
+  const TABLE: Record<'IaaS' | 'PaaS' | 'SaaS', Record<string, string>> = {
+    IaaS: { firewalls: 'both', secureConfiguration: 'both', securityUpdates: 'both', userAccessControl: 'applicant', malwareProtection: 'both' },
+    PaaS: { firewalls: 'providerSometimes', secureConfiguration: 'both', securityUpdates: 'both', userAccessControl: 'applicant', malwareProtection: 'providerSometimes' },
+    SaaS: { firewalls: 'provider', secureConfiguration: 'both', securityUpdates: 'provider', userAccessControl: 'applicant', malwareProtection: 'provider' },
+  };
+  for (const type of ['IaaS', 'PaaS', 'SaaS'] as const)
+    it(`${type}: who does each control, and the contract reminder on every cloud asset`, () => {
+      const raw = sampleCompany();
+      raw.assets.find((a: { id: string }) => a.id === 'a-erp').ce = { serviceType: type };
+      const c = CompanySchema.parse(raw);
+      const v = controlsFor(c, c.assets.find((a) => a.id === 'a-erp')!, rules);
+      expect(v.cloudNote).toBe("Your organisation is always responsible for making sure each control is in place. Where the provider does it, make sure that's committed to in your contract.");
+      for (const ctl of v.controls) {
+        const who = TABLE[type][ctl.control]!;
+        expect(ctl.who, `${type} ${ctl.control}`).toBe(rules.responsibility[who as keyof typeof rules.responsibility]);
+        // Hands-on work for you (applicant or both) → Applies; mainly the provider → Partly applies. Never "not applicable".
+        expect(ctl.level, `${type} ${ctl.control}`).toBe(who === 'applicant' || who === 'both' ? 'applies' : 'partly');
+      }
+    });
+  it('every cloud asset in both companies carries the contract reminder; other assets do not', () => {
+    for (const c of content.companies)
+      for (const a of c.assets) expect(!!controlsFor(c, a, rules).cloudNote, a.id).toBe(a.category === 'Cloud');
   });
 });
 

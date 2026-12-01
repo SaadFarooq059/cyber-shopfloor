@@ -143,15 +143,15 @@
   "serviceTypes": {
     "SaaS": {
       "label": "Software as a service (SaaS)",
-      "who": "The provider runs the software, the servers and the network; you are responsible for who has an account and for the settings you control."
+      "who": "The provider runs the software, the servers and the network; you are responsible for who has an account, and you share responsibility for its settings."
     },
     "PaaS": {
       "label": "Platform as a service (PaaS)",
-      "who": "The provider runs the servers and the platform; you are responsible for your own application, its settings and its accounts."
+      "who": "The provider runs the servers and the platform; you are responsible for accounts and share responsibility for settings and updates of your own application."
     },
     "IaaS": {
       "label": "Infrastructure as a service (IaaS)",
-      "who": "The provider runs the physical servers and network; you are responsible for the virtual machines you set up, much like your own computers."
+      "who": "The provider runs the physical servers and network; you share responsibility for firewalls, settings, updates and malware protection on the virtual machines you set up, and you are responsible for accounts."
     }
   },
   "categories": {
@@ -365,11 +365,11 @@
       }
     },
     "Cloud": {
-      "summary": "Cloud services: always in scope. Accounts and settings are yours; the rest is shared with the provider.",
+      "summary": "Cloud services: always in scope. Accounts are yours, settings are shared, and the rest depends on the service type (NCSC v3.3, Table 1).",
       "controls": {
         "firewalls": {
           "level": "partly",
-          "why": "Who looks after the firewall for {this} depends on the service type: ask {provider} which type it is.",
+          "why": "Who looks after the firewall for {this} depends on the service type (IaaS, PaaS or SaaS): ask {provider} which type it is.",
           "checks": [
             "Find out whether the service is SaaS, PaaS or IaaS",
             "Note what the provider is responsible for"
@@ -380,7 +380,7 @@
         },
         "secureConfiguration": {
           "level": "applies",
-          "why": "The settings you control on {this} must be secure: default passwords, sharing options and admin settings are your responsibility.",
+          "why": "Secure settings on {this} are shared with {provider} whatever the service type: you are responsible for the settings you control, such as default passwords, sharing options and admin settings.",
           "checks": [
             "Default passwords and sample accounts are gone",
             "Sharing and admin settings are reviewed",
@@ -389,11 +389,12 @@
           "sheet": [
             "sc-defaults",
             "sc-unused"
-          ]
+          ],
+          "who": "both"
         },
         "securityUpdates": {
           "level": "partly",
-          "why": "Updates for {this} are shared with {provider}, depending on the service type: ask which parts you have to keep updated.",
+          "why": "Who updates {this} depends on the service type (IaaS, PaaS or SaaS): ask {provider} which type it is and which parts you must keep updated.",
           "checks": [
             "Find out what the provider updates and what you update",
             "Keep anything you install on it up to date"
@@ -414,11 +415,12 @@
             "ua-mfa-cloud",
             "ua-admin",
             "ua-leavers"
-          ]
+          ],
+          "who": "applicant"
         },
         "malwareProtection": {
           "level": "partly",
-          "why": "Malware protection for {this} is shared with {provider}, depending on the service type; the devices you use to reach it need their own.",
+          "why": "Who provides malware protection for {this} depends on the service type (IaaS, PaaS or SaaS); the devices you use to reach it need their own.",
           "checks": [
             "Find out what the provider protects",
             "The devices used to reach it have malware protection on"
@@ -644,23 +646,29 @@
       },
       "controls": {
         "firewalls": {
-          "level": "notApplicable",
-          "why": "{This} is {type}: {provider} looks after the firewalls; your own devices need theirs.",
+          "level": "partly",
+          "who": "provider",
+          "why": "{This} is {type}: {provider} is responsible for the firewalls. Make sure that's in your contract; your own devices need their own firewalls.",
           "checks": [
+            "The contract or terms commit the provider to firewall protection",
             "Keep the provider's security information on file"
           ]
         },
         "securityUpdates": {
-          "level": "notApplicable",
-          "why": "{This} is {type}: {provider} keeps the software updated; the devices and browsers you use to reach it must be updated under their own controls.",
+          "level": "partly",
+          "who": "provider",
+          "why": "{This} is {type}: {provider} is responsible for updating it. Make sure that's in your contract; the browsers and apps you use to reach it are updated under their own controls.",
           "checks": [
+            "The contract or terms commit the provider to timely security updates",
             "Keep the browsers and apps you use to reach it up to date"
           ]
         },
         "malwareProtection": {
-          "level": "notApplicable",
-          "why": "{This} is {type}: {provider} protects the service; the devices you use to reach it need their own malware protection.",
+          "level": "partly",
+          "who": "provider",
+          "why": "{This} is {type}: {provider} is responsible for protecting the service from malware. Make sure that's in your contract; your devices need their own protection.",
           "checks": [
+            "The contract or terms commit the provider to malware protection",
             "The devices used to reach it have malware protection on"
           ]
         }
@@ -678,21 +686,28 @@
       },
       "controls": {
         "firewalls": {
-          "why": "{This} is {type}: {provider} runs the platform's network, but you set which parts of your application are open to the internet.",
+          "level": "partly",
+          "who": "providerSometimes",
+          "why": "{This} is {type}: {provider} is mainly responsible for the firewalls, but you may also have to set which parts of your application are open to the internet.",
           "checks": [
+            "Ask the provider which firewall settings, if any, are yours",
             "Only the parts that must be public are open to the internet",
             "Admin pages need MFA or are limited to known addresses"
           ]
         },
         "securityUpdates": {
-          "why": "{This} is {type}: {provider} updates the platform, but you must update your own application and the add-ons it uses within 14 days.",
+          "level": "applies",
+          "who": "both",
+          "why": "{This} is {type}: {provider} updates the platform, and you must update your own application and the add-ons it uses within 14 days.",
           "checks": [
             "Your application and its add-ons are updated within 14 days",
             "Whoever built it is contracted to keep it updated"
           ]
         },
         "malwareProtection": {
-          "why": "{This} is {type}: {provider} protects the platform; check whether files uploaded to your application are scanned.",
+          "level": "partly",
+          "who": "providerSometimes",
+          "why": "{This} is {type}: {provider} is mainly responsible for malware protection, but you may also need to protect your own application, for example by scanning uploaded files.",
           "checks": [
             "Ask the provider what malware protection the platform has",
             "Uploaded files are scanned, if it accepts uploads"
@@ -713,28 +728,39 @@
       "controls": {
         "firewalls": {
           "level": "applies",
-          "why": "{This} is {type}: you set the firewall rules for your virtual machines, just as for your own network.",
+          "why": "{This} is {type}: firewalls are shared with {provider}, and you set the firewall rules for your virtual machines, just as for your own network.",
           "checks": [
             "Each virtual machine's firewall rules have an approved reason",
             "Admin access isn't open to the whole internet"
-          ]
+          ],
+          "who": "both"
         },
         "securityUpdates": {
           "level": "applies",
-          "why": "{This} is {type}: you must update the operating systems and software on your virtual machines within 14 days.",
+          "why": "{This} is {type}: updates are shared with {provider}, and you must update the operating systems and software on your virtual machines within 14 days.",
           "checks": [
             "Virtual machines are updated within 14 days",
             "Their operating systems are still supported"
-          ]
+          ],
+          "who": "both"
         },
         "malwareProtection": {
           "level": "applies",
-          "why": "{This} is {type}: your virtual machines need malware protection, just like your own computers.",
+          "why": "{This} is {type}: malware protection is shared with {provider}, and your virtual machines need it just like your own computers.",
           "checks": [
             "Malware protection is on in each virtual machine"
-          ]
+          ],
+          "who": "both"
         }
       }
     }
-  ]
+  ],
+  "responsibility": {
+    "title": "Who does it (NCSC Requirements for IT Infrastructure v3.3, Table 1)",
+    "applicant": "Your organisation",
+    "both": "Both: your organisation and the provider",
+    "provider": "The provider",
+    "providerSometimes": "The provider, and sometimes your organisation too"
+  },
+  "cloudNote": "Your organisation is always responsible for making sure each control is in place. Where the provider does it, make sure that's committed to in your contract."
 }

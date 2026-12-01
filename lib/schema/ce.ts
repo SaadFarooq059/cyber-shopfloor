@@ -4,6 +4,9 @@ import { ADVISER_CATEGORIES, CE_LEVELS, CLOUD_SERVICE_TYPES } from './keys';
 
 export const CeLevel = z.enum(CE_LEVELS);
 export const CloudServiceType = z.enum(CLOUD_SERVICE_TYPES);
+/** Who implements a control for a cloud service (NCSC Requirements for IT Infrastructure v3.3, Table 1). */
+export const RESPONSIBILITY = ['applicant', 'both', 'provider', 'providerSometimes'] as const;
+const Who = z.enum(RESPONSIBILITY);
 
 /** Words that may appear in braces in the rule wording (filled in per asset). */
 export const CE_TOKENS = ['This', 'this', 'noun', 'supplier', 'provider', 'type'] as const;
@@ -26,6 +29,7 @@ const Rule = z.object({
   checks: z.array(Check).min(1).max(3),
   /** Rows of the built-in Danzell readiness sheet (content/danzell.json → checks) this answer relates to. */
   sheet: z.array(Id),
+  who: Who.optional(),
 });
 const controlsOf = <T extends z.ZodType>(v: T) => z.object(Object.fromEntries(CONTROL_KEYS.map((k) => [k, v])) as Record<(typeof CONTROL_KEYS)[number], T>).strict();
 
@@ -42,6 +46,9 @@ export const CeApplicabilitySchema = z
     outOfScope: z.object({ title: Text, text: Text, machines: Text }),
     levels: z.object({ applies: Text, partly: Text, notApplicable: Text, check: Text }).strict(),
     statuses: z.object({ met: Text, gap: Text, notChecked: Text }).strict(),
+    responsibility: z.object({ title: Text, applicant: Text, both: Text, provider: Text, providerSometimes: Text }).strict(),
+    /** Shown on every cloud service. */
+    cloudNote: Text,
     controls: z
       .array(z.object({ id: ControlKey, label: Text, short: z.string().regex(/^[A-Z]{2}$/), danzell: z.string().regex(/^A\d$/), resources: z.array(Id).min(1) }))
       .length(CONTROL_KEYS.length),
@@ -61,7 +68,7 @@ export const CeApplicabilitySchema = z
             serviceType: z.array(CloudServiceType).min(1).optional(),
           })
           .strict(),
-        controls: z.partialRecord(ControlKey, z.object({ level: CeLevel.optional(), why: Sentence.optional(), checks: z.array(Check).min(1).max(3).optional(), addChecks: z.array(Check).min(1).optional() }).strict()),
+        controls: z.partialRecord(ControlKey, z.object({ level: CeLevel.optional(), why: Sentence.optional(), checks: z.array(Check).min(1).max(3).optional(), addChecks: z.array(Check).min(1).optional(), who: Who.optional() }).strict()),
       }),
     ),
   })
