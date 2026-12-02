@@ -28,7 +28,8 @@
     "import:companies": "tsx scripts/import-companies.ts",
     "content:review": "tsx scripts/content-review.ts",
     "build:template": "tsx scripts/build-own-template.ts",
-    "check:resources": "node scripts/dev/check-resources.mjs"
+    "check:resources": "node scripts/dev/check-resources.mjs",
+    "test:e2e:live": "playwright test -c playwright.live.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",

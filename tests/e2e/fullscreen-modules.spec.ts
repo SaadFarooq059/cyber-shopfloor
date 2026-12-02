@@ -111,16 +111,24 @@ for (const fallback of [false, true]) {
     await expect(budget).not.toContainText('Budget used: 0 of');
     // The budget stays in sight while the findings scroll.
     await expectOnTop(budget);
-    // The figures tick up; wait until they settle.
+    // The figures tick up; wait until they settle (a whole number, the same twice in a row).
     let spent = '';
-    await expect.poll(async () => spent === (spent = await budget.innerText())).toBe(true);
+    await expect
+      .poll(async () => {
+        await page.waitForTimeout(500);
+        const now = (await budget.innerText()).replace(/\s+/g, ' ').trim();
+        const done = /^Budget used: \d+ of \d+ points/.test(now) && now === spent;
+        spent = now;
+        return done;
+      })
+      .toBe(true);
     await expectPageLocked(page);
     await page.getByRole('button', { name: 'Hide panel' }).click();
     await expect(budget).toBeHidden();
     await page.getByRole('button', { name: 'Show panel' }).click();
     await page.getByRole('button', { name: 'Exit full screen' }).click();
     await expect(root(page)).not.toHaveAttribute('data-fs', /./);
-    await expect(page.getByText(/^Budget used:/)).toHaveText(spent);
+    await expect.poll(async () => (await page.getByText(/^Budget used:/).innerText()).replace(/\s+/g, ' ').trim()).toBe(spent);
     await expect(page.getByRole('radio').first()).toBeChecked();
     if (!fallback) await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
     expect(errors).toEqual([]);

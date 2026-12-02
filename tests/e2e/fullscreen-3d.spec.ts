@@ -59,9 +59,9 @@ async function selectSomeDevice(page: Page) {
       await page.mouse.click(l.x, l.y + dy);
       if (await selected(page).getByText(/Selected in 3D/).isVisible()) return;
     }
-  // No labelled device in view: try a grid over the picture.
-  for (let gy = 0.25; gy < 0.85; gy += 0.1)
-    for (let gx = 0.1; gx < 0.95; gx += 0.08) {
+  // No labelled device hit: try a grid over the picture.
+  for (let gy = 0.2; gy < 0.9; gy += 0.06)
+    for (let gx = 0.06; gx < 0.96; gx += 0.05) {
       await page.mouse.click(box.x + box.width * gx, box.y + box.height * gy);
       if (await selected(page).getByText(/Selected in 3D/).isVisible()) return;
     }
@@ -116,6 +116,7 @@ test('C2 in full screen: drag turns the 3D view, clicking a sampled device selec
   const after = await settledPicture(page);
   expect(after.equals(before), 'the camera moved').toBe(false);
 
+  await settledPicture(page);
   await selectSomeDevice(page);
   await expect(selected(page)).toContainText(/Selected in 3D: .+ · (in the sample|not in the sample)/);
   // The panel's controls work: switch test, judge it, check it.
