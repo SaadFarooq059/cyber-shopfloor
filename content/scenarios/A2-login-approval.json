@@ -3,6 +3,7 @@
   "module": "awareness",
   "title": "\"Production is waiting\" password reset",
   "summary": "A chat message that seems to come from a senior manager asks you to approve a sign-in or share a code, quickly.",
+  "track": "messages",
   "roles": ["allStaff"],
   "zoneType": "office",
   "estimatedMinutes": 4,

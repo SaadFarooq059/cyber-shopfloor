@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseCompany, freshStart, trackErrors } from './helpers';
+import { chooseCompany, expectAccessible, freshStart, trackErrors } from './helpers';
 
 test('the factory side list works by keyboard and opens a scenario overlay from its zone', async ({ page }) => {
   const errors = trackErrors(page);
@@ -32,9 +32,40 @@ test('selecting an asset shows its details; Simple view shows the 2D plan and is
   await expect(details).toContainText('Operational technology');
   await expect(details).toContainText('Check / seek advice');
   await page.getByRole('button', { name: 'Floor plan (2D)' }).click();
-  await expect(page.getByRole('img', { name: /Floor plan of Yorvale/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: /Floor plan of Yorvale/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('img', { name: /Floor plan of Yorvale/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: /Floor plan of Yorvale/ })).toBeVisible();
+});
+
+test('layers: connections are hidden by default, shown by their layer or for the selection, in the 2D plan', async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/company/');
+  await page.getByRole('button', { name: 'Floor plan (2D)' }).click();
+  const plan = page.getByTestId('floor-plan');
+  await expect(plan.locator('[data-asset]').first()).toBeVisible();
+  await expect(plan.locator('[data-route]')).toHaveCount(0);
+  // Supplier vans are always parked in their bays; only their access lines wait for the layer.
+  await expect(plan.getByRole('button', { name: /supplier van$/ }).first()).toBeVisible();
+  const layers = page.getByRole('group', { name: 'Layers' });
+  await expect(layers.getByRole('checkbox', { name: /^Areas/ })).toBeChecked();
+  await expect(layers.getByRole('checkbox', { name: /^Network/ })).not.toBeChecked();
+  // Selecting a device shows only its own connections.
+  await page.getByTestId('factory-list').getByRole('button', { name: /^CNC panel saw controller/ }).click();
+  await expect(plan.locator('[data-route]')).not.toHaveCount(0);
+  const forSelection = await plan.locator('[data-route]').count();
+  await page.getByRole('button', { name: 'Show whole site' }).click();
+  await layers.getByRole('checkbox', { name: /^Network/ }).check();
+  await expect.poll(() => plan.locator('[data-route="network"]').count()).toBeGreaterThan(forSelection);
+  await expect(plan.locator('[data-marker="Internet"]')).toBeVisible();
+  await layers.getByRole('checkbox', { name: /^Suppliers/ }).check();
+  await expect(plan.locator('[data-route="supplier"]').first()).toBeAttached();
+  await expect(plan.locator('[data-marker="Site entrance"]')).toBeVisible();
+  // People show initials, and their name on keyboard focus.
+  await layers.getByRole('checkbox', { name: /^Network/ }).uncheck();
+  const person = plan.getByRole('button', { name: /CNC Operator/ });
+  await person.focus();
+  await expect(plan.locator('[data-label^="p:"]')).toContainText('CNC Operator');
+  await expectAccessible(page);
 });
 
 test('a risky run marks assets as compromised in the factory list', async ({ page }) => {
@@ -83,4 +114,30 @@ test('Esc in the red-flag menu closes only the menu, not the scenario dialog', a
   await expect(dialog.getByRole('group', { name: /Tag the phrase/ })).toBeHidden();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'right now', exact: true })).toBeFocused();
+});
+
+test('cloud zone: one cloud pictogram with a tile per service, a home-working tile, and lines along the cloud (2D)', async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/company/');
+  await page.getByRole('button', { name: 'Floor plan (2D)' }).click();
+  const plan = page.getByTestId('floor-plan');
+  const cloud = plan.locator('[data-cloud]');
+  await expect(cloud.locator(':scope > path')).toHaveCount(1);
+  for (const name of ['Email & office suite (cloud)', 'ERP (orders, hire fleet, production)', 'Customer hire portal']) await expect(plan.getByRole('button', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}, Cloud`) })).toBeVisible();
+  await expect(plan.getByRole('img', { name: /^Home and mobile working: .*Sales & hire laptops/ })).toBeVisible();
+  // Selecting a service shows its line: one trunk from the router, then along the cloud to its tile.
+  await plan.getByRole('button', { name: /^ERP/ }).click();
+  await expect(plan.locator('[data-route="cloud"]')).toHaveCount(1);
+  await expectAccessible(page);
+});
+
+test('cloud zone in 3D: the services can be selected from the list and the camera flies to the cloud', async ({ page }) => {
+  const errors = trackErrors(page);
+  await freshStart(page);
+  await page.goto('/company/');
+  await page.getByTestId('factory-list').getByRole('button', { name: /^Cloud & Remote Working/ }).click();
+  await expect(page.getByTestId('factory-details').getByRole('heading', { name: 'Cloud & Remote Working' })).toBeVisible();
+  await page.getByTestId('factory-list').getByRole('button', { name: /^ERP/ }).click();
+  await expect(page.getByTestId('factory-details')).toContainText('ERP (orders, hire fleet, production)');
+  expect(errors).toEqual([]);
 });

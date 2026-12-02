@@ -1,0 +1,148 @@
+{
+  "id": "G2",
+  "kind": "inbox",
+  "title": "Inbox sort",
+  "summary": "Ten emails, texts and chat messages: safe, suspicious or report?",
+  "minutes": 3,
+  "intro": "Sort each message. Safe: genuine and expected. Suspicious: something is off, so don't click or reply, and check it through a contact you already trust. Report: clearly an attack, or it asks for money, passwords or codes, so report it straight away. The red flags are shown after you answer.",
+  "takeaway": "Unexpected, urgent, unusual or secret? Stop, check through a contact you already trust, and report it.",
+  "options": [
+    { "id": "safe", "label": "Safe", "hint": "Genuine and expected: deal with it normally", "key": "1" },
+    { "id": "suspicious", "label": "Suspicious", "hint": "Don't click or reply; check it through a trusted contact", "key": "2" },
+    { "id": "report", "label": "Report", "hint": "An attack, or it asks for money, passwords or codes: report it now", "key": "3" }
+  ],
+  "items": [
+    {
+      "id": "bank-change",
+      "ref": "AW-02",
+      "channel": "email",
+      "from": "accounts@{{supplier:materialsSupplier.slug}}-billing.example",
+      "subject": "Updated bank details – please action today",
+      "body": "Hello, we have changed banks. Please send this week's payment to the new account below today, or deliveries may be paused. Please keep this between us while our auditors finish.",
+      "answer": "report",
+      "flags": [
+        { "type": "unexpected", "quote": "we have changed banks" },
+        { "type": "urgent", "quote": "today, or deliveries may be paused" },
+        { "type": "unusual", "quote": "-billing.example" },
+        { "type": "secret", "quote": "keep this between us" }
+      ],
+      "explanation": "A change of bank details by email is a classic payment fraud. The address isn't the supplier's usual one. Never pay a new account without calling the supplier on a number you already have, and report it to your manager."
+    },
+    {
+      "id": "gift-cards",
+      "ref": "AW-02",
+      "channel": "sms",
+      "from": "Unknown number",
+      "body": "Hi it's {{person:board.firstName}}. In a meeting, can't talk. Need you to buy six gift cards for a client today and text me the codes. I'll pay you back. Don't mention it to anyone yet.",
+      "answer": "report",
+      "flags": [
+        { "type": "unusual", "quote": "buy six gift cards" },
+        { "type": "urgent", "quote": "today" },
+        { "type": "secret", "quote": "Don't mention it to anyone" },
+        { "type": "unexpected", "quote": "Unknown number" }
+      ],
+      "explanation": "A boss asking for gift card codes by text from an unknown number is a scam. Check with them in person or on their usual number, and report it."
+    },
+    {
+      "id": "parcel",
+      "ref": "AW-02",
+      "channel": "sms",
+      "from": "SWIFTBOX",
+      "body": "Swiftbox Parcels (fictional): your parcel could not be delivered. Pay the £1.45 redelivery fee at https://swiftbox-redeliver.example within 12 hours.",
+      "answer": "suspicious",
+      "accept": ["report"],
+      "flags": [
+        { "type": "unexpected", "quote": "could not be delivered" },
+        { "type": "urgent", "quote": "within 12 hours" },
+        { "type": "unusual", "quote": "Pay the £1.45 redelivery fee" }
+      ],
+      "explanation": "Small 'redelivery fees' are a common way to collect card details. Don't click. If you are expecting a parcel, check on the courier's own site or app, typed in yourself. Reporting it is fine too."
+    },
+    {
+      "id": "password-expiry",
+      "ref": "AW-02",
+      "channel": "email",
+      "from": "IT Service Desk <it-support@{{domain.swap}}>",
+      "subject": "Your password expires in 2 hours",
+      "body": "Your mailbox password expires in 2 hours. Keep your current password by signing in here: https://{{domain.swap}}/keep-password",
+      "answer": "report",
+      "flags": [
+        { "type": "urgent", "quote": "expires in 2 hours" },
+        { "type": "unusual", "quote": "{{domain.swap}}" },
+        { "type": "unexpected", "quote": "Keep your current password" }
+      ],
+      "explanation": "Look closely at the address: it is a lookalike of your own domain. Fake sign-in pages steal passwords. Don't click; report it so IT can warn everyone."
+    },
+    {
+      "id": "order-confirmation",
+      "ref": "AW-02",
+      "channel": "email",
+      "from": "orders@{{supplier:materialsSupplier.slug}}.example",
+      "subject": "Order confirmation PO-4471",
+      "body": "Thanks for your order PO-4471, placed by your buyer on Monday. Delivery is booked for Thursday morning as usual. No action needed.",
+      "answer": "safe",
+      "flags": [],
+      "explanation": "It comes from the supplier's usual address, matches an order you placed, and asks for nothing. That's what a genuine, expected message looks like."
+    },
+    {
+      "id": "shift-swap",
+      "ref": "AW-02",
+      "channel": "chat",
+      "from": "Team chat · a colleague on your shift",
+      "body": "Can anyone swap my Friday late shift for Monday early? Ask the shift supervisor if it's OK first.",
+      "answer": "safe",
+      "flags": [],
+      "explanation": "An ordinary request in your own team chat that asks for nothing sensitive and follows the usual process."
+    },
+    {
+      "id": "mfa-code-text",
+      "ref": "AW-05",
+      "channel": "sms",
+      "from": "Sign-in code",
+      "body": "Your sign-in code is 482 913. If you didn't request this, someone may be trying to sign in to your account.",
+      "answer": "report",
+      "flags": [{ "type": "unexpected", "quote": "If you didn't request this" }],
+      "explanation": "A code you didn't ask for can mean someone has your password. Never share the code, change your password, and report it."
+    },
+    {
+      "id": "it-chat-code",
+      "ref": "AW-02",
+      "channel": "chat",
+      "from": "IT Support (new contact)",
+      "body": "Hi, we're fixing your account. You'll get a 6-digit code by text in a moment, please send it to me here so I can finish. Quick as you can please.",
+      "answer": "report",
+      "flags": [
+        { "type": "unusual", "quote": "please send it to me here" },
+        { "type": "urgent", "quote": "Quick as you can" },
+        { "type": "unexpected", "quote": "new contact" }
+      ],
+      "explanation": "Real IT staff never ask for your sign-in codes. Someone asking for one is trying to get into your account. Report it."
+    },
+    {
+      "id": "newsletter",
+      "ref": "AW-02",
+      "channel": "email",
+      "from": "news@{{domain}}",
+      "subject": "Staff news: summer barbecue",
+      "body": "The summer barbecue is on the 14th in the yard. Details are on the noticeboard by reception. No reply needed.",
+      "answer": "safe",
+      "flags": [],
+      "explanation": "Your organisation's own address, expected news, and nothing to click or pay."
+    },
+    {
+      "id": "drawings-share",
+      "ref": "AW-02",
+      "channel": "email",
+      "from": "j.carter@carter-projects.example",
+      "subject": "Drawings for review",
+      "body": "Please review the attached drawings for our new project before Friday. Open them here: https://files-share.example/view?doc=8817",
+      "answer": "suspicious",
+      "accept": ["report"],
+      "flags": [
+        { "type": "unexpected", "quote": "Drawings for review" },
+        { "type": "unusual", "quote": "files-share.example" }
+      ],
+      "explanation": "An unexpected file link from someone you don't know could be harmless, or a trap. Don't click; check with the customer through contact details you already have. Reporting it is fine too."
+    }
+  ]
+}

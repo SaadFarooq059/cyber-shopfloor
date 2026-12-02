@@ -44,17 +44,21 @@ describe('factory network (Factory life data flows)', () => {
     expect(routerAsset(noNet, buildLayout(noNet))).toBeUndefined();
   });
 
-  it('places the internet beyond the site edge and the car park outside the building', () => {
+  it('puts the internet straight above the router and the car park outside the building', () => {
     const c = company();
     const l = buildLayout(c);
+    const router = l.assets.find((a) => a.category === 'Network' && c.zones.find((z) => z.id === a.zoneId)?.type === 'office')!;
+    expect(internetPoint(l, c)).toEqual([router.position[0], 7.5, router.position[2]]);
     expect(internetPoint(l)[0]).toBeLessThan(l.building.x);
-    expect(carParkPoint(l)[2]).toBeGreaterThan(l.building.z + l.building.d);
+    expect(carParkPoint(l)[0]).toBeGreaterThan(l.building.x + l.building.w);
   });
 
-  it('arches between two points and ends on them', () => {
+  it('travels between two points along an overhead tray at right angles, ending on them', () => {
     expect(archPoint([0, 0, 0], [4, 0, 0], 0)).toEqual([0, 0, 0]);
     expect(archPoint([0, 0, 0], [4, 0, 0], 1)).toEqual([4, 0, 0]);
-    expect(archPoint([0, 0, 0], [4, 0, 0], 0.5)[1]).toBeGreaterThan(0.9);
+    expect(archPoint([0, 0, 0], [4, 0, 0], 0.5)).toEqual([2, 2, 0]);
+    // Stacked points (router → internet) are one vertical run.
+    expect(archPoint([1, 2, 1], [1, 7.5, 1], 0.5)).toEqual([1, 4.75, 1]);
   });
 
   it('shows one supplier remote session at a time, with quiet gaps', () => {

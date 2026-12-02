@@ -56,9 +56,29 @@ export async function reportXlsx(r: Report, notes: ReportNotes): Promise<Blob> {
         rows: [['Section', 'Status', 'Why', 'Evidence to gather'], ...r.danzell.map((s) => [s.title, DANZELL_STATUS[s.status], s.reasons.join(' '), s.evidence])],
       },
       {
+        name: 'Danzell readiness sheet',
+        widths: [34, 80, 34, 16, 24, 14],
+        rows: [['Section', 'Check', 'Must meet / automatic fail', 'Status', 'Owner', 'Target date'], ...r.danzellSheet.map((c) => [c.section, c.check, c.flag, DANZELL_STATUS[c.status], c.owner, c.date])],
+      },
+      {
         name: 'CE Plus risks',
         widths: [10, 36, 14, 80],
         rows: [['Test', 'What is tested', 'Likely', 'Why'], ...(r.plus.available ? r.plus.tests.map((t) => [t.id, t.title, t.likely === 'fail' ? 'Would fail' : 'Would pass', t.reasons.join('; ')]) : [['', 'Not available: no in-scope computers, laptops, phones or tablets', '', '']])],
+      },
+      {
+        name: 'CE Plus results',
+        widths: [36, 28, 60, 16, 20, 12],
+        rows: r.plus.results
+          ? [
+              ['Verdict', r.plus.results.verdict === 'pass' ? 'Likely pass' : 'Likely fail', r.plus.results.reason, `Sample code ${r.plus.results.code}`, r.plus.results.stage === 'retest' ? 'After the retest' : 'Assessment day', ''],
+              [],
+              ['Device', 'Control', "What's wrong", 'Severity', 'Owner', 'Target date'],
+              ...r.plus.results.weaknesses.map((w) => [w.device, w.section, w.problem, w.severity === 'autoFail' ? 'Automatic fail' : w.severity === 'high' ? 'High' : 'Medium', w.owner, w.date]),
+              [],
+              ['Not tested, still a risk', ...r.plus.results.hidden.map((h) => h.device)],
+              ['Disclaimer', 'A simulation, not a real assessment.'],
+            ]
+          : [['Practice assessment not run yet (Module C, assessment day).']],
       },
       {
         name: 'Awareness',

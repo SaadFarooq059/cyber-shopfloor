@@ -9,6 +9,13 @@ import { useContent } from '@/components/providers/ContentProvider';
 import { ROLE_LABELS } from '@/components/scenario/labels';
 import { ACCESS_LABELS, CATEGORY_LABELS, SCOPE_HINT_LABELS, SUPPLIER_KIND_LABELS, ZONE_TYPE_LABELS } from './labels';
 import type { Selection } from './types';
+import type { CompanyProgress } from '@/lib/engine/progress';
+import type { FactoryLayout } from '@/lib/factory/layout';
+import type { RoutingResult } from '@/lib/factory/routing';
+import { SCOPE_TEXT, type AssetOverlay } from '@/lib/factory/overlays';
+import type { AssetCeView } from '@/lib/ce/status';
+import type { CeApplicability } from '@/lib/schema/ce';
+import { CeControls } from './CeControls';
 
 const KIND_LABEL: Record<Selection['kind'], string> = { zone: 'Area', asset: 'Device or system', person: 'Person', supplier: 'Supplier' };
 
@@ -20,6 +27,10 @@ export function Details({
   scenarios,
   onSelect,
   onPlay,
+  routing,
+  overlays,
+  progress,
+  ce,
 }: {
   company: Company;
   selection: Selection | null;
@@ -27,6 +38,12 @@ export function Details({
   scenarios: AvailableScenario[];
   onSelect: (s: Selection) => void;
   onPlay: (s: AvailableScenario) => void;
+  layout?: FactoryLayout;
+  routing?: RoutingResult;
+  overlays?: Map<string, AssetOverlay>;
+  progress?: CompanyProgress;
+  /** "Which Cyber Essentials controls apply?" for every asset, with the rules' wording (factory page only). */
+  ce?: { view: Map<string, AssetCeView>; rules: CeApplicability };
 }) {
   const { essentials } = useContent();
   const zoneName = (id: string) => company.zones.find((z) => z.id === id)?.name ?? id;
@@ -80,7 +97,13 @@ export function Details({
       title = a.name;
       const st = statuses.get(a.id);
       const owner = company.people.find((p) => p.id === a.ownerPersonId);
-      const suppliers = company.suppliers.filter((s) => a.supplierIds?.includes(s.id));
+      const suppliers = company.suppliers.filter((s) => a.supplierIds?.includes(s.id) || s.assetIds.includes(a.id));
+      const ov = overlays?.get(a.id);
+      const decision = progress?.scope[a.id] as keyof typeof SCOPE_TEXT | undefined;
+      // Connections from the cable routes (the same ones the views draw): router, cloud, internet, field links.
+      const links = (routing?.routes ?? []).filter((r) => r.kind !== 'supplier' && r.ids.includes(a.id));
+      const linkName = (id: string) => (id === 'internet' ? 'the internet' : id === routing?.routerId ? `${assetName(id)} (the router)` : assetName(id));
+      const connections = links.map((r) => (r.from === a.id ? r.to : r.from));
       const data = company.dataAssets.filter((d) => d.storedOnAssetIds.includes(a.id));
       body = (
         <div className="space-y-2">
@@ -138,9 +161,56 @@ export function Details({
                 <dd>{data.map((d) => d.name).join('; ')}</dd>
               </>
             )}
-            <dt className="font-semibold">Scope hint</dt>
-            <dd>{SCOPE_HINT_LABELS[a.scopeHint]}</dd>
+            {connections.length > 0 && (
+              <>
+                <dt className="font-semibold">Connects to</dt>
+                <dd>
+                  {connections.map((id, i) => (
+                    <span key={id}>
+                      {i > 0 && ', '}
+                      {id === 'internet' ? (
+                        linkName(id)
+                      ) : (
+                        <button type="button" className={linkBtn} onClick={() => onSelect({ kind: 'asset', id })}>
+                          {linkName(id)}
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </dd>
+              </>
+            )}
+            <dt className="font-semibold">Scope</dt>
+            <dd>
+              {decision ? (
+                <>
+                  <span aria-hidden="true">{SCOPE_TEXT[decision].mark} </span>
+                  {SCOPE_TEXT[decision].text} (your Module B decision) ·{' '}
+                </>
+              ) : null}
+              <span className="text-muted">Hint: {SCOPE_HINT_LABELS[a.scopeHint]}</span>
+            </dd>
           </dl>
+          {a.findings.length > 0 && ov && (
+            <div>
+              <h3 className="eyebrow">Findings</h3>
+              <ul className="mt-1 space-y-1 text-sm">
+                {a.findings.map((f) => {
+                  const open = ov.openFindings.some((o) => o.id === f.id);
+                  return (
+                    <li key={f.id} className="flex items-start gap-2">
+                      <span aria-hidden="true" className={`mono font-bold ${open ? 'text-warn-strong' : 'text-ok-strong'}`}>
+                        {open ? '◆' : '✓'}
+                      </span>
+                      <span>
+                        {f.title} <span className="text-muted">· {essentials.controls.labels[f.control]} · {open ? 'open' : 'fixed'}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           {a.findings.length > 0 && (
             <p className="text-sm">
               Cyber Essentials findings: {a.findings.map((f) => essentials.controls.labels[f.control]).join(', ')}. Work on them in{' '}
@@ -150,6 +220,7 @@ export function Details({
               .
             </p>
           )}
+          {ce?.view.get(a.id) && <CeControls key={a.id} view={ce.view.get(a.id)!} rules={ce.rules} />}
         </div>
       );
     }

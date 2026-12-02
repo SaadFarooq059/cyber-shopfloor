@@ -51,17 +51,30 @@ export function useResolvedTheme(): 'light' | 'dark' | null {
 }
 
 let webgl: boolean | undefined;
+let software: boolean | undefined;
 
 /** Whether this browser can create a WebGL context. Checked once and cached. */
 export function hasWebGL(): boolean {
   if (webgl !== undefined) return webgl;
   try {
     const c = document.createElement('canvas');
-    webgl = !!(c.getContext('webgl2') || c.getContext('webgl'));
+    const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
+    webgl = !!gl;
+    // Software rendering (no usable GPU: SwiftShader, llvmpipe…) is slow, so the 3D view starts in low quality.
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    const name = info && gl ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    software = /swiftshader|llvmpipe|software|softpipe|basic render/i.test(name);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
     webgl = false;
   }
   return webgl;
+}
+
+/** True when WebGL runs in software, without a GPU (checked with hasWebGL). */
+export function softwareWebGL(): boolean {
+  if (software === undefined) hasWebGL();
+  return software ?? false;
 }
 
 const noop = () => () => {};

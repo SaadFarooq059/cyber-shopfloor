@@ -5,7 +5,7 @@ import type { Company } from '@/lib/schema/company';
 import type { AssetCategory } from '@/lib/schema/common';
 import type { AssetStatus } from '@/lib/engine/progress';
 import { buildLayout, type Rect } from '@/lib/factory/layout';
-import { PALETTE, ROLE_GREYS, STATE_COLOURS } from './palette';
+import { PALETTE, ROLE_GREYS, STATE_COLOURS, STATE_MARK } from './palette';
 
 /**
  * A still, isometric "3D" illustration of any company model, drawn as SVG from the same layout the 3D
@@ -124,6 +124,20 @@ export function IsoFactory({
         );
       }
       add(depth, <Box key={a.assetId} x={x - s} z={z - s} w={s * 2} d={s * 2} y={y} h={c.h} top={c.top} left={c.left} right={c.right} />, []);
+      if (st) {
+        // The status shape as well as the ring colour (never colour alone).
+        const [mx, my] = iso(x, y + c.h + 0.75, z);
+        add(
+          depth + 0.5,
+          <g key={`${a.assetId}-mark`}>
+            <circle cx={mx} cy={my - 0.18} r={0.48} fill="#ffffff" stroke={STATE_COLOURS[st.state]} strokeWidth={0.12} />
+            <text x={mx} y={my} fontSize={0.6} fontWeight={700} textAnchor="middle" fill="#111111">
+              {STATE_MARK[st.state]}
+            </text>
+          </g>,
+          [],
+        );
+      }
     }
 
     for (const p of layout.people) {

@@ -1,0 +1,224 @@
+{
+  "id": "A10",
+  "module": "awareness",
+  "title": "Right behind you at the gate",
+  "summary": "A man in hi-vis follows you through the staff gate and onto the shop floor without signing in.",
+  "track": "people",
+  "beyondHandout": "Physical access (tailgating, challenging visitors politely) goes beyond the workshop handout. Mapped to AW-03 (everyone has a part to play) and AW-05 (report early).",
+  "roles": [
+    "allStaff",
+    "operator"
+  ],
+  "zoneType": "production",
+  "estimatedMinutes": 4,
+  "requires": {
+    "zoneTypes": [
+      "production"
+    ],
+    "assetCategories": [
+      "OT"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-03",
+    "AW-05"
+  ],
+  "affects": [
+    {
+      "zoneType": "production",
+      "categories": [
+        "OT",
+        "Network"
+      ]
+    }
+  ],
+  "startStepId": "e0",
+  "steps": [
+    {
+      "id": "e0",
+      "type": "event",
+      "channel": "observation",
+      "title": "Someone at your shoulder",
+      "body": "You badge in through the staff gate. A man in a hi-vis jacket with a clipboard is right behind you. \"Cheers, mate. I'm from the fire alarm company, they're expecting me on {{zone:production.name}}.\" He hasn't got a visitor badge.",
+      "next": "d1",
+      "fx": [
+        {
+          "type": "walk",
+          "who": "visitor",
+          "from": "carpark",
+          "to": "gate",
+          "label": "A man in hi-vis walks up close behind you at the staff gate."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "The gate is opening. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Politely ask him to sign in at reception, where he'll get a badge and be met. Let the gate close behind you",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Friendly and firm. Signing in is how the site knows who is here and why, and genuine contractors expect it.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            {
+              "type": "walk",
+              "who": "visitor",
+              "from": "gate",
+              "to": "zone:office",
+              "label": "He's sent round to reception to sign in."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Let him in, but walk him to reception yourself",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": {
+            "people": 5
+          },
+          "feedback": "Kind, and you kept an eye on him, but he was on site before anyone knew he was there.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            {
+              "type": "walk",
+              "who": "visitor",
+              "from": "gate",
+              "to": "zone:office",
+              "label": "You walk him to reception."
+            }
+          ]
+        },
+        {
+          "id": "c3",
+          "label": "Hold the gate for him: he looks like he's meant to be here",
+          "next": "e1",
+          "verdict": "risky",
+          "effects": {
+            "people": 10,
+            "information": 10
+          },
+          "feedback": "Hi-vis and a clipboard are easy to get. Holding the gate lets anyone past every check the site has.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            {
+              "type": "walk",
+              "who": "visitor",
+              "from": "gate",
+              "to": "zone:production",
+              "label": "He follows you straight onto the shop floor."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "observation",
+      "title": "On the shop floor",
+      "body": "Twenty minutes later you see him on {{zone:production.name}}, photographing the {{asset:OT.name}} screen and an open cabinet of network equipment. Nobody has asked who he is.",
+      "next": "d2",
+      "fx": [
+        {
+          "type": "flow",
+          "packet": "photo",
+          "from": "asset:production:OT",
+          "to": "internet",
+          "label": "He photographs the machine screen and the network cabinet."
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "What do you do now?",
+      "choices": [
+        {
+          "id": "c4",
+          "label": "Don't confront him alone. Tell your supervisor or the site manager straight away and describe what you saw",
+          "next": "o3",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Report early and explain what you saw: the right person can deal with him safely.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            {
+              "type": "beacon",
+              "target": "asset:production:OT",
+              "label": "The supervisor is alerted and heads to the machine."
+            }
+          ]
+        },
+        {
+          "id": "c5",
+          "label": "Go over and ask him who he's here to see",
+          "next": "o4",
+          "verdict": "acceptable",
+          "effects": {
+            "people": 5
+          },
+          "feedback": "Asking is reasonable, but tell a supervisor too: he may have a ready answer.",
+          "learningAidRef": "AW-03"
+        },
+        {
+          "id": "c6",
+          "label": "Leave it: someone else must have let him in",
+          "next": "o5",
+          "verdict": "risky",
+          "effects": {
+            "information": 20,
+            "production": 10,
+            "reputation": 5
+          },
+          "feedback": "Everyone assuming someone else checked is how strangers end up on the shop floor.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "photo",
+              "from": "asset:production:OT",
+              "to": "internet",
+              "label": "The photos leave the site with him."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Signed in, or gone",
+      "body": "Reception has no fire alarm visit booked. By the time they ring the alarm company, the man has driven off.\n\nHolding the line at the gate is everyone's job, and it only takes a polite word."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Kept an eye on him",
+      "body": "At reception it turns out no visit was booked, and he leaves. He was only on site for two minutes, with you beside him.\n\nNext time, ask him to wait at the gate and call reception to come and get him."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "Reported, and dealt with",
+      "body": "The site manager finds him and asks for ID. He leaves quickly. IT changes the passwords visible in his photos, and the network cabinet is locked.\n\nYou reported what you saw without putting yourself at risk."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "A ready answer",
+      "body": "He says a name you don't recognise and carries on. You mention it to your supervisor at break; by then he's gone, with his photos.\n\nIf something feels off, tell a supervisor straight away as well."
+    },
+    {
+      "id": "o5",
+      "type": "outcome",
+      "title": "Nobody asked",
+      "body": "A week later the machine's remote login is used from outside the company: the photo showed the login details on the screen. Production stops while it's investigated.\n\nIf you see someone you don't know where they shouldn't be, report it."
+    }
+  ]
+}

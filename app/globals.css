@@ -682,6 +682,35 @@ body {
   animation: fx-fade-out 400ms var(--ease-out) both;
 }
 
+/* Data-flow dashes on the floor plan: dashes drift along the cable (static under reduced motion). */
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -2.1;
+  }
+}
+.flow-dash {
+  animation: flow-dash 1.4s linear infinite;
+}
+
+/* 3D labels moved out of the way get a thin leader back to their thing (components/factory/LabelDeclutter.tsx). */
+[data-label] {
+  position: relative;
+}
+[data-lead]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: max(0px, var(--lead, 0px));
+  background: var(--fg);
+}
+[data-lead='up']::after {
+  top: 100%;
+}
+[data-lead='down']::after {
+  bottom: 100%;
+}
+
 .print-only,
 .print-url {
   display: none;
@@ -788,3 +817,163 @@ body {
   scroll-behavior: auto !important;
 }
 
+
+/* Shown only in full screen (e.g. C2's sample code above the tests). */
+.fs-only {
+  display: none;
+}
+/* Full-screen mode (components/ui/FullScreen.tsx): the root fills the screen, the scene fills the space beside the
+   panel (or all of it when the panel is hidden), and everything else in the root becomes a scrollable panel on the
+   right (at the bottom on phones) that can be hidden. Classes only change, so the 3D canvas never remounts: it
+   resizes with its box and refits the camera. Screen only: printing from full screen prints the normal page. */
+@media screen {
+  [data-fs-root][data-fs] {
+    --fs-panel-w: min(28rem, calc(100vw - 1.5rem));
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+    max-width: none;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  [data-fs-root][data-fs] [data-fs-scene] {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: -1 !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  /* The scene stops at the panel, so nothing in the picture hides behind it. */
+  [data-fs-root][data-fs]:not([data-fs-collapsed]) [data-fs-scene] {
+    right: calc(var(--fs-panel-w) + 1.5rem) !important;
+  }
+  /* The picture inside a scene wrapper grows to fill it (FxStage figures and the factory's canvas box). */
+  [data-fs-root][data-fs] [data-fs-scene] figure {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  [data-fs-root][data-fs] [data-fs-scene] [data-testid='fx-stage'],
+  [data-fs-root][data-fs] [data-fs-scene] [data-testid='factory-canvas'] {
+    flex: 1 1 auto;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  [data-fs-root][data-fs] [data-fs-scene] > [data-testid='factory-canvas'] {
+    height: 100% !important;
+  }
+  [data-fs-root][data-fs] [data-fs-panel] {
+    position: absolute;
+    top: 3.25rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: var(--fs-panel-w);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0.75rem;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+  }
+  /* A page with no scene (the results report, the retest before the assessor is back): the panel is the page. */
+  [data-fs-root][data-fs]:not(:has([data-fs-scene])) {
+    --fs-panel-w: min(72rem, calc(100vw - 1.5rem));
+  }
+  [data-fs-root][data-fs]:not(:has([data-fs-scene])) [data-fs-panel] {
+    right: max(0.75rem, calc((100vw - var(--fs-panel-w)) / 2));
+  }
+  /* …and there's nothing to see behind it, so it can't be hidden. */
+  [data-fs-root][data-fs]:not(:has([data-fs-scene])) [data-fs-hide] {
+    display: none;
+  }
+  /* The page's layout grids (marked data-fs-stack) stack in one column, in the order that suits full screen
+     (data-fs-order); sticky bits stop sticking (they'd trap the scene in their layer). */
+  [data-fs-root][data-fs] [data-fs-stack] {
+    display: flex !important;
+    flex-direction: column;
+    gap: 1rem;
+    height: auto !important;
+    margin-top: 0 !important;
+  }
+  [data-fs-root][data-fs] [data-fs-order='first'] {
+    order: -1;
+  }
+  [data-fs-root][data-fs] [data-fs-panel] :is(.sticky, .lg\:sticky):not([data-fs-scene], [data-fs-sticky]) {
+    position: static !important;
+  }
+  /* What must stay in sight while the panel scrolls (B2's budget). */
+  [data-fs-root][data-fs] [data-fs-panel] [data-fs-sticky] {
+    position: sticky !important;
+    top: -0.75rem;
+    z-index: 2;
+    margin: -0.75rem -0.75rem 0;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border-strong);
+    background: var(--bg);
+  }
+  [data-fs-root][data-fs] [data-fs-panel] [data-fs-scene] {
+    margin-top: 0 !important;
+  }
+  [data-fs-root][data-fs] .fs-only {
+    display: flex;
+  }
+  /* Long lists inside the panel scroll in their own box, so the controls under them stay near. */
+  [data-fs-root][data-fs] [data-fs-panel] [data-fs-scroll] {
+    max-height: 14rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  [data-fs-root][data-fs][data-fs-collapsed] [data-fs-panel] {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  [data-fs-root][data-fs] [data-fs-bar] {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    left: 0.75rem;
+    z-index: 3;
+    pointer-events: none;
+  }
+  [data-fs-root][data-fs] [data-fs-bar] > * {
+    pointer-events: auto;
+  }
+  /* Phones: the panel takes the lower part of the screen and the scene the part above it. */
+  @media (max-width: 640px) {
+    [data-fs-root][data-fs] [data-fs-panel] {
+      top: auto;
+      left: 0.5rem;
+      right: 0.5rem;
+      width: auto;
+      height: 52vh;
+      height: 52dvh;
+    }
+    [data-fs-root][data-fs]:not([data-fs-collapsed]) [data-fs-scene] {
+      right: 0 !important;
+      bottom: calc(52dvh + 0.5rem) !important;
+    }
+    [data-fs-root][data-fs]:not(:has([data-fs-scene])) [data-fs-panel] {
+      top: 3.25rem;
+      height: auto;
+    }
+    [data-fs-root][data-fs] [data-fs-panel] [data-fs-scroll] {
+      max-height: 9rem;
+    }
+  }
+  [data-fs-root][data-fs] [data-fs-panel] .md\:grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  /* The factory's mini-map moves to the left, clear of the panel (the compass sits in the corner). */
+  [data-fs-root][data-fs] [data-testid='minimap'] {
+    right: auto;
+    left: 3.5rem;
+  }
+}

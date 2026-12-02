@@ -8,8 +8,11 @@ test('a 4-scenario playlist runs on a projector without a mouse (SPEC §13 M5)',
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await freshStart(page);
   await page.goto('/facilitator/');
+  await page.getByRole('button', { name: /^All 16 scenarios/ }).click();
+  // The original four (A1, A4, A5, A6): the newer incidents come out first, then A2 and A3 by keyboard.
+  for (const id of ['A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16']) await page.getByRole('checkbox', { name: new RegExp(`^${id} `) }).uncheck();
   for (const id of ['A2', 'A3']) {
-    await page.getByRole('checkbox', { name: new RegExp(`^${id}`) }).focus();
+    await page.getByRole('checkbox', { name: new RegExp(`^${id} `) }).focus();
     await page.keyboard.press('Space');
   }
   await expect(page.getByRole('heading', { name: /Playlist \(4\)/ })).toBeVisible();
@@ -62,4 +65,24 @@ test('presenter body text is at least 24px', async ({ page }) => {
   expect(size).toBeGreaterThanOrEqual(24);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'Facilitator mode' })).toBeVisible();
+});
+
+test('playlists: the default is the core session, presets replace it, and the total time is shown', async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/facilitator/');
+  const core = page.getByRole('button', { name: /^Core session/ });
+  await expect(core).toHaveAttribute('aria-pressed', 'true');
+  await expect(core).toContainText('6 incidents · ~24 min');
+  await expect(page.getByRole('heading', { name: /Playlist \(6\)/ })).toBeVisible();
+  await expect(page.getByText('Estimated time: ~24 min')).toBeVisible();
+  for (const [name, n] of [
+    ['Office & finance', 6],
+    ['Shop floor & site', 7],
+    ['New technology', 4],
+    ['All 16 scenarios', 16],
+  ] as const) {
+    await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    await expect(page.getByRole('heading', { name: new RegExp(`Playlist \\(${n}\\)`) })).toBeVisible();
+  }
+  await expect(page.getByText('Estimated time: ~60 min')).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import type { GameResult } from '@/lib/games/engine';
 /**
  * Shapes of saved progress, plus derived views used by the factory, debrief and action sheets.
  * Kept free of React/Zustand so it can be unit tested.
@@ -34,6 +35,8 @@ export type CompanyProgress = {
   report?: ReportEdits;
   /** Danzell readiness (SPEC §19.3): question numbers and sections (never the question text), notes, statuses. */
   danzell?: DanzellProgress;
+  /** Awareness games: the latest result per game (G1–G6), kept in this browser only. */
+  games?: Record<string, GameResult>;
 };
 
 export type PlanEdit = { owner?: string; date?: string; done?: boolean };
@@ -48,6 +51,9 @@ export type DanzellProgress = {
   notes: Record<string, string>;
   /** The user's own status where they changed the suggested one. */
   status: Record<string, DanzellStatus>;
+  /** Built-in readiness sheet: who owns each check and the target date (keyed chk:<id>). */
+  owners?: Record<string, string>;
+  dates?: Record<string, string>;
 };
 
 export { emptyCompanyProgress } from './shapes';
@@ -144,9 +150,9 @@ export function sessionMeters(summaries: ScenarioSummary[]): Meters {
   return summaries.reduce((m, s) => addEffects(m, s.run.meters), emptyMeters());
 }
 
-/** The learning aid section with the most non-best decisions (ties: first seen). */
-export function weakestRef(summaries: ScenarioSummary[]): string | null {
-  const counts = new Map<string, number>();
+/** The learning aid section with the most non-best decisions, plus any extra misses (ties: first seen). */
+export function weakestRef(summaries: ScenarioSummary[], extra?: Map<string, number>): string | null {
+  const counts = new Map<string, number>(extra);
   for (const s of summaries) {
     for (const d of s.run.decisions) if (d.verdict !== 'best') counts.set(d.learningAidRef, (counts.get(d.learningAidRef) ?? 0) + 1);
     for (const q of s.run.sequences) if (!q.correct) counts.set(q.learningAidRef, (counts.get(q.learningAidRef) ?? 0) + 1);
@@ -159,8 +165,9 @@ export function weakestRef(summaries: ScenarioSummary[]): string | null {
 
 // ---------- Action sheet pre-fill (AW-06, CE-05) ----------
 
-export function prefillAwarenessSheet(summaries: ScenarioSummary[], text: ActionSheets['awareness']): AwarenessSheet {
-  const ref = weakestRef(summaries);
+/** `gameMisses`: learning aid sections missed in the awareness games (they count alongside the incidents). */
+export function prefillAwarenessSheet(summaries: ScenarioSummary[], text: ActionSheets['awareness'], gameMisses?: Map<string, number>): AwarenessSheet {
+  const ref = weakestRef(summaries, gameMisses);
   return {
     behaviour: (ref && text.behaviourByRef[ref]) || text.defaultBehaviour,
     process: text.processSuggestion,

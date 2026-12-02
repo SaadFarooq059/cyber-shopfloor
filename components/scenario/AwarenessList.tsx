@@ -7,7 +7,8 @@ import { RefChip } from '@/components/ui/RefChip';
 import { ROLE_KEYS } from '@/lib/schema/keys';
 import type { RoleKey } from '@/lib/schema/common';
 import { replay, worstVerdict } from '@/lib/engine/run';
-import { CHANNEL_LABELS, ROLE_LABELS } from './labels';
+import { CHANNEL_LABELS, ROLE_LABELS, TRACK_LABELS } from './labels';
+import { TRACKS } from '@/lib/schema/keys';
 import { Pill } from '@/components/ui/Pill';
 
 export function AwarenessList() {
@@ -35,6 +36,18 @@ export function AwarenessList() {
         </div>
       </div>
 
+      <aside aria-labelledby="games-cta" className="mt-6 flex flex-wrap items-center gap-4 border-2 border-fg bg-brand p-4 text-brand-fg" data-testid="games-cta">
+        <div className="min-w-0 flex-1">
+          <h2 id="games-cta" className="h3">
+            Awareness games
+          </h2>
+          <p>Six quick games, 1–3 minutes each: spot the hazards, sort the inbox, check links, rush the patches, run the remote access desk and build a passphrase.</p>
+        </div>
+        <Link className="btn border-2 border-brand-fg bg-surface text-fg" href="/games/">
+          Play the games
+        </Link>
+      </aside>
+
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <span className="eyebrow" id="role-filter">
           Show incidents for
@@ -57,8 +70,18 @@ export function AwarenessList() {
         </p>
       </div>
 
-      <ol className="mt-4 border-t border-border-strong">
-        {shown.map(({ raw, scenario }) => {
+      {/* Grouped into tracks; each track lists its incidents in order. */}
+      {TRACKS.map((track) => {
+        const inTrack = shown.filter((a) => a.scenario.track === track);
+        if (!inTrack.length) return null;
+        return (
+          <section key={track} aria-labelledby={`track-${track}`} className="mt-8" data-track={track}>
+            <h2 id={`track-${track}`} className="h2 border-b border-border-strong pb-1">
+              {TRACK_LABELS[track].title}
+            </h2>
+            <p className="mt-1 text-sm text-muted">{TRACK_LABELS[track].blurb}</p>
+      <ol className="mt-2">
+        {inTrack.map(({ raw, scenario }) => {
           const result = progress.awareness[raw.id];
           const v = result ? worstVerdict(replay(scenario, result.actions)) : null;
           const first = scenario.steps.find((st) => st.id === scenario.startStepId);
@@ -69,10 +92,10 @@ export function AwarenessList() {
                 {scenario.id}
               </span>
               <div className="min-w-0">
-                <h2 className="h3">
+                <h3 className="h3">
                   <span className="sr-only">{scenario.id}: </span>
                   {scenario.title}
-                </h2>
+                </h3>
                 <p className="mt-0.5 text-muted">{scenario.summary}</p>
                 <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="chip">{CHANNEL_LABELS[channel] ?? channel}</span>
@@ -84,6 +107,7 @@ export function AwarenessList() {
                   {scenario.learningAidRefs.map((r) => (
                     <RefChip key={r} id={r} compact />
                   ))}
+                  {scenario.beyondHandout && <span className="chip" title={scenario.beyondHandout}>Beyond the handout</span>}
                 </p>
               </div>
               <dl className="mono grid grid-cols-[5rem_1fr] content-start gap-y-1 text-xs uppercase">
@@ -110,6 +134,9 @@ export function AwarenessList() {
           );
         })}
       </ol>
+          </section>
+        );
+      })}
 
       {hidden.length > 0 && (
         <section className="mt-8" aria-labelledby="hidden">

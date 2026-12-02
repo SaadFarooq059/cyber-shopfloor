@@ -3,6 +3,7 @@
   "module": "awareness",
   "title": "New bank details from a regular supplier",
   "summary": "A familiar supplier asks you to pay an overdue invoice into a new account, today.",
+  "track": "messages",
   "roles": ["manager"],
   "zoneType": "office",
   "estimatedMinutes": 4,

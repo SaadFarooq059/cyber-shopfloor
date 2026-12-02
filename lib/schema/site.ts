@@ -12,6 +12,12 @@ export const SiteSchema = z.object({
     wordingReviewed: z.boolean(),
   }),
   officialResources: z.array(z.object({ label: Text, publisher: z.enum(['NCSC', 'IASME']), url: z.url() })),
+  /** Preset facilitator playlists ("all" = every available scenario, in order). */
+  playlists: z
+    .array(z.object({ id: z.string().min(1), title: Text, description: Text, scenarioIds: z.union([z.literal('all'), z.array(z.string().min(1)).min(1)]) }))
+    .min(1),
+  /** The preset used until the trainer picks their own playlist. */
+  defaultPlaylist: z.string().min(1),
 });
 
 export type Site = z.infer<typeof SiteSchema>;

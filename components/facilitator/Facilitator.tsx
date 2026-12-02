@@ -1,10 +1,11 @@
 'use client';
 
 import { Pill } from '@/components/ui/Pill';
+import { TRACK_LABELS } from '@/components/scenario/labels';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
-import { useCompany, useScenarios, type AvailableScenario } from '@/components/providers/ContentProvider';
+import { useCompany, useContent, useScenarios, type AvailableScenario } from '@/components/providers/ContentProvider';
 import type { Votes } from '@/components/scenario/useScenarioRun';
 import { VERDICT_LABELS } from '@/components/scenario/labels';
 import { useProgress } from '@/lib/store/progress';
@@ -14,11 +15,16 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { FactoryHero } from '@/components/factory/FactoryHero';
 import { setMotion, useMotionSettings } from '@/lib/client/motion';
 import { usePrefersReducedMotion } from '@/lib/client/env';
+import { usePlayableGames } from '@/components/games/usePlayableGames';
+import type { Game } from '@/lib/schema/games';
 
 export type LogEntry = { scenarioId: string; title: string; decisions: DecisionRecord[]; votes: Votes; seconds: number };
 
 /** A playlist entry: a Module A scenario, or a Module C step (C1–C3). */
-export type PlaylistItem = { kind: 'scenario'; id: string; item: AvailableScenario } | { kind: 'plus'; id: 'C1' | 'C2' | 'C3'; title: string; minutes: number };
+export type PlaylistItem =
+  | { kind: 'scenario'; id: string; item: AvailableScenario }
+  | { kind: 'plus'; id: 'C1' | 'C2' | 'C3'; title: string; minutes: number }
+  | { kind: 'game'; id: string; game: Game };
 
 /** Module C steps that can go in a playlist (only for company models with Plus data). */
 export const PLUS_STEPS = [
@@ -34,6 +40,7 @@ const Presenter = dynamic(() => import('./Presenter'), { ssr: false, loading: ()
 export function Facilitator() {
   const company = useCompany();
   const { available } = useScenarios();
+  const { site } = useContent();
   const savedPlaylist = useProgress((s) => s.playlist);
   const setPlaylist = useProgress((s) => s.setPlaylist);
   const hydrated = useProgress((s) => s.hydrated);
@@ -42,16 +49,23 @@ export function Facilitator() {
 
   const scenarioIds = available.map((a) => a.raw.id);
   const plusSteps = company.plus ? PLUS_STEPS : [];
-  const ids = [...scenarioIds, ...plusSteps.map((p) => p.id as string)];
-  // Saved playlist, minus anything this company can't play; default: every available scenario.
-  const playlist = (savedPlaylist.length ? savedPlaylist : scenarioIds).filter((id) => ids.includes(id));
+  const games = usePlayableGames();
+  const ids = [...scenarioIds, ...plusSteps.map((p) => p.id as string), ...games.map((g) => g.id)];
+  // Preset playlists (content/site.json), each limited to what this company can play.
+  const presets = site.playlists.map((p) => ({ ...p, ids: p.scenarioIds === 'all' ? scenarioIds : p.scenarioIds.filter((id) => scenarioIds.includes(id)) }));
+  const presetMinutes = (list: string[]) => list.reduce((t, id) => t + (available.find((a) => a.raw.id === id)?.scenario.estimatedMinutes ?? 0), 0);
+  const fallback = presets.find((p) => p.id === site.defaultPlaylist)?.ids ?? scenarioIds;
+  // Saved playlist, minus anything this company can't play; default: the core session.
+  const playlist = (savedPlaylist.length ? savedPlaylist : fallback).filter((id) => ids.includes(id));
   const items: PlaylistItem[] = playlist.map((id) => {
+    const game = games.find((g) => g.id === id);
+    if (game) return { kind: 'game', id, game };
     const step = plusSteps.find((p) => p.id === id);
     if (step) return { kind: 'plus', id: step.id, title: step.title, minutes: step.minutes };
     return { kind: 'scenario', id, item: available.find((a) => a.raw.id === id) as AvailableScenario };
   });
-  const titleOf = (it: PlaylistItem) => (it.kind === 'plus' ? it.title : it.item.scenario.title);
-  const minutesOf = (it: PlaylistItem) => (it.kind === 'plus' ? it.minutes : it.item.scenario.estimatedMinutes);
+  const titleOf = (it: PlaylistItem) => (it.kind === 'plus' ? it.title : it.kind === 'game' ? `Game: ${it.game.title}` : it.item.scenario.title);
+  const minutesOf = (it: PlaylistItem) => (it.kind === 'plus' ? it.minutes : it.kind === 'game' ? it.game.minutes : it.item.scenario.estimatedMinutes);
 
   if (phase === 'running' && items.length) {
     return (
@@ -87,6 +101,34 @@ export function Facilitator() {
         </p>
       </PageHeader>
 
+      <section aria-labelledby="presets" className="mt-6">
+        <h2 id="presets" className="eyebrow">
+          Start from a preset
+        </h2>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          {presets.map((p) => {
+            const on = p.ids.length > 0 && p.ids.length === playlist.length && p.ids.every((id, i) => playlist[i] === id);
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className={`choice h-full w-full border p-3 text-left ${on ? 'border-primary-border bg-primary text-primary-fg' : 'border-border-strong bg-surface hover:bg-surface-2'}`}
+                  aria-pressed={on}
+                  disabled={!p.ids.length}
+                  onClick={() => setPlaylist(p.ids)}
+                >
+                  <span className="block font-semibold">{p.title}</span>
+                  <span className="mono block text-xs uppercase">
+                    {p.ids.length} {p.ids.length === 1 ? 'incident' : 'incidents'} · ~{presetMinutes(p.ids)} min
+                  </span>
+                  <span className={`mt-1 block text-sm ${on ? '' : 'text-muted'}`}>{p.description}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
       <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <section aria-labelledby="pick" className="border border-border bg-surface">
           <h2 id="pick" className="eyebrow panel-h">
@@ -99,12 +141,32 @@ export function Facilitator() {
                   <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--primary)]" checked={playlist.includes(raw.id)} onChange={() => toggle(raw.id)} />
                   <span>
                     <strong className="mono">{scenario.id}</strong> {scenario.title}
-                    <span className="mono block text-xs uppercase text-muted">~{scenario.estimatedMinutes} min</span>
+                    <span className="mono block text-xs uppercase text-muted">
+                      ~{scenario.estimatedMinutes} min · {TRACK_LABELS[scenario.track].title}
+                    </span>
                   </span>
                 </label>
               </li>
             ))}
           </ul>
+          {games.length > 0 && (
+            <>
+              <h3 className="eyebrow panel-h border-t">Awareness games</h3>
+              <ul className="space-y-1 p-2" data-testid="playlist-games">
+                {games.map((g) => (
+                  <li key={g.id}>
+                    <label className="choice flex cursor-pointer items-start gap-2 p-1.5 hover:bg-surface-2">
+                      <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--primary)]" checked={playlist.includes(g.id)} onChange={() => toggle(g.id)} />
+                      <span>
+                        <strong className="mono">{g.id}</strong> {g.title}
+                        <span className="mono block text-xs uppercase text-muted">~{g.minutes} min · game</span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {plusSteps.length > 0 && (
             <>
               <h3 className="eyebrow panel-h border-t">Module C · Cyber Essentials Plus</h3>
@@ -250,7 +312,7 @@ function Summary({ log, onBack }: { log: LogEntry[]; onBack: () => void }) {
             </h2>
             <p className="mono text-sm">Time: {formatTime(e.seconds)}</p>
             <ul className="mt-2 space-y-2">
-              {e.decisions.length === 0 && <p className="mt-2 text-sm text-muted">Module C step: results are in the debrief.</p>}
+              {e.decisions.length === 0 && <p className="mt-2 text-sm text-muted">{/^G\d$/.test(e.scenarioId) ? 'Awareness game: the full results are in the debrief.' : 'Module C step: results are in the debrief.'}</p>}
             {e.decisions.map((d) => {
                 const votes = e.votes[d.stepId];
                 const total = votes ? Object.values(votes).reduce((a, b) => a + b, 0) : 0;

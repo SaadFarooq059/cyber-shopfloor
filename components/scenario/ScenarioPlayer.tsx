@@ -7,6 +7,7 @@ import { meterLevel } from '@/lib/engine/run';
 import { ImpactMeter } from '@/components/ui/Meter';
 import { RefChip } from '@/components/ui/RefChip';
 import { ScreenView } from './ScreenView';
+import { FullScreenRoot } from '@/components/ui/FullScreen';
 import { IMPACT_LABELS, ROLE_LABELS } from './labels';
 import { VERDICT_TONE, VerdictBadge } from './verdict';
 import type { ScenarioController } from './useScenarioRun';
@@ -96,83 +97,87 @@ export function ScenarioPlayer({
         </div>
       </header>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto_1fr]">
-        <section aria-label="What you see" className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <div key={ctl.screen?.id} className="animate-fade-in">
-            <ScreenView
-              step={ctl.screen}
-              tags={screenTags}
-              onTag={(key, cat) => ctl.screen && ctl.tag(ctl.screen.id, key, cat)}
-              interactive={interactiveFlags}
-              revealed={ctl.flagsRevealed || run.finished}
-            />
-          </div>
-        </section>
-        <aside aria-label="On site" className="h-fit lg:sticky lg:top-16 lg:col-start-2 lg:row-span-3 lg:row-start-1">
-          <ScenarioScene ctl={ctl} presenter={presenter} onBusy={presenter ? ctl.setFxBusy : undefined} onLatest={setOnSite} />
-        </aside>
-        <section aria-label="Impact" className="min-w-0 border border-border bg-surface lg:col-start-1 lg:row-start-2">
-          <div className="panel-h">
-            <p className="eyebrow">Impact on the business</p>
-            <p className="eyebrow">0–100 · orange from High, red at Severe</p>
-          </div>
-          <div className="grid gap-x-6 gap-y-2.5 p-3 md:grid-cols-2">
-            {IMPACT_KEYS.map((k) => (
-              <ImpactMeter key={k} label={IMPACT_LABELS[k]} value={run.meters[k]} large={presenter} />
-            ))}
-          </div>
-        </section>
-
-      <section aria-labelledby="step-heading" className="min-w-0 self-start border border-border-strong bg-surface p-4 sm:p-5 lg:col-start-1 lg:row-start-3">
-        <p className="eyebrow">
-          Step {String(ctl.stepNumber).padStart(2, '0')} ·{' '}
-          {run.finished ? 'Outcome' : step.type === 'decision' ? 'Your decision' : step.type === 'sequence' ? 'Put in order' : 'Read and look'}
-        </p>
-        <h2 id="step-heading" ref={stepHeading} tabIndex={-1} className="h2 mt-1">
-          {run.finished ? 'How it turned out' : step.type === 'decision' ? step.prompt : step.type === 'sequence' ? step.prompt : stepTitle(step.type)}
-          <span className="sr-only"> (step {ctl.stepNumber})</span>
-        </h2>
-        <div key={run.stepId + String(run.finished)} className="animate-fade-in mt-4">
-          {step.type === 'message' && !run.finished && (
-            <div>
-              {(step.redFlags?.length ?? 0) > 0 && (
-                <p className="mb-4 max-w-[70ch] text-muted">
-                  Look for red flags: select any phrase that seems off and tag it as Unexpected, Urgent, Unusual or Secret.
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn btn-primary" onClick={ctl.next} disabled={ctl.fxBusy}>
-                  Next step
-                </button>
-                {(step.redFlags?.length ?? 0) > 0 && !ctl.flagsRevealed && (
-                  <button type="button" className="btn" onClick={ctl.revealFlags}>
-                    Show the red flags
-                  </button>
-                )}
-              </div>
+      {/* Full screen: the scene fills the screen, the screens, impact and choices become a panel over it (trainer
+          mode: Shift+F, since F shows the feedback there). */}
+      <FullScreenRoot label={`Scenario ${scenario.id}`} shortcut={presenter ? 'shift+f' : 'f'} className="mt-3 [&>[data-fs-panel]>div]:mt-0">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto_1fr]" data-fs-stack="">
+          <section aria-label="What you see" className="min-w-0 lg:col-start-1 lg:row-start-1">
+            <div key={ctl.screen?.id} className="animate-fade-in">
+              <ScreenView
+                step={ctl.screen}
+                tags={screenTags}
+                onTag={(key, cat) => ctl.screen && ctl.tag(ctl.screen.id, key, cat)}
+                interactive={interactiveFlags}
+                revealed={ctl.flagsRevealed || run.finished}
+              />
             </div>
-          )}
-          {step.type === 'event' && !run.finished && (
-            <button type="button" className="btn btn-primary" onClick={ctl.next} disabled={ctl.fxBusy}>
-              Next step
-            </button>
-          )}
-          {ctl.fxBusy && <p className="mono mt-2 text-sm uppercase text-muted">Effect playing…</p>}
-          {step.type === 'decision' && <DecisionPanel ctl={ctl} presenter={presenter} />}
-          {step.type === 'sequence' && SequencePanel && <SequencePanel ctl={ctl} />}
-          {run.finished && OutcomeSummary && <OutcomeSummary ctl={ctl} presenter={presenter} endActions={endActions} />}
-        </div>
-        {onSite && (
-          <p className="mt-4 flex flex-wrap items-baseline gap-x-2 border-l-4 border-fg bg-surface-2 px-2 py-1 text-sm lg:hidden">
-            <span className="eyebrow">On site</span>
-            <span className="min-w-0 flex-1">{onSite}</span>
-            <a className="link" href="#scenario-scene">
-              Show the factory
-            </a>
+          </section>
+          <aside aria-label="On site" className="h-fit lg:sticky lg:top-16 lg:col-start-2 lg:row-span-3 lg:row-start-1" data-fs-scene="">
+            <ScenarioScene ctl={ctl} presenter={presenter} onBusy={presenter ? ctl.setFxBusy : undefined} onLatest={setOnSite} />
+          </aside>
+          <section aria-label="Impact" className="min-w-0 border border-border bg-surface lg:col-start-1 lg:row-start-2">
+            <div className="panel-h">
+              <p className="eyebrow">Impact on the business</p>
+              <p className="eyebrow">0–100 · orange from High, red at Severe</p>
+            </div>
+            <div className="grid gap-x-6 gap-y-2.5 p-3 md:grid-cols-2">
+              {IMPACT_KEYS.map((k) => (
+                <ImpactMeter key={k} label={IMPACT_LABELS[k]} value={run.meters[k]} large={presenter} />
+              ))}
+            </div>
+          </section>
+  
+        <section aria-labelledby="step-heading" className="min-w-0 self-start border border-border-strong bg-surface p-4 sm:p-5 lg:col-start-1 lg:row-start-3">
+          <p className="eyebrow">
+            Step {String(ctl.stepNumber).padStart(2, '0')} ·{' '}
+            {run.finished ? 'Outcome' : step.type === 'decision' ? 'Your decision' : step.type === 'sequence' ? 'Put in order' : 'Read and look'}
           </p>
-        )}
-      </section>
-      </div>
+          <h2 id="step-heading" ref={stepHeading} tabIndex={-1} className="h2 mt-1">
+            {run.finished ? 'How it turned out' : step.type === 'decision' ? step.prompt : step.type === 'sequence' ? step.prompt : stepTitle(step.type)}
+            <span className="sr-only"> (step {ctl.stepNumber})</span>
+          </h2>
+          <div key={run.stepId + String(run.finished)} className="animate-fade-in mt-4">
+            {step.type === 'message' && !run.finished && (
+              <div>
+                {(step.redFlags?.length ?? 0) > 0 && (
+                  <p className="mb-4 max-w-[70ch] text-muted">
+                    Look for red flags: select any phrase that seems off and tag it as Unexpected, Urgent, Unusual or Secret.
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-primary" onClick={ctl.next} disabled={ctl.fxBusy}>
+                    Next step
+                  </button>
+                  {(step.redFlags?.length ?? 0) > 0 && !ctl.flagsRevealed && (
+                    <button type="button" className="btn" onClick={ctl.revealFlags}>
+                      Show the red flags
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            {step.type === 'event' && !run.finished && (
+              <button type="button" className="btn btn-primary" onClick={ctl.next} disabled={ctl.fxBusy}>
+                Next step
+              </button>
+            )}
+            {ctl.fxBusy && <p className="mono mt-2 text-sm uppercase text-muted">Effect playing…</p>}
+            {step.type === 'decision' && <DecisionPanel ctl={ctl} presenter={presenter} />}
+            {step.type === 'sequence' && SequencePanel && <SequencePanel ctl={ctl} />}
+            {run.finished && OutcomeSummary && <OutcomeSummary ctl={ctl} presenter={presenter} endActions={endActions} />}
+          </div>
+          {onSite && (
+            <p className="mt-4 flex flex-wrap items-baseline gap-x-2 border-l-4 border-fg bg-surface-2 px-2 py-1 text-sm lg:hidden">
+              <span className="eyebrow">On site</span>
+              <span className="min-w-0 flex-1">{onSite}</span>
+              <a className="link" href="#scenario-scene">
+                Show the factory
+              </a>
+            </p>
+          )}
+        </section>
+        </div>
+      </FullScreenRoot>
 
       <LiveAnnouncer ctl={ctl} />
     </div>

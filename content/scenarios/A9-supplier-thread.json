@@ -1,0 +1,223 @@
+{
+  "id": "A9",
+  "module": "awareness",
+  "title": "The real supplier, the wrong account",
+  "summary": "A genuine supplier's email account, in a thread you know, asks for payments to go to a new bank account.",
+  "track": "messages",
+  "roles": [
+    "manager",
+    "allStaff"
+  ],
+  "zoneType": "office",
+  "estimatedMinutes": 4,
+  "requires": {
+    "zoneTypes": [
+      "office"
+    ],
+    "supplierKinds": [
+      "materialsSupplier"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-02"
+  ],
+  "affects": [
+    {
+      "zoneType": "office",
+      "categories": [
+        "IT"
+      ]
+    }
+  ],
+  "startStepId": "s1",
+  "steps": [
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "email",
+      "from": "Accounts, {{supplier:materialsSupplier.name}}",
+      "subject": "RE: RE: Invoice 30418, March delivery",
+      "body": "Hi, thanks for confirming the March delivery below. Please note our bank has changed this month, so this invoice and all future payments need to go to our new account (details attached). Could you process it today, as our finance cut-off is tonight. Please reply to this email only while our phone lines are being upgraded. Many thanks, Accounts",
+      "redFlags": [
+        {
+          "id": "f1",
+          "quote": "our bank has changed this month",
+          "category": "unexpected",
+          "explanation": "A change of bank details is exactly what fraudsters want you to accept, even in a genuine thread."
+        },
+        {
+          "id": "f2",
+          "quote": "all future payments need to go to our new account",
+          "category": "unusual",
+          "explanation": "Every future payment rerouted at once: worth a phone call."
+        },
+        {
+          "id": "f3",
+          "quote": "Could you process it today",
+          "category": "urgent",
+          "explanation": "A same-day deadline leaves no time to check."
+        },
+        {
+          "id": "f4",
+          "quote": "Please reply to this email only",
+          "category": "secret",
+          "explanation": "If you can only reply by email, you can only reach whoever is reading that mailbox."
+        }
+      ],
+      "next": "d1",
+      "fx": [
+        {
+          "type": "flow",
+          "packet": "email",
+          "from": "supplier:materialsSupplier",
+          "to": "asset:office:IT",
+          "label": "An email arrives from {{supplier:materialsSupplier.name}}'s real address, in a thread you recognise."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "It's from their real address, in a thread you've used for weeks. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Phone {{supplier:materialsSupplier.name}} on the number in your own records (not one from the email) to confirm the change before paying, and tell your manager",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "A real address in a real thread only proves the mailbox, not who is using it. A phone call to a number you already have does.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "block",
+              "packet": "money",
+              "from": "asset:office:IT",
+              "to": "internet",
+              "label": "No payment goes to the new account until the supplier confirms by phone."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Reply to the email asking them to confirm the new details",
+          "next": "e1",
+          "verdict": "acceptable",
+          "effects": {},
+          "feedback": "Asking is good, but the reply goes straight back to whoever controls the mailbox.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "email",
+              "from": "asset:office:IT",
+              "to": "supplier:materialsSupplier",
+              "label": "Your reply goes back into the same mailbox."
+            }
+          ]
+        },
+        {
+          "id": "c3",
+          "label": "Update the bank details and pay: it's their real email address",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": {
+            "reputation": 10,
+            "production": 15,
+            "information": 5
+          },
+          "feedback": "This is how a hacked mailbox is used: genuine address, genuine history, false bank details.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "money",
+              "from": "asset:office:IT",
+              "to": "internet",
+              "label": "The payment goes to an account the supplier doesn't own."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "screen",
+      "title": "A quick reply",
+      "body": "Two minutes later: \"Yes, confirmed, the new account is correct. Please go ahead today. Thanks!\"",
+      "next": "d2"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "They've confirmed by email. Now what?",
+      "choices": [
+        {
+          "id": "c4",
+          "label": "Phone them on the number in your records anyway before changing anything",
+          "next": "o2",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "An email confirming an email isn't a check. The phone call is.",
+          "learningAidRef": "AW-02"
+        },
+        {
+          "id": "c5",
+          "label": "Hold the payment and ask your manager what to do",
+          "next": "o4",
+          "verdict": "acceptable",
+          "effects": {},
+          "feedback": "Holding it is wise. Your manager will still need to check with the supplier on a known number.",
+          "learningAidRef": "AW-02"
+        },
+        {
+          "id": "c6",
+          "label": "Pay today as asked",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": {
+            "reputation": 10,
+            "production": 15,
+            "information": 5
+          },
+          "feedback": "The confirmation came from the same mailbox that asked for the change.",
+          "learningAidRef": "AW-02",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "money",
+              "from": "asset:office:IT",
+              "to": "internet",
+              "label": "The payment goes to an account the supplier doesn't own."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Their mailbox had been taken over",
+      "body": "{{supplier:materialsSupplier.name}} hasn't changed banks. Someone had got into their email account and was replying to their customers' threads. They warn everyone they trade with.\n\nYour call protected your money and theirs."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "The phone call settled it",
+      "body": "The supplier knew nothing about the emails. Their account had been hacked, and the \"confirmation\" was the fraudster.\n\nAlways check a change of bank details on a number you already have."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "Paid to the wrong account",
+      "body": "A month later, {{supplier:materialsSupplier.name}} chases the unpaid invoice. The money went to a fraudster, and you still owe the supplier.\n\nChanges to bank details are checked by phone on a known number, every time."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "Held, then checked",
+      "body": "Your manager rings the supplier: their mailbox had been hacked. The payment is made to the right account a day late, with an apology.\n\nHolding a payment while you check is always fine."
+    }
+  ]
+}

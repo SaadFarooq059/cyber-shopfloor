@@ -1,0 +1,168 @@
+{
+  "id": "A13",
+  "module": "awareness",
+  "title": "Stolen from the van",
+  "summary": "A driver calls: the delivery van has been broken into and the handheld with today's customer list has gone.",
+  "track": "devices",
+  "roles": [
+    "allStaff",
+    "manager"
+  ],
+  "zoneType": "stores",
+  "estimatedMinutes": 3,
+  "requires": {
+    "zoneTypes": [
+      "stores"
+    ],
+    "assetCategories": [
+      "Mobile"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-05",
+    "AW-04a"
+  ],
+  "affects": [
+    {
+      "zoneType": "stores",
+      "categories": [
+        "Mobile"
+      ]
+    },
+    {
+      "zoneType": "cloud",
+      "categories": [
+        "Cloud"
+      ]
+    }
+  ],
+  "startStepId": "s1",
+  "steps": [
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "phone",
+      "from": "Caller: your delivery driver",
+      "body": "Hi, it's me. I stopped for fuel and someone's broken into the van. They've taken my bag with the {{asset:Mobile.name}} in it. It's got today's delivery list with customers' addresses, and it's still signed in to our email. Should I just carry on with the round?",
+      "next": "d1",
+      "fx": [
+        {
+          "type": "walk",
+          "who": "thief",
+          "from": "carpark",
+          "to": "gate",
+          "label": "Someone walks off with the driver's bag and the handheld in it."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "The driver is waiting. What do you tell them?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Make sure they're safe and report it to the police; meanwhile you report the lost device to IT and your manager right now so it can be locked and signed out",
+          "next": "q1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Stop safely, report straight away: the sooner IT knows, the less time anyone has with the device.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            {
+              "type": "screenLock",
+              "target": "asset:stores:Mobile",
+              "label": "IT locks the handheld remotely."
+            },
+            {
+              "type": "padlock",
+              "target": "asset:cloud:Cloud",
+              "state": "closed",
+              "label": "The handheld is signed out of the company email."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Carry on with the round and report it when they're back",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": {
+            "information": 10
+          },
+          "feedback": "The deliveries matter, but a device still signed in to email should be reported now, not at the end of the day.",
+          "learningAidRef": "AW-05"
+        },
+        {
+          "id": "c3",
+          "label": "Don't worry about it: it's only a handheld, we'll buy another",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": {
+            "information": 25,
+            "reputation": 15
+          },
+          "feedback": "The device is cheap; the email account and the customer list on it aren't.",
+          "learningAidRef": "AW-04a",
+          "fx": [
+            {
+              "type": "padlock",
+              "target": "asset:cloud:Cloud",
+              "state": "open",
+              "label": "Someone signs in to the company email from the stolen handheld."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q1",
+      "type": "sequence",
+      "prompt": "Put what happens next in order.",
+      "items": [
+        {
+          "id": "i1",
+          "label": "The driver makes sure they're safe and calls the police"
+        },
+        {
+          "id": "i2",
+          "label": "You report the lost handheld to IT straight away"
+        },
+        {
+          "id": "i3",
+          "label": "IT locks the device and signs it out of email and other accounts"
+        },
+        {
+          "id": "i4",
+          "label": "Your manager decides whether customers need to be told"
+        }
+      ],
+      "correctOrder": [
+        "i1",
+        "i2",
+        "i3",
+        "i4"
+      ],
+      "learningAidRef": "AW-05",
+      "next": "o1"
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Locked within minutes",
+      "body": "The handheld is locked and signed out before anyone can use it. Your manager checks what customer details were on it and decides who needs to know.\n\nLost or stolen kit is reported straight away, whatever it cost."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Five hours later",
+      "body": "By the time it's reported, the email account on the handheld has sent messages to customers asking them to update their payment details.\n\nReport lost devices as soon as you know, even mid-shift."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "More than a handheld",
+      "body": "The handheld is used to read company email and send fake invoices to customers. Several customers have to be told their details were on a stolen device.\n\nA lost device is reported straight away so it can be locked."
+    }
+  ]
+}

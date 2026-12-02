@@ -1,0 +1,115 @@
+{
+  "id": "A14",
+  "module": "awareness",
+  "title": "Sent to the wrong Sam",
+  "summary": "Customer drawings go to someone at a different customer because the email address filled itself in.",
+  "track": "devices",
+  "roles": [
+    "engineer",
+    "allStaff"
+  ],
+  "zoneType": "engineering",
+  "estimatedMinutes": 3,
+  "requires": {
+    "zoneTypes": [
+      "engineering"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-05"
+  ],
+  "affects": [
+    {
+      "zoneType": "engineering",
+      "categories": [
+        "IT"
+      ]
+    }
+  ],
+  "startStepId": "e0",
+  "steps": [
+    {
+      "id": "e0",
+      "type": "event",
+      "channel": "screen",
+      "title": "The email has gone",
+      "body": "You've just emailed the full drawing pack for a customer's new building, with their site address and contact details, to \"Sam\". As it sends, you notice the address filled itself in: it went to a Sam at a different customer.",
+      "next": "d1",
+      "fx": [
+        {
+          "type": "flow",
+          "packet": "file",
+          "from": "asset:engineering:IT",
+          "to": "internet",
+          "label": "Customer drawings go to the wrong email address."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "The email has gone. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Tell your manager (or whoever handles data protection) straight away, try to recall the email, and politely ask the other Sam to delete it and confirm",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Report and explain: the business may need to decide quickly whether it has to tell the customer or anyone else.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            {
+              "type": "block",
+              "packet": "file",
+              "from": "internet",
+              "to": "internet",
+              "label": "The mistake is reported and the other Sam deletes the email."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Email the other Sam asking them to delete it, and leave it at that",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": {
+            "information": 10
+          },
+          "feedback": "A good instinct, but the business needs to know too: it's their decision what happens next.",
+          "learningAidRef": "AW-05"
+        },
+        {
+          "id": "c3",
+          "label": "Say nothing and hope they don't open it",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": {
+            "information": 20,
+            "reputation": 15
+          },
+          "feedback": "Mistakes happen. Hiding them is what turns a slip into a breach the business finds out about later.",
+          "learningAidRef": "AW-05"
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Handled properly",
+      "body": "The other Sam confirms the email is deleted. Your manager tells the customer what happened and what was done about it; they appreciate the honesty.\n\nReporting a mistake straight away is what makes it manageable."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Deleted, but not told",
+      "body": "The other Sam deletes it. Weeks later, the customer hears about it from someone else and asks why nobody told them.\n\nThe business can only handle a mistake it knows about."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "Found out later",
+      "body": "The other Sam's company works for a competitor of your customer. The drawings turn up in a rival bid, and your customer asks how.\n\nTell someone straight away: everyone sends an email to the wrong person sometime."
+    }
+  ]
+}

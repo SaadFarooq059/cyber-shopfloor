@@ -1,4 +1,4 @@
-import type { FlagCategory } from '@/lib/schema/scenario';
+import type { FlagCategory, Track } from '@/lib/schema/scenario';
 import type { ImpactKey, RoleKey } from '@/lib/schema/common';
 
 export const ROLE_LABELS: Record<RoleKey, string> = {
@@ -25,12 +25,20 @@ export const FLAG_LABELS: Record<FlagCategory, string> = {
 export const CHANNEL_LABELS: Record<string, string> = {
   email: 'Email',
   phone: 'Phone call',
+  sms: 'Text message',
   chat: 'Chat message',
   inPerson: 'In person',
   letter: 'Letter',
   machineHmi: 'Machine screen (HMI)',
   screen: 'Computer screen',
   observation: 'What you see',
+};
+
+export const TRACK_LABELS: Record<Track, { title: string; blurb: string }> = {
+  messages: { title: 'Messages & money', blurb: 'Emails, texts and calls that try to get money or sign-ins out of you.' },
+  people: { title: 'People & site', blurb: 'Who gets on site, what they see, and what we show the world.' },
+  devices: { title: 'Devices & data', blurb: 'USB sticks, machines, logins, lost kit and information sent to the wrong place.' },
+  newtech: { title: 'New technology', blurb: 'AI tools and QR codes: new ways in, same warning signs.' },
 };
 
 export const VERDICT_LABELS = {

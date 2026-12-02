@@ -42,9 +42,9 @@ export const viewport: Viewport = {
 const themeScript = `try{var t=localStorage.getItem('css-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;var m=JSON.parse(localStorage.getItem('css-motion')||'{}');if(m&&m.reduce===true)document.documentElement.dataset.motion='reduce'}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  // Everything except scenarios and own-company wording, which pages add only where they're used.
+  // Everything except route-specific content (scenarios, own-company wording, Danzell, CE rules, games), added only where used.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { scenarios, own, danzell, ...content } = loadValidContent();
+  const { scenarios, own, danzell, ce, games, ...content } = loadValidContent();
   return (
     <html lang="en-GB" className={`${archivo.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>

@@ -451,7 +451,10 @@
             }
           ]
         }
-      ]
+      ],
+      "ce": {
+        "serviceType": "SaaS"
+      }
     },
     {
       "id": "a-portal",
@@ -496,7 +499,10 @@
             }
           ]
         }
-      ]
+      ],
+      "ce": {
+        "serviceType": "SaaS"
+      }
     },
     {
       "id": "a-tills",

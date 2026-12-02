@@ -26,9 +26,24 @@
         "prompt": "The assessor will test a sample of your devices for missing updates. How do you get ready?",
         "ref": "CEP-02",
         "choices": [
-          { "id": "c1", "label": "Install every high and critical update on every in-scope device, then run a check to confirm they went on", "verdict": "best", "feedback": "Right. Any device could be sampled, and the retest picks new ones, so every device has to meet the 14-day rule." },
-          { "id": "c2", "label": "Update the devices we think they'll pick: the office PCs and the manager's laptop", "verdict": "risky", "feedback": "The assessor chooses the sample, not you. A shop-floor PC or a tablet in the van is just as likely to be picked." },
-          { "id": "c3", "label": "Turn on automatic updates the night before and hope they finish", "verdict": "acceptable", "feedback": "Automatic updates are good practice, but switching them on the night before doesn't prove anything installed. Check that they did." }
+          {
+            "id": "c1",
+            "label": "Install every high and critical update on every in-scope device, then run a check to confirm they went on",
+            "verdict": "best",
+            "feedback": "Right. Any device could be sampled, and the retest picks new ones, so every device has to meet the 14-day rule."
+          },
+          {
+            "id": "c2",
+            "label": "Update the devices we think they'll pick: the office PCs and the manager's laptop",
+            "verdict": "risky",
+            "feedback": "The assessor chooses the sample, not you. A shop-floor PC or a tablet in the van is just as likely to be picked."
+          },
+          {
+            "id": "c3",
+            "label": "Turn on automatic updates the night before and hope they finish",
+            "verdict": "acceptable",
+            "feedback": "Automatic updates are good practice, but switching them on the night before doesn't prove anything installed. Check that they did."
+          }
         ]
       },
       {
@@ -36,9 +51,24 @@
         "prompt": "Since your Cyber Essentials self-assessment you've bought six new laptops for the sales team. What do you do?",
         "ref": "CEP-06",
         "choices": [
-          { "id": "c1", "label": "Tell your certification body before the assessment and ask whether the scope or the certificate needs updating", "verdict": "best", "feedback": "Right. Plus tests the scope you declared. Changes need sorting out first, not explaining on the day." },
-          { "id": "c2", "label": "Say nothing: they're new, so they'll be fine", "verdict": "risky", "feedback": "New doesn't mean set up correctly, and hiding in-scope devices from the assessor undermines the whole assessment." },
-          { "id": "c3", "label": "Keep the new laptops out of the office on assessment day", "verdict": "risky", "feedback": "That hides devices from a check that exists to see the real picture. If it comes out, expect to fail." }
+          {
+            "id": "c1",
+            "label": "Tell your certification body before the assessment and ask whether the scope or the certificate needs updating",
+            "verdict": "best",
+            "feedback": "Right. Plus tests the scope you declared. Changes need sorting out first, not explaining on the day."
+          },
+          {
+            "id": "c2",
+            "label": "Say nothing: they're new, so they'll be fine",
+            "verdict": "risky",
+            "feedback": "New doesn't mean set up correctly, and hiding in-scope devices from the assessor undermines the whole assessment."
+          },
+          {
+            "id": "c3",
+            "label": "Keep the new laptops out of the office on assessment day",
+            "verdict": "risky",
+            "feedback": "That hides devices from a check that exists to see the real picture. If it comes out, expect to fail."
+          }
         ]
       },
       {
@@ -46,9 +76,24 @@
         "prompt": "The assessor needs to sign in to your cloud services to test MFA. What do you give them?",
         "ref": "CEP-04",
         "choices": [
-          { "id": "c1", "label": "A normal test account and an admin test account for each service, with MFA set up like everyone else's", "verdict": "best", "feedback": "Right. They need to see what a real user and a real admin go through, on every service." },
-          { "id": "c2", "label": "Your own admin login and password, so it's quick", "verdict": "risky", "feedback": "Never share your own credentials. It also only shows the admin path, not what normal users get." },
-          { "id": "c3", "label": "One admin test account for the email service only", "verdict": "acceptable", "feedback": "A start, but the test covers normal and admin accounts on every in-scope cloud service." }
+          {
+            "id": "c1",
+            "label": "A normal test account and an admin test account for each service, with MFA set up like everyone else's",
+            "verdict": "best",
+            "feedback": "Right. They need to see what a real user and a real admin go through, on every service."
+          },
+          {
+            "id": "c2",
+            "label": "Your own admin login and password, so it's quick",
+            "verdict": "risky",
+            "feedback": "Never share your own credentials. It also only shows the admin path, not what normal users get."
+          },
+          {
+            "id": "c3",
+            "label": "One admin test account for the email service only",
+            "verdict": "acceptable",
+            "feedback": "A start, but the test covers normal and admin accounts on every in-scope cloud service."
+          }
         ]
       },
       {
@@ -56,15 +101,25 @@
         "prompt": "Someone suggests switching off malware protection on a few PCs so the assessor's test files don't cause trouble. What do you do?",
         "ref": "CEP-03",
         "choices": [
-          { "id": "c1", "label": "No. Check protection is on, up to date and can't be switched off by users, on every device", "verdict": "best", "feedback": "Right. The test files are harmless. The point is to see your protection stop them." },
-          { "id": "c2", "label": "Switch it off just for the day, then back on", "verdict": "risky", "feedback": "Any test file that opens unchallenged is a fail, and if those PCs are sampled they will fail." }
+          {
+            "id": "c1",
+            "label": "No. Check protection is on, up to date and can't be switched off by users, on every device",
+            "verdict": "best",
+            "feedback": "Right. The test files are harmless. The point is to see your protection stop them."
+          },
+          {
+            "id": "c2",
+            "label": "Switch it off just for the day, then back on",
+            "verdict": "risky",
+            "feedback": "Any test file that opens unchallenged is a fail, and if those PCs are sampled they will fail."
+          }
         ]
       }
     ]
   },
   "assessment": {
     "intro": "The assessor works through five tests. For each, look at what they found and decide: pass or fail? Then check your answers. The assessor walks the factory to each device as you go.",
-    "sampleNote": "The assessor picked these devices at random from your in-scope list. You didn't choose them, and the retest will pick others."
+    "sampleNote": "The assessor picked these devices at random from each group of your in-scope devices. You didn't choose them. Type a sample code to replay the same sample, or re-roll for a new one."
   },
   "tests": {
     "CEP-01": {
@@ -106,39 +161,130 @@
   "retest": {
     "intro": "Some tests failed. You get a chance to fix them before the assessor comes back. Your IT time is limited, so pick one fix for each failure.",
     "rules": [
-      "The retest covers the devices that were sampled before, plus a new random sample of different devices. Fixing only the devices the assessor saw won't pass.",
+      "The retest checks every device that failed, plus a new random sample of different devices from the same groups. Fixing only the devices the assessor saw may not pass: the new sample can land on the ones you didn't fix.",
       "A second failure means no Cyber Essentials Plus, and under the 2026 rules you lose your Cyber Essentials certificate too. Check the current rules with your certification body."
     ],
     "budgetLabel": "Days of IT time before the retest",
     "options": {
       "CEP-01": [
-        { "id": "r1", "label": "Close the admin page and remote access to the internet, or limit them to approved addresses, and record who approved it", "cost": 2, "verdict": "best", "feedback": "The scan now finds nothing it shouldn't." },
-        { "id": "r2", "label": "Change the admin password to something stronger and leave the page open", "cost": 1, "verdict": "ineffective", "feedback": "A strong password helps, but the login page is still reachable from the internet, which is what the scan fails." },
-        { "id": "r3", "label": "Ask the IT provider to explain to the assessor why it's needed", "cost": 0, "verdict": "ineffective", "feedback": "An explanation doesn't change what the scan finds. It still fails." }
+        {
+          "id": "r1",
+          "label": "Close the admin page and remote access to the internet, or limit them to approved addresses, and record who approved it",
+          "cost": 2,
+          "verdict": "best",
+          "feedback": "The scan now finds nothing it shouldn't."
+        },
+        {
+          "id": "r2",
+          "label": "Change the admin password to something stronger and leave the page open",
+          "cost": 1,
+          "verdict": "ineffective",
+          "feedback": "A strong password helps, but the login page is still reachable from the internet, which is what the scan fails."
+        },
+        {
+          "id": "r3",
+          "label": "Ask the IT provider to explain to the assessor why it's needed",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "An explanation doesn't change what the scan finds. It still fails."
+        }
       ],
       "CEP-02": [
-        { "id": "r1", "label": "Update every in-scope device, replace unsupported software, and check every device afterwards", "cost": 3, "verdict": "best", "feedback": "Every device now meets the 14-day rule, wherever the assessor looks." },
-        { "id": "r2", "label": "Update the devices the assessor sampled", "cost": 1, "verdict": "sampleOnly", "feedback": "Only the devices you knew about were fixed." },
-        { "id": "r3", "label": "Schedule the updates for next month's maintenance window", "cost": 0, "verdict": "ineffective", "feedback": "The updates are still missing at the retest, more than 14 days after release." }
+        {
+          "id": "r1",
+          "label": "Update every in-scope device, replace unsupported software, and check every device afterwards",
+          "cost": 3,
+          "verdict": "best",
+          "feedback": "Every device now meets the 14-day rule, wherever the assessor looks."
+        },
+        {
+          "id": "r2",
+          "label": "Update the devices the assessor sampled",
+          "cost": 1,
+          "verdict": "sampleOnly",
+          "feedback": "Only the devices you knew about were fixed."
+        },
+        {
+          "id": "r3",
+          "label": "Schedule the updates for next month's maintenance window",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "The updates are still missing at the retest, more than 14 days after release."
+        }
       ],
       "CEP-03": [
-        { "id": "r1", "label": "Turn protection on for every device, stop users switching it off, and check it is active everywhere", "cost": 2, "verdict": "best", "feedback": "Every device now stops the test files." },
-        { "id": "r2", "label": "Turn protection back on for the devices that failed", "cost": 1, "verdict": "sampleOnly", "feedback": "Only the devices the assessor saw were fixed." },
-        { "id": "r3", "label": "Send everyone a reminder not to open strange attachments", "cost": 0, "verdict": "ineffective", "feedback": "Awareness helps, but the test checks technical protection, which is still off." }
+        {
+          "id": "r1",
+          "label": "Turn protection on for every device, stop users switching it off, and check it is active everywhere",
+          "cost": 2,
+          "verdict": "best",
+          "feedback": "Every device now stops the test files."
+        },
+        {
+          "id": "r2",
+          "label": "Turn protection back on for the devices that failed",
+          "cost": 1,
+          "verdict": "sampleOnly",
+          "feedback": "Only the devices the assessor saw were fixed."
+        },
+        {
+          "id": "r3",
+          "label": "Send everyone a reminder not to open strange attachments",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "Awareness helps, but the test checks technical protection, which is still off."
+        }
       ],
       "CEP-04": [
-        { "id": "r1", "label": "Turn on MFA for every account on every cloud service where it is available, and check the test accounts", "cost": 2, "verdict": "best", "feedback": "Both normal and admin accounts are now asked for a second factor." },
-        { "id": "r2", "label": "Turn on MFA for admin accounts only", "cost": 1, "verdict": "ineffective", "feedback": "Normal accounts still get in without MFA. Every account needs it where the service offers it." },
-        { "id": "r3", "label": "Make everyone change their password", "cost": 0, "verdict": "ineffective", "feedback": "New passwords don't add a second factor. Still a fail." }
+        {
+          "id": "r1",
+          "label": "Turn on MFA for every account on every cloud service where it is available, and check the test accounts",
+          "cost": 2,
+          "verdict": "best",
+          "feedback": "Both normal and admin accounts are now asked for a second factor."
+        },
+        {
+          "id": "r2",
+          "label": "Turn on MFA for admin accounts only",
+          "cost": 1,
+          "verdict": "ineffective",
+          "feedback": "Normal accounts still get in without MFA. Every account needs it where the service offers it."
+        },
+        {
+          "id": "r3",
+          "label": "Make everyone change their password",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "New passwords don't add a second factor. Still a fail."
+        }
       ],
       "CEP-05": [
-        { "id": "r1", "label": "Give everyone a standard everyday account, and separate admin accounts only for the few who need them, on every device", "cost": 3, "verdict": "best", "feedback": "Admin tasks now need separate credentials on every device." },
-        { "id": "r2", "label": "Remove admin rights on the devices that were sampled", "cost": 1, "verdict": "sampleOnly", "feedback": "Only the sampled devices changed." },
-        { "id": "r3", "label": "Ask staff not to install anything without asking", "cost": 0, "verdict": "ineffective", "feedback": "A rule people can ignore isn't separation. The everyday accounts are still administrators." }
+        {
+          "id": "r1",
+          "label": "Give everyone a standard everyday account, and separate admin accounts only for the few who need them, on every device",
+          "cost": 3,
+          "verdict": "best",
+          "feedback": "Admin tasks now need separate credentials on every device."
+        },
+        {
+          "id": "r2",
+          "label": "Remove admin rights on the devices that were sampled",
+          "cost": 1,
+          "verdict": "sampleOnly",
+          "feedback": "Only the sampled devices changed."
+        },
+        {
+          "id": "r3",
+          "label": "Ask staff not to install anything without asking",
+          "cost": 0,
+          "verdict": "ineffective",
+          "feedback": "A rule people can ignore isn't separation. The everyday accounts are still administrators."
+        }
       ]
     },
     "awarded": "Every retested device and account passed. In the simulation, that means Cyber Essentials Plus is awarded.",
-    "notAwarded": "A second failure. In the simulation, that means no Cyber Essentials Plus, and under the 2026 rules the Cyber Essentials certificate goes too, so the business has to start again."
+    "notAwarded": "A second failure. In the simulation, that means no Cyber Essentials Plus, and under the 2026 rules the Cyber Essentials certificate goes too, so the business has to start again.",
+    "certificateLost": "Cyber Essentials certificate also lost"
   },
   "sheet": {
     "title": "Cyber Essentials Plus action sheet",
@@ -146,5 +292,48 @@
     "noteLabel": "Before booking the real assessment, we will",
     "noteSuggestion": "Check every in-scope device and cloud account against the five tests, not just the ones we think will be sampled, and confirm our Cyber Essentials certificate and scope are current.",
     "targetDays": 21
+  },
+  "sampling": {
+    "table": [
+      {
+        "upTo": 1,
+        "sample": 1
+      },
+      {
+        "upTo": 5,
+        "sample": 2
+      },
+      {
+        "upTo": 19,
+        "sample": 3
+      },
+      {
+        "upTo": 60,
+        "sample": 4
+      },
+      {
+        "upTo": 100000,
+        "sample": 5
+      }
+    ],
+    "assumption": "The assessor groups the in-scope devices by type and operating system (for example Windows 11 desktops, Windows 11 laptops, Android tablets) and treats cloud services as their own group, then picks at random from every group. How many are picked from a group grows with its size: 1 device → 1, 2–5 → 2, 6–19 → 3, 20–60 → 4, more than 60 → 5. This follows the approach of the NCSC Cyber Essentials Plus test specification (a random sample of each device type and operating system); the exact numbers are our assumption for the simulation. Check them against the current specification and your certification body.",
+    "weaknessNote": "A weakness found in Module B doesn't always affect every unit: by default, missing updates and switched-off malware protection affect about half of a device type's units (chosen once per company, not by the sample), and admin rights or missing MFA affect them all. A company model can set this per device."
+  },
+  "report": {
+    "title": "Assessment results",
+    "intro": "What the practice assessment found, what it didn't see, and what to do next.",
+    "disclaimer": "A simulation, not a real assessment. Results come from a fictional or self-described company model and a random sample; a real Cyber Essentials Plus assessment is carried out by a licensed certification body.",
+    "hiddenIntro": "Not tested today, but still a risk: these devices weren't in the sample, so the assessor didn't see their problems. They could be caught at the retest, or found by an attacker.",
+    "planIntro": "Automatic-fail items first (security updates within 14 days, MFA on cloud services), then high, then medium. Fix each problem on every device, not just the ones that were sampled.",
+    "severity": {
+      "autoFail": "Automatic fail",
+      "high": "High",
+      "medium": "Medium"
+    },
+    "targetDays": {
+      "autoFail": 14,
+      "high": 30,
+      "medium": 60
+    }
   }
 }

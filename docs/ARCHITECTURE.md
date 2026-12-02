@@ -90,11 +90,11 @@ them all and fails the build on any error.
 | `import/` | The company adapter (`companyAdapter.ts`), overrides (`overrides.ts`), Module C defaults (`plusDefaults.ts`) and the Node helper used by the import script |
 | `engine/` | Pure engines: `tokens.ts` (fill scenario roles from a company), `run.ts` (scenario runs and impact meters), `progress.ts` (saved-progress shapes and derived views such as asset status), `essentials.ts` (Module B scoring), `plus.ts` (Module C results and sampling), `shapes.ts` (empty progress) |
 | `fx/` | The effects system: `engine.ts` (resolve, schedule, draw-at-time), `select.ts` (target selectors), `useFxTimeline.ts` (plays cues, announces them), `sound.ts` (optional synthesised tones) |
-| `factory/` | `layout.ts` turns any company into positions for the 3D scene and the 2D plan; `network.ts` works out the router, cloud and internet links the animations draw |
+| `factory/` | `layout.ts` turns any company into positions for both views; `routing.ts` routes every cable at right angles along the corridors (and defines the area titles and device badges it avoids); `layers.ts` the map layers; `overlays.ts` scope, findings, CE+ sample and per-area risk; `arrange.ts` which 3D model each device gets, its units and scale, and the filler props; `site.ts` the yard, road, gate, van bays and car park; `labels2d.ts` label placement on the plan; `cloud.ts` the cloud pictogram both views draw (its tiles, sign, home tile and the lines along it); `camera.ts` fits the camera round the site and the cloud; `network.ts` the router, internet and overhead tray paths effects follow |
 | `store/` | `progress.ts` is the Zustand store for progress (per company), saved to `localStorage` through `safeStorage.ts`, which never throws |
 | `own/` | "Your own company": draft types, validation, readiness answers to findings, conversion to the company template, the builder, the spreadsheet parser, .xlsx and JSON input and output, the IndexedDB store and the in-memory registry |
 | `report/` | `build.ts` assembles the readiness report from company and progress; `exports.ts` writes the .xlsx and JSON versions |
-| `danzell/` | `parse.ts` reads an uploaded Danzell workbook; `sections.ts` rates readiness per section and per automatic-fail topic; `workbook.ts` writes the readiness workbook |
+| `danzell/` | `checks.ts` pre-fills the built-in readiness sheet (our own checks, A1–A8, in `content/danzell.json`); `parse.ts` reads an uploaded Danzell workbook; `sections.ts` rates readiness per section and per automatic-fail topic; `workbook.ts` writes the readiness workbook |
 | `config/` | `modules.ts` (the three modules in teaching order), `brand.ts` (the logo switch: off until logos are approved) |
 | `client/` | Small browser helpers: environment checks, the "reduce motion" setting, an effects-busy flag |
 
@@ -110,6 +110,59 @@ The 3D factory (`components/factory/Factory3D.tsx`) uses React Three Fiber and i
 and `ssr: false`, so three.js never runs during the build and only downloads on pages that show the factory. Its
 colours come from `components/factory/palette.ts`, which mirrors the CSS tokens. Everything is built from simple
 shapes (`models.ts`, `geometry.ts`); there are no downloaded models, textures or fonts.
+
+## Awareness scenarios
+
+Sixteen scenarios (A1–A16) in `content/scenarios/`, grouped into four tracks on the Awareness page (`track`: messages
+and money, people and site, devices and data, new technology). Each names its learning aids; those that go beyond the
+workshop handouts carry a `beyondHandout` note, listed at the top of the scenario section in `CONTENT_REVIEW.md`.
+Effects include a person walking (`walk`, e.g. a tailgater coming in through the `gate`) and packets for texts,
+calls, photos and QR codes. A unit test plays every scenario on both company models.
+
+## The factory page
+
+`components/factory/FactoryView.tsx` holds the page's state and works everything out once, then hands it to
+whichever view is showing, so the 3D scene and the 2D plan always agree:
+
+- **Layers** (`LayersPanel.tsx`, `lib/factory/layers.ts`): areas, devices and people by default; network, suppliers,
+  data flows and the Module B/C layers on request. A connection shows when its layer is on, when it touches the
+  selection (everything else fades to 15%), or while an effect involves both its ends.
+- **Cable routes** (`lib/factory/routing.ts`): A* on a fine grid, right angles only, never across an area's title,
+  a device or another area's floor; suppliers come in through a site entrance; routes sharing a corridor are spread
+  into lanes. The 2D plan draws them with rounded corners under the labels; the 3D view paints them on the floor
+  and runs the internet link straight up from the router. A unit test checks the rules for every company.
+- **The cloud** (`lib/factory/cloud.ts`, `Cloud3D.tsx`): one cloud pictogram with a tile per online service, built
+  once and placed twice. `buildLayout(company, 'scene')` stands it above the back of the building, leaning towards
+  the camera, and puts the cloud services' positions on their tiles (so labels, state frames and effects follow);
+  `buildLayout(company)` (the plan) scales it into the cloud area, choosing one or two rows. Lines to the cloud share
+  one trunk from the router to the cloud's entry point, then run along a bus under the tiles. A "home & mobile" tile
+  sits beside it when the company has mobile or home-working devices. The default camera
+  (`lib/factory/camera.ts`) fits the site and the cloud on any screen shape.
+- **Labels**: placed round their device on the plan (`labels2d.ts`); in 3D, `LabelDeclutter.tsx` nudges HTML labels
+  apart after each frame and draws a leader when one has to move.
+- **3D look**: `arrange.ts` picks a model from each device's name, shows multi-unit devices as several units scaled
+  to their area, and fills free floor with props; `site.ts` builds the site round the building; lighting is a
+  Lightformer environment with contact shadows. Software WebGL starts in low quality (`?quality=high|standard|low`
+  forces a tier).
+- **Staying in 3D** (`lib/client/quality.ts`, `lib/client/viewLog.ts`): automatic quality only moves between the
+  High, Standard and Low tiers, after 5 seconds of continuous slow frames, never while the camera moves, an effect
+  plays or after a tab switch, and never recreates the canvas. A lost WebGL context gets a fresh canvas (up to
+  three tries); only if that fails, or WebGL isn't there at all, does the page show the floor plan, with "Try 3D
+  again". The person's own choice of view is never changed. Every view, tier and WebGL change is logged with its
+  reason (`__factoryLog` in the browser console).
+- **Full screen** (`components/ui/FullScreen.tsx`): the factory, the scenario player and the Module B and C screens
+  have a Full screen button (F; Shift+F in trainer mode, where F shows feedback). The page marks its scene with
+  `data-fs-scene`; in full screen it fills the screen and the rest becomes a panel over it that can be hidden. Only
+  classes change, so the canvas never remounts. Falls back to filling the window where the Fullscreen API isn't
+  available; focus stays inside and returns to the button on exit.
+- **Tools**: search and fly-to (`SearchBox.tsx`), the inspector (`Details.tsx`), the risk overlay, incident replay
+  (`ReplayBar.tsx`, `lib/fx/replay.ts`: the effects clock is replaced by the scrubber), the guided tour
+  (`GuidedTour.tsx`), the mini-map (`MiniMap.tsx`, fed by a small camera store so the page doesn't re-render) and
+  PNG snapshots (`lib/client/snapshot.ts`). The readiness report includes the isometric still (`IsoFactory.tsx`).
+- **Robustness**: camera limits and keyboard controls on the 3D view; WebGL context loss is recovered without a
+  reload, falling back to the 2D plan if the graphics don't come back.
+
+`docs/design/factory-v2/` has before and after screenshots and the frame-rate report.
 
 ### `scripts/`
 

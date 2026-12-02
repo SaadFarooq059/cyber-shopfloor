@@ -13,9 +13,9 @@ import * as THREE from 'three';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Database, FileText, KeyRound, Lock, LockOpen, Mail, MessageSquare, PoundSterling, TriangleAlert, Usb, UserRound } from 'lucide-react';
+import { Camera, Database, FileText, KeyRound, Lock, LockOpen, Mail, MessageSquare, Phone, PoundSterling, QrCode, Smartphone, TriangleAlert, Usb, UserRound } from 'lucide-react';
 import type { FactoryLayout, Vec3 } from '@/lib/factory/layout';
-import { CONTROL_TEXT, sceneAt, type FixVerdict, type FxNode, type PacketKind, type Scene, type Scheduled } from '@/lib/fx/engine';
+import { CONTROL_TEXT, cueNodes, sceneAt, type FixVerdict, type FxNode, type PacketKind, type Scene, type Scheduled, type Walker } from '@/lib/fx/engine';
 import type { ControlKey } from '@/lib/schema/common';
 import { useLabelsPortal } from '@/components/factory/labelsContext';
 import { linkGeometry } from '@/components/factory/geometry';
@@ -45,8 +45,9 @@ type Ui = {
   spotlights: { key: string; style: 'sweep' | 'brackets' }[];
   radars: { key: string; pos: Vec3 }[];
   mfas: { key: string; pos: Vec3; stage: 'asking' | 'ok' | 'fail'; lift: number }[];
+  walkers: { key: string; who: Walker }[];
 };
-const EMPTY: Ui = { packets: [], pulses: [], shields: [], glints: [], rings: [], isolates: [], beacons: [], badges: [], lines: [], controls: [], spotlights: [], radars: [], mfas: [] };
+const EMPTY: Ui = { packets: [], pulses: [], shields: [], glints: [], rings: [], isolates: [], beacons: [], badges: [], lines: [], controls: [], spotlights: [], radars: [], mfas: [], walkers: [] };
 
 function useDisposable<T extends { dispose(): void } | null>(value: T): T {
   useEffect(() => () => value?.dispose(), [value]);
@@ -99,6 +100,7 @@ function deriveUi(sc: Scene, layout: FactoryLayout, nodeByKey: Map<string, FxNod
     radars: sc.radars.map((r) => ({ key: r.key, pos: [r.pos[0], Math.max(0, r.pos[1] - 1.2), r.pos[2]] as Vec3 })),
     // Neighbouring prompts sit at alternating heights so they don't overlap.
     mfas: sc.mfas.map((m, i) => ({ key: m.key, pos: m.node.pos, stage: m.p < 0.55 ? 'asking' : m.ok ? 'ok' : 'fail', lift: (i % 2) * 0.9 })),
+    walkers: sc.walkers.map((w) => ({ key: w.key, who: w.who })),
   };
 }
 
@@ -108,6 +110,8 @@ export const FxLayer = memo(function FxLayer({
   palette,
   reducedMotion,
   scale = 1,
+  clock,
+  clockTick,
 }: {
   scheduled: Scheduled[];
   layout: FactoryLayout;
@@ -115,6 +119,10 @@ export const FxLayer = memo(function FxLayer({
   reducedMotion: boolean;
   /** Trainer mode draws effects bigger for the room. */
   scale?: number;
+  /** Replay: the time to draw (seconds on the cues' own timeline) instead of the real clock. */
+  clock?: () => number;
+  /** Changes whenever the replay clock moves while paused (scrubbing), so a frame is drawn. */
+  clockTick?: number;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const portal = useLabelsPortal();
@@ -128,18 +136,17 @@ export const FxLayer = memo(function FxLayer({
   const nodeByKey = useMemo(() => {
     const m = new Map<string, FxNode>();
     for (const c of scheduled) {
-      const ns: FxNode[] =
-        c.kind === 'flow' ? [c.from, c.to] : c.kind === 'spread' || c.kind === 'line' ? [c.from, ...c.to] : c.kind === 'glint' || c.kind === 'control' || c.kind === 'scope' ? [c.target] : c.kind === 'spotlight' ? [...c.candidates, ...c.picks] : c.target;
+      const ns: FxNode[] = c.kind === 'spotlight' ? [...c.candidates, ...c.picks] : cueNodes(c);
       ns.forEach((n) => m.set(n.key, n));
     }
     return m;
   }, [scheduled]);
   const spot = useRef(new Map<string, THREE.Vector3>());
 
-  useEffect(() => invalidate(), [scheduled, invalidate]);
+  useEffect(() => invalidate(), [scheduled, invalidate, clockTick]);
 
   useFrame((_, dt) => {
-    const t = now();
+    const t = clock ? clock() : now();
     const sc = sceneAt(scheduled, t);
     const next = deriveUi(sc, layout, nodeByKey);
     const s = JSON.stringify(next);
@@ -202,6 +209,15 @@ export const FxLayer = memo(function FxLayer({
       o.position.set(cur.x, a ? a.position[1] : sp.pos[1] > 8 ? 9 : 0, cur.z);
       if (sp.style === 'brackets') o.rotation.y = sp.p < 0.7 ? sp.p * 6 : 0;
     }
+    for (const w of sc.walkers) {
+      const o = R.get(`wk:${w.key}`);
+      if (!o) continue;
+      o.position.set(...w.pos);
+      o.rotation.y = w.heading;
+      // A small step bob while walking (none with reduced motion).
+      const body = o.children[0];
+      if (body) body.position.y = !reducedMotion && w.p < 1 ? Math.abs(Math.sin(w.p * 40)) * 0.06 : 0;
+    }
     for (const r of sc.radars) {
       const o = R.get(`rd:${r.key}`);
       if (o) o.rotation.y = -r.p * Math.PI * 4;
@@ -220,6 +236,19 @@ export const FxLayer = memo(function FxLayer({
           </mesh>
           <Html portal={portal} center position={[0, 0.65, 0]} style={{ pointerEvents: 'none' }} zIndexRange={[40, 30]}>
             <PacketGlyph packet={p.packet} danger={p.danger} big={scale > 1} />
+          </Html>
+        </group>
+      ))}
+      {ui.walkers.map((w) => (
+        <group key={w.key} ref={reg(`wk:${w.key}`)} scale={1.3 * scale}>
+          <group>
+            <WalkerFigure who={w.who} />
+          </group>
+          <Html portal={portal} center position={[0, 2.4, 0]} style={{ pointerEvents: 'none' }} zIndexRange={[40, 30]}>
+            <span className={`badge ${w.who === 'staff' ? 'badge-norm bg-surface' : 'badge-warn'} whitespace-nowrap`}>
+              <span aria-hidden="true">{w.who === 'staff' ? '■' : '◆'}</span>
+              {WALKER_WORD[w.who]}
+            </span>
           </Html>
         </group>
       ))}
@@ -381,8 +410,36 @@ const BadgeLabel = memo(function BadgeLabel({ portal, x, y, z, items, big }: { p
 const TONE: Record<Tone, string> = { alarm: 'badge-alarm', warn: 'badge-warn', ok: 'badge-ok bg-surface', norm: 'badge-norm bg-surface' };
 const MARK: Record<Tone, string> = { alarm: '▲', warn: '◆', ok: '✓', norm: '■' };
 
-const GLYPH: Record<PacketKind, typeof Mail> = { email: Mail, chat: MessageSquare, data: Database, money: PoundSterling, file: FileText, alert: TriangleAlert, login: KeyRound, usb: Usb };
-const PACKET_WORD: Record<PacketKind, string> = { email: 'Email', chat: 'Chat', data: 'Data', money: 'Payment', file: 'File', alert: 'Warning', login: 'Sign-in', usb: 'USB' };
+const GLYPH: Record<PacketKind, typeof Mail> = { email: Mail, chat: MessageSquare, data: Database, money: PoundSterling, file: FileText, alert: TriangleAlert, login: KeyRound, usb: Usb, sms: Smartphone, call: Phone, photo: Camera, qr: QrCode };
+const PACKET_WORD: Record<PacketKind, string> = { email: 'Email', chat: 'Chat', data: 'Data', money: 'Payment', file: 'File', alert: 'Warning', login: 'Sign-in', usb: 'USB', sms: 'Text', call: 'Call', photo: 'Photo', qr: 'QR code' };
+const WALKER_WORD: Record<Walker, string> = { visitor: 'Unknown visitor', staff: 'Staff', thief: 'Thief' };
+
+/** A simple figure (shapes only): grey for staff, dark with a cap for a visitor or a thief. */
+function WalkerFigure({ who }: { who: Walker }) {
+  const body = who === 'staff' ? '#8a8a8a' : '#2b2b2b';
+  return (
+    <>
+      <mesh position={[0, 0.45, 0]}>
+        <boxGeometry args={[0.32, 0.9, 0.22]} />
+        <meshStandardMaterial color="#3a3a3a" />
+      </mesh>
+      <mesh position={[0, 1.2, 0]}>
+        <boxGeometry args={[0.46, 0.62, 0.28]} />
+        <meshStandardMaterial color={body} />
+      </mesh>
+      <mesh position={[0, 1.68, 0]}>
+        <sphereGeometry args={[0.17, 14, 10]} />
+        <meshStandardMaterial color="#c9b8a6" />
+      </mesh>
+      {who !== 'staff' && (
+        <mesh position={[0, 1.82, 0.04]}>
+          <cylinderGeometry args={[0.19, 0.19, 0.09, 14]} />
+          <meshStandardMaterial color="#111111" />
+        </mesh>
+      )}
+    </>
+  );
+}
 
 function PacketGlyph({ packet, danger, big }: { packet: PacketKind; danger: boolean; big: boolean }) {
   const Icon = GLYPH[packet];

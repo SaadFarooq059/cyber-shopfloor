@@ -22,6 +22,14 @@ export function EssentialsIntro() {
     { code: 'B2', href: '/essentials/controls/', title: 'Fix findings against the five controls', ref: 'CE-03', status: `${fixed} of ${findings.length} findings dealt with`, done: fixed === findings.length && findings.length > 0 },
     { code: 'B3', href: '/essentials/questionnaire/', title: 'Prepare for the questionnaire', ref: 'CE-04', status: `${sectionsDone} of ${essentials.questionnaire.sections.length} sections ready`, done: sectionsDone === essentials.questionnaire.sections.length },
     { code: 'B4', href: '/action-sheet/?v=essentials', title: 'Write the readiness action sheet', ref: 'CE-05', status: progress.sheets.essentials ? 'Started' : 'Not started', done: !!progress.sheets.essentials },
+    {
+      code: 'B5',
+      href: '/danzell/',
+      title: 'Work through the Danzell readiness sheet (A1–A8)',
+      ref: 'CE-04',
+      status: progress.danzell && (Object.keys(progress.danzell.status).length || Object.keys(progress.danzell.notes).length) ? 'Started' : 'Built in: no upload needed',
+      done: false,
+    },
   ];
 
   return (

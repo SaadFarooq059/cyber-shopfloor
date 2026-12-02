@@ -3,6 +3,7 @@
   "module": "awareness",
   "title": "The machine program that changed overnight",
   "summary": "At the start of your shift the machine's program has changed, nobody recorded it, and the machine is behaving oddly.",
+  "track": "devices",
   "roles": ["operator"],
   "zoneType": "production",
   "estimatedMinutes": 4,

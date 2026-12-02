@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { freshStart, trackErrors } from './helpers';
+import { chooseCompany, expectAccessible, freshStart, trackErrors } from './helpers';
 
 test('A1 plays end to end with red-flag spotting, then shows in the debrief and pre-fills the action sheet', async ({ page }) => {
   const errors = trackErrors(page);
@@ -53,7 +53,52 @@ test('the sequence step in A6 can be ordered with buttons only', async ({ page }
 
 test('role filter narrows the scenario list', async ({ page }) => {
   await page.goto('/awareness/');
-  await expect(page.getByRole('status')).toHaveText('6 of 6 incidents');
+  await expect(page.getByRole('status')).toHaveText('16 of 16 incidents');
   await page.getByRole('button', { name: 'Operator' }).click();
-  await expect(page.getByRole('status')).toHaveText('1 of 6 incidents');
+  await expect(page.getByRole('status')).toHaveText('4 of 16 incidents');
 });
+
+test('the Awareness page groups the 16 incidents into four tracks and marks those beyond the handout', async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/awareness/');
+  for (const t of ['Messages & money', 'People & site', 'Devices & data', 'New technology']) await expect(page.getByRole('heading', { level: 2, name: t })).toBeVisible();
+  await expect(page.locator('[data-track] li')).toHaveCount(16);
+  await expect(page.locator('[data-track="people"]').getByRole('heading', { name: /Right behind you at the gate/ })).toBeVisible();
+  await expect(page.locator('[data-track="newtech"]').getByText('Beyond the handout').first()).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('A7 (a text message) plays to the end: tap the link, then report it', async ({ page }) => {
+  const errors = trackErrors(page);
+  await freshStart(page);
+  await page.goto('/awareness/A7/');
+  await expect(page.locator('[data-channel="sms"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByRole('button', { name: /Tap the link/ }).click();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByRole('button', { name: /Close it and tell IT/ }).click();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.locator('#step-heading')).toContainText('How it turned out');
+  await expect(page.getByText('A slip, caught early')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+for (const [id, best] of [
+  ['A8', /call straight back/],
+  ['A10', /Politely ask him to sign in/],
+  ['A15', /Don't put customer or pricing information/],
+] as const) {
+  test(`${id} plays to the best outcome on the second company model too`, async ({ page }) => {
+    await freshStart(page);
+    await page.goto('/');
+    await chooseCompany(page, /Kestrelby/);
+    await page.goto(`/awareness/${id}/`);
+    await expect(page.locator('#main')).not.toContainText('{{');
+    await page.getByRole('button', { name: 'Next step' }).click();
+    await page.getByRole('button', { name: best }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Best choice' })).toBeVisible();
+    await page.getByRole('button', { name: 'Next step' }).click();
+    await expect(page.locator('#step-heading')).toContainText('How it turned out');
+  });
+}

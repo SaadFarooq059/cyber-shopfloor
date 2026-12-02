@@ -4,6 +4,8 @@
  */
 import type { Company } from '@/lib/schema/company';
 import type { AssetLayout, FactoryLayout, Vec3 } from './layout';
+import { carParkSpot } from './site';
+import { cloudPath3d } from './cloud';
 
 /** The site's internet router: the first network device in the office, else the first network device anywhere. */
 export function routerAsset(company: Company, layout: FactoryLayout): AssetLayout | undefined {
@@ -12,16 +14,17 @@ export function routerAsset(company: Company, layout: FactoryLayout): AssetLayou
   return net.find((a) => office.has(a.zoneId)) ?? net[0];
 }
 
-/** Where "the internet" sits in the picture: high up beyond the supplier vans at the site edge. */
-export function internetPoint(layout: FactoryLayout): Vec3 {
+/** Where "the internet" sits in the 3D picture: straight above the site router (the link rises vertically). */
+export function internetPoint(layout: FactoryLayout, company?: Company): Vec3 {
+  const router = company ? routerAsset(company, layout) : undefined;
+  if (router) return [router.position[0], 7.5, router.position[2]];
   const b = layout.bounds;
   return [b.x - 3, 6.5, b.z - 1];
 }
 
-/** The car park: outside the building, in front of its left-hand side. */
+/** The car park (to the right of the building in the 3D site). */
 export function carParkPoint(layout: FactoryLayout): Vec3 {
-  const b = layout.building;
-  return [b.x + Math.min(4, b.w * 0.15), 0, b.z + b.d + 1.4];
+  return carParkSpot(layout);
 }
 
 /** Height on an asset where lines and packets attach (top of the model). */
@@ -40,7 +43,7 @@ function fallbackHub(layout: FactoryLayout): Vec3 {
   return [b.x + b.w / 2, 2.2, b.z + 0.5];
 }
 
-export type NetEdge = { from: Vec3; to: Vec3; fromId?: string; toId?: string };
+export type NetEdge = { from: Vec3; to: Vec3; fromId?: string; toId?: string; /** Explicit path (lines to the cloud's tiles), instead of a tray path. */ path?: Vec3[] };
 
 /** Device → router, router → each cloud service, router → internet. */
 export function networkEdges(company: Company, layout: FactoryLayout): NetEdge[] {
@@ -55,16 +58,41 @@ export function networkEdges(company: Company, layout: FactoryLayout): NetEdge[]
     if (zone?.kind === 'field') continue;
     edges.push({ from: attachPoint(a), to: hub, fromId: a.assetId, toId: hubId });
   }
-  for (const a of layout.assets) if (a.category === 'Cloud') edges.push({ from: hub, to: attachPoint(a), fromId: hubId, toId: a.assetId });
-  edges.push({ from: hub, to: internetPoint(layout), fromId: hubId });
+  for (const a of layout.assets) {
+    const onCloud = hubId ? cloudPath3d(layout, hubId, a.assetId) : null;
+    if (onCloud) edges.push({ from: hub, to: a.position, fromId: hubId, toId: a.assetId, path: [...onCloud.ground, ...onCloud.face] });
+    else if (a.category === 'Cloud') edges.push({ from: hub, to: attachPoint(a), fromId: hubId, toId: a.assetId });
+  }
+  edges.push({ from: hub, to: internetPoint(layout, company), fromId: hubId });
   return edges;
 }
 
-/** Point on the arched path between two points (the same arch the lines are drawn with). t in 0..1. */
+/**
+ * The overhead cable-tray path between two points: straight up, along x, along z, straight down. Right angles only,
+ * never a long arc across the site. When the two points are stacked (router → internet), it's one vertical run.
+ */
+export function trayPath(from: Vec3, to: Vec3, lift = 2): Vec3[] {
+  if (Math.abs(from[0] - to[0]) < 1e-3 && Math.abs(from[2] - to[2]) < 1e-3) return [from, to];
+  const h = Math.max(from[1], to[1]) + lift;
+  const pts: Vec3[] = [from, [from[0], h, from[2]], [to[0], h, from[2]], [to[0], h, to[2]], to];
+  return pts.filter((p, i) => i === 0 || Math.abs(p[0] - pts[i - 1]![0]) + Math.abs(p[1] - pts[i - 1]![1]) + Math.abs(p[2] - pts[i - 1]![2]) > 1e-3);
+}
+
+/** Point at fraction t (0..1) along the tray path between two points (packets and pulses travel this way). */
 export function archPoint(from: Vec3, to: Vec3, t: number, lift = 2): Vec3 {
-  const mx = (from[0] + to[0]) / 2;
-  const my = Math.max(from[1], to[1]) + lift;
-  const mz = (from[2] + to[2]) / 2;
-  const u = 1 - t;
-  return [u * u * from[0] + 2 * u * t * mx + t * t * to[0], u * u * from[1] + 2 * u * t * my + t * t * to[1], u * u * from[2] + 2 * u * t * mz + t * t * to[2]];
+  const pts = trayPath(from, to, lift);
+  const lens = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1], p[2] - pts[i]![2]));
+  const total = lens.reduce((a, b) => a + b, 0);
+  let want = Math.max(0, Math.min(1, t)) * total;
+  for (let i = 0; i < lens.length; i++) {
+    const len = lens[i]!;
+    if (want <= len || i === lens.length - 1) {
+      const k = len ? Math.min(1, want / len) : 0;
+      const a = pts[i]!;
+      const b = pts[i + 1]!;
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    }
+    want -= len;
+  }
+  return to;
 }

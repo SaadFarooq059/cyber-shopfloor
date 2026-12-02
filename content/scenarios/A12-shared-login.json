@@ -1,0 +1,206 @@
+{
+  "id": "A12",
+  "module": "awareness",
+  "title": "The password on the sticky note",
+  "summary": "A shared login is written on the shop-floor PC, and the same password is used for the ordering system.",
+  "track": "devices",
+  "beyondHandout": "Passwords and shared accounts aren't covered by the workshop handout (they're part of Cyber Essentials user access control, CE-03-UA). Mapped to AW-03 and AW-05.",
+  "roles": [
+    "operator",
+    "allStaff"
+  ],
+  "zoneType": "production",
+  "estimatedMinutes": 3,
+  "requires": {
+    "zoneTypes": [
+      "production"
+    ],
+    "assetCategories": [
+      "Cloud"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-03",
+    "AW-05"
+  ],
+  "affects": [
+    {
+      "zoneType": "production",
+      "categories": [
+        "IT"
+      ]
+    },
+    {
+      "zoneType": "cloud",
+      "categories": [
+        "Cloud"
+      ]
+    }
+  ],
+  "startStepId": "e0",
+  "steps": [
+    {
+      "id": "e0",
+      "type": "event",
+      "channel": "observation",
+      "title": "A sticky note on the screen",
+      "body": "On the shop-floor PC there's a sticky note: \"Login: floor1 / Password: Shift2024!\" Everyone on every shift uses it. You know the same password is used for the online ordering system, because the supervisor set them both up on the same day.",
+      "next": "d1",
+      "fx": [
+        {
+          "type": "glint",
+          "target": "zone:production",
+          "label": "A sticky note with a shared password on the shop-floor PC."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "What do you do about the sticky note?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Take the note down and tell your supervisor: ask for the password to be changed, never reused elsewhere, and for people to have their own logins",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Shared, written down and reused: three problems with one fix. Your own login also shows what was done by whom.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            {
+              "type": "padlock",
+              "target": "asset:cloud:Cloud",
+              "state": "closed",
+              "label": "The ordering system gets its own password."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Take the note down and keep the password in your head",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": {
+            "information": 5
+          },
+          "feedback": "The note's gone, but the password is still shared, and still opens the ordering system too.",
+          "learningAidRef": "AW-03"
+        },
+        {
+          "id": "c3",
+          "label": "Leave it: it's handy on the night shift",
+          "next": "e1",
+          "verdict": "risky",
+          "effects": {
+            "information": 15
+          },
+          "feedback": "Anyone who walks past, or sees a photo of the screen, can sign in as everyone.",
+          "learningAidRef": "AW-03"
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "type": "event",
+      "channel": "screen",
+      "title": "Signed in from somewhere else",
+      "body": "The ordering system shows a warning: \"New sign-in from an unrecognised device.\" Next week's orders have been changed.",
+      "next": "d2",
+      "fx": [
+        {
+          "type": "padlock",
+          "target": "asset:cloud:Cloud",
+          "state": "open",
+          "label": "Someone signs in to the ordering system with the shared password."
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "prompt": "Someone has used the shared login. What do you do?",
+      "choices": [
+        {
+          "id": "c4",
+          "label": "Report it now, and say the same password is on the shop-floor PC so both get changed",
+          "next": "o3",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "Report and explain everything you know: the shared password is the clue IT needs.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            {
+              "type": "padlock",
+              "target": "asset:cloud:Cloud",
+              "state": "closed",
+              "label": "Both passwords are changed and the stranger is signed out."
+            }
+          ]
+        },
+        {
+          "id": "c5",
+          "label": "Change the orders back yourself",
+          "next": "o4",
+          "verdict": "acceptable",
+          "effects": {
+            "production": 10
+          },
+          "feedback": "Fixing the orders helps the customer, but whoever got in can still get in.",
+          "learningAidRef": "AW-05"
+        },
+        {
+          "id": "c6",
+          "label": "Say nothing in case you get blamed for the sticky note",
+          "next": "o5",
+          "verdict": "risky",
+          "effects": {
+            "production": 20,
+            "reputation": 15
+          },
+          "feedback": "Reporting early isn't about blame. Keeping quiet gives whoever got in more time.",
+          "learningAidRef": "AW-05",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "data",
+              "from": "asset:cloud:Cloud",
+              "to": "internet",
+              "label": "Customer orders are copied out of the ordering system."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "One login each",
+      "body": "The supervisor sets up individual logins that week and changes the ordering system's password. The night shift gets a quick way to sign in that doesn't need a sticky note.\n\nA password that's shared, written down and reused is three risks at once."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Out of sight, still shared",
+      "body": "A month later the ordering system is signed in to from outside using the old password: someone had photographed the note weeks before.\n\nTaking the note down was a start. The password needed changing too."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "Locked out quickly",
+      "body": "IT changes both passwords and finds the stranger had got in with the shared one. The orders are put right before anything ships.\n\nYour report joined the dots."
+    },
+    {
+      "id": "o4",
+      "type": "outcome",
+      "title": "Put right, for now",
+      "body": "The orders are fixed, but they're changed again the following night. Only then is it reported.\n\nSomeone using your login is always reported, not just tidied up."
+    },
+    {
+      "id": "o5",
+      "type": "outcome",
+      "title": "Wrong orders shipped",
+      "body": "Changed orders go out to the wrong customers, and customer details are copied. It takes a week to unpick.\n\nNobody is in trouble for reporting a problem early."
+    }
+  ]
+}

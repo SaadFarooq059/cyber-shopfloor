@@ -46,6 +46,9 @@ Overrides applied from `content/overrides/yorvale.json` (the supplied file is un
 - ☐ company.assets[a-m365].findings[f-mfa].fixOptions[x1].feedback: "MFA blocks most attacks that use stolen passwords." → "Cyber Essentials requires MFA on every account on every cloud service where it is available. This closes the gap."
 - ☐ company.assets[a-m365].findings[f-mfa].fixOptions[x2].verdict: "acceptable" → "ineffective"
 - ☐ company.assets[a-m365].findings[f-mfa].fixOptions[x2].feedback: "Better than nothing, but every account is a way in." → "Cyber Essentials requires MFA on all cloud service accounts where it is available. Leaving any users without it is an automatic fail."
+- ☐ company.assets[a-m365].ce added
+- ☐ company.assets[a-erp].ce added
+- ☐ company.assets[a-hire-portal].ce added
 - ☐ company.plus.services[svc-a-office-router].name: "Office internet router / firewall: admin login page" → "Office router: admin login page"
 - ☐ company.plus.services[svc-a-remote-tool].seenFail: "Answers from anywhere on the internet, all day, with a login prompt." → "The panel saw vendor’s remote connection answers from anywhere on the internet, all day and night, with a login prompt."
 - ☐ company.plus.devices[dev-a-shopfloor-pc].separation.task: "Install a new program" → "Change the security settings on the work order PC"
@@ -66,6 +69,11 @@ Generated defaults (please review):
 - ☐ Plus CEP-04: cloud service "Customer hire portal" passes.
 
 ### Kestrelby Foods Ltd — `content/companies/kestrelby.json` (from `content/source/kestrelby.example.json`)
+
+Overrides applied from `content/overrides/kestrelby.json` (the supplied file is unchanged):
+
+- ☐ company.assets[a-email].ce added
+- ☐ company.assets[a-portal].ce added
 
 Generated defaults (please review):
 
@@ -130,9 +138,20 @@ Tokens such as `{{supplier:materialsSupplier.name}}` are filled in from the sele
 
 Effects (“fx”) are what the 3D factory shows at that step or choice. Targets are selectors such as `asset:office:IT` (the first IT device in the office) or `supplier:machineVendor`, filled in from the selected company model; `:all` means every match. Each effect is also announced to screen readers: the custom text is shown after “says”, otherwise a sentence is generated from the names (e.g. “Infection spread to CNC panel saw controller.”).
 
+### Beyond the handout — please review
+
+These scenarios go beyond the workshop learning aids. Each still names the nearest aid; the note says what is new.
+
+- ☐ **A8 The boss on the phone** (nearest: AW-02): Voices copied with AI tools ("voice cloning") aren't covered by the workshop handout. The answer is AW-02's: verify through a channel you already trust, whoever seems to be asking.
+- ☐ **A10 Right behind you at the gate** (nearest: AW-03, AW-05): Physical access (tailgating, challenging visitors politely) goes beyond the workshop handout. Mapped to AW-03 (everyone has a part to play) and AW-05 (report early).
+- ☐ **A11 Record week!** (nearest: AW-03, AW-05): What staff share on social media isn't covered by the workshop handout. Mapped to AW-03 (everyone has a part to play) and AW-05 (report early).
+- ☐ **A12 The password on the sticky note** (nearest: AW-03, AW-05): Passwords and shared accounts aren't covered by the workshop handout (they're part of Cyber Essentials user access control, CE-03-UA). Mapped to AW-03 and AW-05.
+- ☐ **A15 The AI wrote the quote** (nearest: AW-03): Using public AI tools with company information goes beyond the workshop handout. Mapped to AW-03 (everyone has a part to play); check the company has a policy on approved AI tools.
+- ☐ **A16 Scan to keep your parking permit** (nearest: AW-02, AW-05): QR codes used to send people to fake sign-in pages aren't named in the workshop handout. The checks are AW-02's: unexpected, urgent, unusual, and verify through a known channel.
+
 ### A1 — New bank details from a regular supplier
 
-- ☐ Reviewed · Roles: manager · Zone: office · 4 min · Refs: AW-02
+- ☐ Reviewed · Track: messages · Roles: manager · Zone: office · 4 min · Refs: AW-02
 - Summary: A familiar supplier asks you to pay an overdue invoice into a new account, today.
 
 **s1 · Message (email)** — from: accounts@{{supplier:materialsSupplier.slug}}-payments.example · subject: “URGENT: updated bank details – overdue invoice”
@@ -218,7 +237,7 @@ Red flags:
 
 ### A2 — "Production is waiting" password reset
 
-- ☐ Reviewed · Roles: allStaff · Zone: office · 4 min · Refs: AW-02, AW-03
+- ☐ Reviewed · Track: messages · Roles: allStaff · Zone: office · 4 min · Refs: AW-02, AW-03
 - Summary: A chat message that seems to come from a senior manager asks you to approve a sign-in or share a code, quickly.
 
 **e1 · Event (screen)** — Sign-in request on your phone
@@ -313,7 +332,7 @@ Red flags:
 
 ### A3 — The USB stick in the car park
 
-- ☐ Reviewed · Roles: engineer · Zone: engineering · 4 min · Refs: AW-04a
+- ☐ Reviewed · Track: devices · Roles: engineer · Zone: engineering · 4 min · Refs: AW-04a
 - Summary: You find a labelled USB stick, and later a contractor offers you an updated program on theirs.
 
 **e1 · Event (observation)** — Found in the car park
@@ -393,7 +412,7 @@ Red flags:
 
 ### A4 — The machine program that changed overnight
 
-- ☐ Reviewed · Roles: operator · Zone: production · 4 min · Refs: AW-04b, AW-05
+- ☐ Reviewed · Track: devices · Roles: operator · Zone: production · 4 min · Refs: AW-04b, AW-05
 - Summary: At the start of your shift the machine's program has changed, nobody recorded it, and the machine is behaving oddly.
 
 **e1 · Event (machineHmi)** — {{asset:OT.name}}: program P-2214, modified 02:47
@@ -473,7 +492,7 @@ Red flags:
 
 ### A5 — Remote support call from "the machine vendor"
 
-- ☐ Reviewed · Roles: engineer · Zone: production · 5 min · Refs: AW-04c
+- ☐ Reviewed · Track: people · Roles: engineer · Zone: production · 5 min · Refs: AW-04c
 - Summary: A caller says they're from the machine vendor and need remote access right now for an urgent fix.
 
 **s1 · Message (phone)** — from: Caller: "{{supplier:machineVendor.name}} support" (withheld number)
@@ -573,7 +592,7 @@ Red flags:
 
 ### A6 — The screen that says your files are locked
 
-- ☐ Reviewed · Roles: allStaff · Zone: stores · 5 min · Refs: AW-05, AW-01
+- ☐ Reviewed · Track: devices · Roles: allStaff · Zone: stores · 5 min · Refs: AW-05, AW-01
 - Summary: The dispatch computer shows a ransom-style message. Put the reporting steps in order, then decide what to do.
 
 **e1 · Event (screen)** — YOUR FILES HAVE BEEN LOCKED
@@ -638,6 +657,691 @@ Correct order: stop → preserve → report → explain · → next: d1
 > By the time you reported it, the message had also appeared on the second dispatch computer. IT isolate both, and today's deliveries go out late from the cloud copy of the schedule.
 >
 > People: drivers kept safe on paper run sheets. Production: most of a day of disruption in dispatch. Information: still being checked. Reputation: several customers told of delays.
+
+### A7 — Your parcel is held
+
+- ☐ Reviewed · Track: messages · Roles: allStaff, operator · Zone: stores · 3 min · Refs: AW-02, AW-05
+- Summary: A text on the dispatch phone says a parcel is held and asks for a small payment.
+
+**s1 · Message (sms)** — from: +44 7700 900461
+
+> PARCEL HELD: we tried to deliver your parcel today but there is a £1.45 redelivery fee to pay. Pay within 2 hours or it will be returned to the sender: parcel-redelivery-uk.example/pay. Do not reply to this message.
+
+Red flags:
+- “we tried to deliver your parcel today” — *unexpected*: Nobody here was expecting a parcel on the dispatch handset. Messages you weren't expecting deserve a second look.
+- “Pay within 2 hours” — *urgent*: A short deadline is there to stop you thinking it through or checking.
+- “a £1.45 redelivery fee” — *unusual*: A tiny fee by text link is a classic hook: the real target is the card or sign-in details the page asks for.
+- “Do not reply to this message” — *unusual*: You can't check with the sender, only follow the link they want you to use.
+
+- Effect: *flow*: sms travels internet → asset:stores:Mobile — says: “A text message arrives on the dispatch handset.”
+→ next: d1
+
+**d1 · Decision** — The text is on the {{asset:Mobile.name}} you use for deliveries. What do you do?
+
+- **BEST** · Don't tap the link. Report the text the way your company asks (to IT or your manager; a scam text can also be forwarded to 7726), then delete it
+  - Feedback: Unexpected, urgent and unusual: three warning signs. Reporting means IT can warn everyone else who gets the same text.
+  - AW-02 · no impact · → o1
+  - Effect: *block*: sms from internet blocked before asset:stores:Mobile — says: “The link is never opened: the text is reported and deleted.”
+- **ACCEPTABLE** · Delete it and get on with the shift
+  - Feedback: Safe for you, but nobody else is warned, and the same text may be on every handset in the team.
+  - AW-02 · information +5 · → o3
+- **RISKY** · Tap the link to see whether it's a real delivery
+  - Feedback: The link is the trap. Checking a delivery means going to the courier's own site or app, never a link in a text.
+  - AW-02 · information +15 · → e1
+  - Effect: *flow*: login travels asset:stores:Mobile → internet — says: “The handset opens a page that looks like a courier's site.”
+
+**e1 · Event (screen)** — A payment page
+
+> The page looks like a courier's website. It asks for your name, address and card number, then for the sign-in of the company email account on the handset "to confirm your identity".
+
+→ next: d2
+
+**d2 · Decision** — The page wants your details. What now?
+
+- **BEST** · Close it and tell IT or your manager straight away exactly what you tapped and what you saw
+  - Feedback: Reporting early, even after a slip, is what limits the damage. IT can check the handset and the account.
+  - AW-05 · no impact · → o2
+  - Effect: *block*: login from asset:stores:Mobile blocked before internet — says: “Nothing is typed in: the page is closed and reported.”
+- **ACCEPTABLE** · Close it and say nothing: you didn't type anything in
+  - Feedback: Probably no harm done, but IT can't warn others or check the handset if nobody tells them.
+  - AW-05 · information +5 · → o3
+- **RISKY** · Fill it in: it's only £1.45
+  - Feedback: The fee was never the point. Card details and the company email sign-in are now with someone else.
+  - AW-02 · information +25, reputation +10 · → o4
+  - Effect: *flow*: login travels asset:stores:Mobile → internet — says: “Card details and the email sign-in go to the fake page.”
+  - Effect: *padlock*: padlock open on asset:cloud:Cloud — says: “Someone else signs in to the company email.”
+
+**o1 · Outcome** — Reported, and others warned
+
+> IT sends a warning to the dispatch team: three more handsets had the same text, and nobody tapped the link.
+>
+> A short report turned one person's good catch into everyone's.
+
+**o2 · Outcome** — A slip, caught early
+
+> IT checks the handset and resets the email password as a precaution. Nothing was taken.
+>
+> Telling someone straight away is what made this a non-event.
+
+**o3 · Outcome** — Nothing happened to you
+
+> You were fine, but a colleague on the next shift got the same text and paid. Nobody had warned the team.
+>
+> Report scam messages, even when you didn't fall for them.
+
+**o4 · Outcome** — Details handed over
+
+> The card is used within the hour, and the company email account starts sending the same scam to customers. IT has to lock the account and contact everyone who received it.
+>
+> Check deliveries on the courier's own app or website, never through a link in a text.
+
+### A8 — The boss on the phone
+
+- ☐ Reviewed · Track: messages · Roles: manager, allStaff · Zone: office · 4 min · Refs: AW-02 · **Beyond the handout**
+- Summary: A call that sounds exactly like the managing director asks finance for an urgent same-day payment.
+
+**s1 · Message (phone)** — from: Caller: {{person:board.name}} ({{person:board.jobTitle}})
+
+> It's me. I'm about to go into a meeting with a new customer and I need you to make a same-day payment of £18,400 to secure their order. I'll text you the account details. Don't mention it to anyone yet, it's confidential until the deal is signed. My battery's nearly dead, so just get it done before two o'clock.
+
+Red flags:
+- “make a same-day payment of £18,400” — *unexpected*: A large payment out of the blue, outside the usual approval process.
+- “get it done before two o'clock” — *urgent*: A deadline that leaves no time to check.
+- “I'll text you the account details” — *unusual*: New bank details by text, for a supplier nobody has set up, is not how payments are normally made.
+- “Don't mention it to anyone yet” — *secret*: Secrecy cuts out the colleagues who would normally catch a mistake.
+
+- Effect: *flow*: call travels internet → asset:office:IT — says: “A call comes in to the finance office. The voice sounds just like {{person:board.jobTitle}}.”
+→ next: d1
+
+**d1 · Decision** — The voice sounds exactly like {{person:board.firstName}}. What do you do?
+
+- **BEST** · Say you'll call straight back, then ring {{person:board.firstName}} on the number you already have, and follow the normal payment approval, whoever is asking
+  - Feedback: Voices can be copied. Calling back on a number you already trust is the check that works, and a real boss will understand.
+  - AW-02 · no impact · → o1
+  - Effect: *block*: money from asset:office:IT blocked before internet — says: “No payment goes out until the request is checked on a known number.”
+- **ACCEPTABLE** · Ask a question only the real {{person:board.firstName}} would know
+  - Feedback: Better than nothing, but a lot about a business and its people can be found online. A call back on a known number is stronger.
+  - AW-02 · no impact · → e1
+- **RISKY** · Make the payment: it's definitely their voice, and they're the boss
+  - Feedback: Recognising a voice isn't proof any more. Pressure plus secrecy plus new bank details is the pattern of this fraud.
+  - AW-02 · reputation +15, production +10, information +5 · → o3
+  - Effect: *flow*: money travels asset:office:IT → internet — says: “£18,400 leaves the company account.”
+
+**e1 · Event (observation)** — They know the answer
+
+> The caller answers your question easily and sounds irritated: "Come on, we haven't got time for this." A text arrives with the account details.
+
+→ next: d2
+
+**d2 · Decision** — They passed your question. Now what?
+
+- **BEST** · Still call back on the number you already have before paying anything
+  - Feedback: The right check doesn't change because the caller is convincing or cross.
+  - AW-02 · no impact · → o2
+  - Effect: *block*: money from asset:office:IT blocked before internet — says: “The payment is held until the call back.”
+- **ACCEPTABLE** · Ask a second person in finance to approve it before it goes
+  - Feedback: Two people is a good control, but neither of you has checked who was really on the phone.
+  - AW-02 · reputation +5 · → o4
+- **RISKY** · Pay it now
+  - Feedback: A good answer to a question doesn't prove who is calling.
+  - AW-02 · reputation +15, production +10, information +5 · → o3
+  - Effect: *flow*: money travels asset:office:IT → internet — says: “£18,400 leaves the company account.”
+
+**o1 · Outcome** — It wasn't them
+
+> {{person:board.firstName}} answers from their desk: there's no new customer and no payment. The call used a copy of their voice, probably made from a video on the company website.
+>
+> You report the call so everyone in finance knows what to listen for.
+
+**o2 · Outcome** — Checked anyway
+
+> The call back reaches the real {{person:board.firstName}}, who knew nothing about it. The caller had found the answer to your question on social media.
+>
+> Your check held because you didn't stop at the first one.
+
+**o3 · Outcome** — The money has gone
+
+> {{person:board.firstName}} walks in an hour later and knows nothing about it. The bank is contacted, but most of the money has already been moved on.
+>
+> Any request to pay, however senior it sounds, is checked on a number you already trust.
+
+**o4 · Outcome** — Caught by the second check
+
+> Your colleague hesitates and rings {{person:board.firstName}} before approving. The request was fake.
+>
+> Two people helped, but only the call back on a known number proved it.
+
+### A9 — The real supplier, the wrong account
+
+- ☐ Reviewed · Track: messages · Roles: manager, allStaff · Zone: office · 4 min · Refs: AW-02
+- Summary: A genuine supplier's email account, in a thread you know, asks for payments to go to a new bank account.
+
+**s1 · Message (email)** — from: Accounts, {{supplier:materialsSupplier.name}} · subject: “RE: RE: Invoice 30418, March delivery”
+
+> Hi, thanks for confirming the March delivery below. Please note our bank has changed this month, so this invoice and all future payments need to go to our new account (details attached). Could you process it today, as our finance cut-off is tonight. Please reply to this email only while our phone lines are being upgraded. Many thanks, Accounts
+
+Red flags:
+- “our bank has changed this month” — *unexpected*: A change of bank details is exactly what fraudsters want you to accept, even in a genuine thread.
+- “all future payments need to go to our new account” — *unusual*: Every future payment rerouted at once: worth a phone call.
+- “Could you process it today” — *urgent*: A same-day deadline leaves no time to check.
+- “Please reply to this email only” — *secret*: If you can only reply by email, you can only reach whoever is reading that mailbox.
+
+- Effect: *flow*: email travels supplier:materialsSupplier → asset:office:IT — says: “An email arrives from {{supplier:materialsSupplier.name}}'s real address, in a thread you recognise.”
+→ next: d1
+
+**d1 · Decision** — It's from their real address, in a thread you've used for weeks. What do you do?
+
+- **BEST** · Phone {{supplier:materialsSupplier.name}} on the number in your own records (not one from the email) to confirm the change before paying, and tell your manager
+  - Feedback: A real address in a real thread only proves the mailbox, not who is using it. A phone call to a number you already have does.
+  - AW-02 · no impact · → o1
+  - Effect: *block*: money from asset:office:IT blocked before internet — says: “No payment goes to the new account until the supplier confirms by phone.”
+- **ACCEPTABLE** · Reply to the email asking them to confirm the new details
+  - Feedback: Asking is good, but the reply goes straight back to whoever controls the mailbox.
+  - AW-02 · no impact · → e1
+  - Effect: *flow*: email travels asset:office:IT → supplier:materialsSupplier — says: “Your reply goes back into the same mailbox.”
+- **RISKY** · Update the bank details and pay: it's their real email address
+  - Feedback: This is how a hacked mailbox is used: genuine address, genuine history, false bank details.
+  - AW-02 · reputation +10, production +15, information +5 · → o3
+  - Effect: *flow*: money travels asset:office:IT → internet — says: “The payment goes to an account the supplier doesn't own.”
+
+**e1 · Event (screen)** — A quick reply
+
+> Two minutes later: "Yes, confirmed, the new account is correct. Please go ahead today. Thanks!"
+
+→ next: d2
+
+**d2 · Decision** — They've confirmed by email. Now what?
+
+- **BEST** · Phone them on the number in your records anyway before changing anything
+  - Feedback: An email confirming an email isn't a check. The phone call is.
+  - AW-02 · no impact · → o2
+- **ACCEPTABLE** · Hold the payment and ask your manager what to do
+  - Feedback: Holding it is wise. Your manager will still need to check with the supplier on a known number.
+  - AW-02 · no impact · → o4
+- **RISKY** · Pay today as asked
+  - Feedback: The confirmation came from the same mailbox that asked for the change.
+  - AW-02 · reputation +10, production +15, information +5 · → o3
+  - Effect: *flow*: money travels asset:office:IT → internet — says: “The payment goes to an account the supplier doesn't own.”
+
+**o1 · Outcome** — Their mailbox had been taken over
+
+> {{supplier:materialsSupplier.name}} hasn't changed banks. Someone had got into their email account and was replying to their customers' threads. They warn everyone they trade with.
+>
+> Your call protected your money and theirs.
+
+**o2 · Outcome** — The phone call settled it
+
+> The supplier knew nothing about the emails. Their account had been hacked, and the "confirmation" was the fraudster.
+>
+> Always check a change of bank details on a number you already have.
+
+**o3 · Outcome** — Paid to the wrong account
+
+> A month later, {{supplier:materialsSupplier.name}} chases the unpaid invoice. The money went to a fraudster, and you still owe the supplier.
+>
+> Changes to bank details are checked by phone on a known number, every time.
+
+**o4 · Outcome** — Held, then checked
+
+> Your manager rings the supplier: their mailbox had been hacked. The payment is made to the right account a day late, with an apology.
+>
+> Holding a payment while you check is always fine.
+
+### A10 — Right behind you at the gate
+
+- ☐ Reviewed · Track: people · Roles: allStaff, operator · Zone: production · 4 min · Refs: AW-03, AW-05 · **Beyond the handout**
+- Summary: A man in hi-vis follows you through the staff gate and onto the shop floor without signing in.
+
+**e0 · Event (observation)** — Someone at your shoulder
+
+> You badge in through the staff gate. A man in a hi-vis jacket with a clipboard is right behind you. "Cheers, mate. I'm from the fire alarm company, they're expecting me on {{zone:production.name}}." He hasn't got a visitor badge.
+
+- Effect: *walk*: a visitor walks from carpark to gate — says: “A man in hi-vis walks up close behind you at the staff gate.”
+→ next: d1
+
+**d1 · Decision** — The gate is opening. What do you do?
+
+- **BEST** · Politely ask him to sign in at reception, where he'll get a badge and be met. Let the gate close behind you
+  - Feedback: Friendly and firm. Signing in is how the site knows who is here and why, and genuine contractors expect it.
+  - AW-03 · no impact · → o1
+  - Effect: *walk*: a visitor walks from gate to zone:office — says: “He's sent round to reception to sign in.”
+- **ACCEPTABLE** · Let him in, but walk him to reception yourself
+  - Feedback: Kind, and you kept an eye on him, but he was on site before anyone knew he was there.
+  - AW-03 · people +5 · → o2
+  - Effect: *walk*: a visitor walks from gate to zone:office — says: “You walk him to reception.”
+- **RISKY** · Hold the gate for him: he looks like he's meant to be here
+  - Feedback: Hi-vis and a clipboard are easy to get. Holding the gate lets anyone past every check the site has.
+  - AW-03 · people +10, information +10 · → e1
+  - Effect: *walk*: a visitor walks from gate to zone:production — says: “He follows you straight onto the shop floor.”
+
+**e1 · Event (observation)** — On the shop floor
+
+> Twenty minutes later you see him on {{zone:production.name}}, photographing the {{asset:OT.name}} screen and an open cabinet of network equipment. Nobody has asked who he is.
+
+- Effect: *flow*: photo travels asset:production:OT → internet — says: “He photographs the machine screen and the network cabinet.”
+→ next: d2
+
+**d2 · Decision** — What do you do now?
+
+- **BEST** · Don't confront him alone. Tell your supervisor or the site manager straight away and describe what you saw
+  - Feedback: Report early and explain what you saw: the right person can deal with him safely.
+  - AW-05 · no impact · → o3
+  - Effect: *beacon*: warning beacon on at asset:production:OT — says: “The supervisor is alerted and heads to the machine.”
+- **ACCEPTABLE** · Go over and ask him who he's here to see
+  - Feedback: Asking is reasonable, but tell a supervisor too: he may have a ready answer.
+  - AW-03 · people +5 · → o4
+- **RISKY** · Leave it: someone else must have let him in
+  - Feedback: Everyone assuming someone else checked is how strangers end up on the shop floor.
+  - AW-03 · information +20, production +10, reputation +5 · → o5
+  - Effect: *flow*: photo travels asset:production:OT → internet — says: “The photos leave the site with him.”
+
+**o1 · Outcome** — Signed in, or gone
+
+> Reception has no fire alarm visit booked. By the time they ring the alarm company, the man has driven off.
+>
+> Holding the line at the gate is everyone's job, and it only takes a polite word.
+
+**o2 · Outcome** — Kept an eye on him
+
+> At reception it turns out no visit was booked, and he leaves. He was only on site for two minutes, with you beside him.
+>
+> Next time, ask him to wait at the gate and call reception to come and get him.
+
+**o3 · Outcome** — Reported, and dealt with
+
+> The site manager finds him and asks for ID. He leaves quickly. IT changes the passwords visible in his photos, and the network cabinet is locked.
+>
+> You reported what you saw without putting yourself at risk.
+
+**o4 · Outcome** — A ready answer
+
+> He says a name you don't recognise and carries on. You mention it to your supervisor at break; by then he's gone, with his photos.
+>
+> If something feels off, tell a supervisor straight away as well.
+
+**o5 · Outcome** — Nobody asked
+
+> A week later the machine's remote login is used from outside the company: the photo showed the login details on the screen. Production stops while it's investigated.
+>
+> If you see someone you don't know where they shouldn't be, report it.
+
+### A11 — Record week!
+
+- ☐ Reviewed · Track: people · Roles: allStaff, manager · Zone: production · 3 min · Refs: AW-03, AW-05 · **Beyond the handout**
+- Summary: A proud team photo on social media shows a whiteboard with passwords and machine details.
+
+**e0 · Event (screen)** — A proud post
+
+> A colleague has posted a team photo on social media: "Record week on {{zone:production.name}}!" Behind the team you can read the whiteboard: the Wi-Fi password, the sign-in for the {{asset:OT.name}}, and the name of the company that supports it remotely. The post is public and has 40 likes.
+
+- Effect: *flow*: photo travels zone:production → internet — says: “A photo of the team, and the whiteboard behind them, goes online.”
+→ next: d1
+
+**d1 · Decision** — You've spotted what's on the whiteboard. What do you do?
+
+- **BEST** · Message your colleague privately to take the post down now, and tell your manager so the passwords are changed and the board is wiped
+  - Feedback: Kind and quick: the post comes down, and the details in it stop working.
+  - AW-03 · no impact · → o1
+  - Effect: *padlock*: padlock closed on asset:production:OT — says: “The passwords on the whiteboard are changed.”
+- **ACCEPTABLE** · Comment on the post telling them to remove it
+  - Feedback: Right idea, but a public comment points everyone to exactly what you want hidden.
+  - AW-03 · information +5 · → o2
+- **RISKY** · Like it: it's a great photo
+  - Feedback: Passwords and supplier names on a public post are an invitation.
+  - AW-03 · information +15 · → e1
+  - Effect: *flow*: photo travels internet → internet — says: “The photo is shared and saved by people you don't know.”
+
+**e1 · Event (machineHmi)** — A sign-in at 3 a.m.
+
+> A week later, the {{asset:OT.name}} screen shows the remote-support account signed in at 03:12. Nobody on the night shift used it.
+
+- Effect: *padlock*: padlock open on asset:production:OT — says: “Someone outside the company signs in to the machine's remote support.”
+→ next: d2
+
+**d2 · Decision** — The night shift reports the odd sign-in. What should happen?
+
+- **BEST** · Report it straight away so the remote access is closed and passwords changed. Leave the screen as it is for whoever investigates
+  - Feedback: Report, preserve, explain: closing the access fast matters most, and the screen is evidence.
+  - AW-05 · no impact · → o3
+  - Effect: *isolate*: asset:production:OT isolated from the network — says: “The machine's remote access is cut off while it's checked.”
+- **ACCEPTABLE** · Change the machine's password yourself
+  - Feedback: Helpful, but the remote-support account may still be open, and nobody knows what was changed.
+  - AW-05 · production +5 · → o4
+- **RISKY** · Ignore it: the machine is still running
+  - Feedback: Running normally now doesn't mean nobody is inside.
+  - AW-05 · production +25, people +10 · → o5
+  - Effect: *machineState*: asset:production:OT becomes erratic — says: “The machine starts behaving oddly.”
+
+**o1 · Outcome** — Down in ten minutes
+
+> Your colleague takes the post down, a bit embarrassed. The passwords are changed that afternoon, and the whiteboard now only shows the production targets.
+>
+> What's behind you in a photo matters as much as who's in it.
+
+**o2 · Outcome** — Down, but seen
+
+> The post comes down, but your comment drew attention to it and the photo had already been saved and shared. The passwords are changed the next day.
+>
+> A private message would have done the same job without the spotlight.
+
+**o3 · Outcome** — Closed quickly
+
+> IT closes the remote access and finds a sign-in from abroad using the password from the whiteboard. Nothing was changed on the machine.
+>
+> Fast reporting kept a near miss a near miss.
+
+**o4 · Outcome** — Only half fixed
+
+> The machine password is changed, but the remote-support account stays open until IT finds it two days later.
+>
+> Report it so the whole route in can be closed.
+
+**o5 · Outcome** — Production stops
+
+> Settings on the machine had been changed overnight. A batch is ruined and the line is down for a day while it's checked.
+>
+> An unexpected sign-in is always worth reporting.
+
+### A12 — The password on the sticky note
+
+- ☐ Reviewed · Track: devices · Roles: operator, allStaff · Zone: production · 3 min · Refs: AW-03, AW-05 · **Beyond the handout**
+- Summary: A shared login is written on the shop-floor PC, and the same password is used for the ordering system.
+
+**e0 · Event (observation)** — A sticky note on the screen
+
+> On the shop-floor PC there's a sticky note: "Login: floor1 / Password: Shift2024!" Everyone on every shift uses it. You know the same password is used for the online ordering system, because the supervisor set them both up on the same day.
+
+- Effect: *glint*: something glints at zone:production — says: “A sticky note with a shared password on the shop-floor PC.”
+→ next: d1
+
+**d1 · Decision** — What do you do about the sticky note?
+
+- **BEST** · Take the note down and tell your supervisor: ask for the password to be changed, never reused elsewhere, and for people to have their own logins
+  - Feedback: Shared, written down and reused: three problems with one fix. Your own login also shows what was done by whom.
+  - AW-03 · no impact · → o1
+  - Effect: *padlock*: padlock closed on asset:cloud:Cloud — says: “The ordering system gets its own password.”
+- **ACCEPTABLE** · Take the note down and keep the password in your head
+  - Feedback: The note's gone, but the password is still shared, and still opens the ordering system too.
+  - AW-03 · information +5 · → o2
+- **RISKY** · Leave it: it's handy on the night shift
+  - Feedback: Anyone who walks past, or sees a photo of the screen, can sign in as everyone.
+  - AW-03 · information +15 · → e1
+
+**e1 · Event (screen)** — Signed in from somewhere else
+
+> The ordering system shows a warning: "New sign-in from an unrecognised device." Next week's orders have been changed.
+
+- Effect: *padlock*: padlock open on asset:cloud:Cloud — says: “Someone signs in to the ordering system with the shared password.”
+→ next: d2
+
+**d2 · Decision** — Someone has used the shared login. What do you do?
+
+- **BEST** · Report it now, and say the same password is on the shop-floor PC so both get changed
+  - Feedback: Report and explain everything you know: the shared password is the clue IT needs.
+  - AW-05 · no impact · → o3
+  - Effect: *padlock*: padlock closed on asset:cloud:Cloud — says: “Both passwords are changed and the stranger is signed out.”
+- **ACCEPTABLE** · Change the orders back yourself
+  - Feedback: Fixing the orders helps the customer, but whoever got in can still get in.
+  - AW-05 · production +10 · → o4
+- **RISKY** · Say nothing in case you get blamed for the sticky note
+  - Feedback: Reporting early isn't about blame. Keeping quiet gives whoever got in more time.
+  - AW-05 · production +20, reputation +15 · → o5
+  - Effect: *flow*: data travels asset:cloud:Cloud → internet — says: “Customer orders are copied out of the ordering system.”
+
+**o1 · Outcome** — One login each
+
+> The supervisor sets up individual logins that week and changes the ordering system's password. The night shift gets a quick way to sign in that doesn't need a sticky note.
+>
+> A password that's shared, written down and reused is three risks at once.
+
+**o2 · Outcome** — Out of sight, still shared
+
+> A month later the ordering system is signed in to from outside using the old password: someone had photographed the note weeks before.
+>
+> Taking the note down was a start. The password needed changing too.
+
+**o3 · Outcome** — Locked out quickly
+
+> IT changes both passwords and finds the stranger had got in with the shared one. The orders are put right before anything ships.
+>
+> Your report joined the dots.
+
+**o4 · Outcome** — Put right, for now
+
+> The orders are fixed, but they're changed again the following night. Only then is it reported.
+>
+> Someone using your login is always reported, not just tidied up.
+
+**o5 · Outcome** — Wrong orders shipped
+
+> Changed orders go out to the wrong customers, and customer details are copied. It takes a week to unpick.
+>
+> Nobody is in trouble for reporting a problem early.
+
+### A13 — Stolen from the van
+
+- ☐ Reviewed · Track: devices · Roles: allStaff, manager · Zone: stores · 3 min · Refs: AW-05, AW-04a
+- Summary: A driver calls: the delivery van has been broken into and the handheld with today's customer list has gone.
+
+**s1 · Message (phone)** — from: Caller: your delivery driver
+
+> Hi, it's me. I stopped for fuel and someone's broken into the van. They've taken my bag with the {{asset:Mobile.name}} in it. It's got today's delivery list with customers' addresses, and it's still signed in to our email. Should I just carry on with the round?
+
+- Effect: *walk*: a thief walks from carpark to gate — says: “Someone walks off with the driver's bag and the handheld in it.”
+→ next: d1
+
+**d1 · Decision** — The driver is waiting. What do you tell them?
+
+- **BEST** · Make sure they're safe and report it to the police; meanwhile you report the lost device to IT and your manager right now so it can be locked and signed out
+  - Feedback: Stop safely, report straight away: the sooner IT knows, the less time anyone has with the device.
+  - AW-05 · no impact · → q1
+  - Effect: *screenLock*: screens lock: asset:stores:Mobile — says: “IT locks the handheld remotely.”
+  - Effect: *padlock*: padlock closed on asset:cloud:Cloud — says: “The handheld is signed out of the company email.”
+- **ACCEPTABLE** · Carry on with the round and report it when they're back
+  - Feedback: The deliveries matter, but a device still signed in to email should be reported now, not at the end of the day.
+  - AW-05 · information +10 · → o2
+- **RISKY** · Don't worry about it: it's only a handheld, we'll buy another
+  - Feedback: The device is cheap; the email account and the customer list on it aren't.
+  - AW-04a · information +25, reputation +15 · → o3
+  - Effect: *padlock*: padlock open on asset:cloud:Cloud — says: “Someone signs in to the company email from the stolen handheld.”
+
+**q1 · Sequence** — Put what happens next in order. (AW-05)
+
+Shown in this order:
+- The driver makes sure they're safe and calls the police
+- You report the lost handheld to IT straight away
+- IT locks the device and signs it out of email and other accounts
+- Your manager decides whether customers need to be told
+
+Correct order: i1 → i2 → i3 → i4 · → next: o1
+
+**o1 · Outcome** — Locked within minutes
+
+> The handheld is locked and signed out before anyone can use it. Your manager checks what customer details were on it and decides who needs to know.
+>
+> Lost or stolen kit is reported straight away, whatever it cost.
+
+**o2 · Outcome** — Five hours later
+
+> By the time it's reported, the email account on the handheld has sent messages to customers asking them to update their payment details.
+>
+> Report lost devices as soon as you know, even mid-shift.
+
+**o3 · Outcome** — More than a handheld
+
+> The handheld is used to read company email and send fake invoices to customers. Several customers have to be told their details were on a stolen device.
+>
+> A lost device is reported straight away so it can be locked.
+
+### A14 — Sent to the wrong Sam
+
+- ☐ Reviewed · Track: devices · Roles: engineer, allStaff · Zone: engineering · 3 min · Refs: AW-05
+- Summary: Customer drawings go to someone at a different customer because the email address filled itself in.
+
+**e0 · Event (screen)** — The email has gone
+
+> You've just emailed the full drawing pack for a customer's new building, with their site address and contact details, to "Sam". As it sends, you notice the address filled itself in: it went to a Sam at a different customer.
+
+- Effect: *flow*: file travels asset:engineering:IT → internet — says: “Customer drawings go to the wrong email address.”
+→ next: d1
+
+**d1 · Decision** — The email has gone. What do you do?
+
+- **BEST** · Tell your manager (or whoever handles data protection) straight away, try to recall the email, and politely ask the other Sam to delete it and confirm
+  - Feedback: Report and explain: the business may need to decide quickly whether it has to tell the customer or anyone else.
+  - AW-05 · no impact · → o1
+  - Effect: *block*: file from internet blocked before internet — says: “The mistake is reported and the other Sam deletes the email.”
+- **ACCEPTABLE** · Email the other Sam asking them to delete it, and leave it at that
+  - Feedback: A good instinct, but the business needs to know too: it's their decision what happens next.
+  - AW-05 · information +10 · → o2
+- **RISKY** · Say nothing and hope they don't open it
+  - Feedback: Mistakes happen. Hiding them is what turns a slip into a breach the business finds out about later.
+  - AW-05 · information +20, reputation +15 · → o3
+
+**o1 · Outcome** — Handled properly
+
+> The other Sam confirms the email is deleted. Your manager tells the customer what happened and what was done about it; they appreciate the honesty.
+>
+> Reporting a mistake straight away is what makes it manageable.
+
+**o2 · Outcome** — Deleted, but not told
+
+> The other Sam deletes it. Weeks later, the customer hears about it from someone else and asks why nobody told them.
+>
+> The business can only handle a mistake it knows about.
+
+**o3 · Outcome** — Found out later
+
+> The other Sam's company works for a competitor of your customer. The drawings turn up in a rival bid, and your customer asks how.
+>
+> Tell someone straight away: everyone sends an email to the wrong person sometime.
+
+### A15 — The AI wrote the quote
+
+- ☐ Reviewed · Track: newtech · Roles: allStaff, engineer, manager · Zone: office · 3 min · Refs: AW-03 · **Beyond the handout**
+- Summary: A colleague pastes a customer's drawings and the price list into a free public AI chatbot.
+
+**s1 · Message (chat)** — from: A colleague in {{zone:office.name}}
+
+> This AI chatbot is brilliant! I pasted in the customer's drawings and our price list and it wrote the whole quote in seconds. You should use it for the tender you're doing. It's free and you don't need to ask IT.
+
+Red flags:
+- “I pasted in the customer's drawings and our price list” — *unusual*: Customer drawings and prices are confidential. Pasting them into a public website sends them outside the company.
+- “It's free” — *unusual*: Free public tools may keep what you type and use it to train themselves. Approved tools have agreed terms.
+- “you don't need to ask IT” — *secret*: Skipping the people responsible for company information is a warning sign, however handy the tool.
+
+- Effect: *flow*: file travels asset:office:IT → internet — says: “Customer drawings and the price list go to a public AI website.”
+→ next: d1
+
+**d1 · Decision** — You've got a tender to write. What do you do?
+
+- **BEST** · Don't put customer or pricing information into a public AI tool. Ask your manager or IT which tools are approved, and mention what your colleague did
+  - Feedback: AI can help, but company and customer information stays in tools the business has approved.
+  - AW-03 · no impact · → o1
+  - Effect: *block*: file from asset:office:IT blocked before internet — says: “The tender stays inside the company's own systems.”
+- **ACCEPTABLE** · Use it, but take out the customer's name first
+  - Feedback: Better, but drawings and prices still identify the job and still leave the business.
+  - AW-03 · information +10 · → o2
+- **RISKY** · Paste the whole tender in: it'll save hours
+  - Feedback: Hours saved, but the customer's confidential information has left the company.
+  - AW-03 · information +20, reputation +10 · → o3
+  - Effect: *flow*: file travels asset:office:IT → internet — says: “The whole tender goes to a public AI website.”
+
+**o1 · Outcome** — Help, within the rules
+
+> IT points you to an approved AI tool that keeps company information private, and reminds the office what can and can't go into public ones. Your colleague's quote is checked with the customer.
+>
+> New tools, same rule: company information stays in approved places.
+
+**o2 · Outcome** — Still recognisable
+
+> The customer later spots parts of their own design in a competitor's brochure. They can't prove where it came from, but they ask hard questions.
+>
+> Removing a name doesn't make a drawing anonymous.
+
+**o3 · Outcome** — Out of the company's hands
+
+> The tender is written in minutes, but the customer's contract says their drawings must not be shared. When they find out, they put future work on hold.
+>
+> Check which AI tools are approved before putting work into them.
+
+### A16 — Scan to keep your parking permit
+
+- ☐ Reviewed · Track: newtech · Roles: allStaff · Zone: office · 4 min · Refs: AW-02, AW-05 · **Beyond the handout**
+- Summary: A new QR code sticker on the staff parking poster asks you to sign in with your work account.
+
+**e0 · Event (observation)** — A new sticker on the poster
+
+> On the staff parking poster, someone has stuck a new QR code over the old one: "New parking permits: scan and sign in with your work account by Friday or your permit will be cancelled."
+
+- Effect: *glint*: something glints at carpark — says: “A QR code sticker on the car-park poster catches the light.”
+→ next: d1
+
+**d1 · Decision** — You need your parking permit. What do you do?
+
+- **BEST** · Don't scan it. Check with reception or facilities whether permits really changed, and report the sticker so it can be removed
+  - Feedback: Unexpected, urgent, and asking for your work sign-in: check through people you already know.
+  - AW-02 · no impact · → o1
+  - Effect: *block*: qr from carpark blocked before internet — says: “The QR code is never scanned: the sticker is reported.”
+- **ACCEPTABLE** · Scan it to see where it goes, but don't sign in
+  - Feedback: Not signing in was the key thing, but even opening the page can tell its owner a phone took the bait.
+  - AW-02 · information +5 · → o2
+  - Effect: *flow*: qr travels carpark → internet — says: “A phone opens the page behind the sticker.”
+- **RISKY** · Scan it and sign in with your work account
+  - Feedback: A QR code is just a link you can't read. Your work sign-in should only go into pages you reached yourself.
+  - AW-02 · information +20 · → e1
+  - Effect: *flow*: qr travels carpark → internet — says: “A phone scans the sticker and opens a sign-in page.”
+
+**e1 · Event (screen)** — A familiar sign-in page
+
+> The page looks just like your company's email sign-in. After you type your password it says "Error, please try again later". The web address at the top isn't your company's.
+
+- Effect: *flow*: login travels internet → asset:cloud:Cloud — says: “Your work password goes to a fake page, and someone tries it on the real email.”
+- Effect: *padlock*: padlock open on asset:cloud:Cloud
+→ next: d2
+
+**d2 · Decision** — Something's not right. What now?
+
+- **BEST** · Report it to IT straight away so they can reset your password and check your account, and warn colleagues about the sticker
+  - Feedback: Report early and explain what you did: IT can shut the door before it's used.
+  - AW-05 · no impact · → o3
+  - Effect: *padlock*: padlock closed on asset:cloud:Cloud — says: “IT resets the password and signs the stranger out.”
+- **ACCEPTABLE** · Change your password yourself and say nothing
+  - Feedback: Changing it helps, but IT can't check whether someone already got in, or warn others.
+  - AW-05 · information +10 · → o4
+- **RISKY** · Try again later
+  - Feedback: The error is part of the trick. Your password has already gone.
+  - AW-02 · information +25, reputation +10 · → o5
+
+**o1 · Outcome** — Sticker removed
+
+> Facilities hadn't changed anything. They find the same sticker on the canteen poster too and remove both, and IT warns everyone.
+>
+> An unexpected QR code asking for your work sign-in gets the same checks as a suspicious email.
+
+**o2 · Outcome** — Close call
+
+> The page was a fake sign-in. You didn't type anything, so no harm done, but you should still report the sticker so it comes down.
+>
+> When in doubt, don't scan: ask.
+
+**o3 · Outcome** — Shut in time
+
+> IT resets your password and finds a failed sign-in attempt from abroad minutes after yours. The stickers are removed and everyone is warned.
+>
+> Reporting straight away made the difference.
+
+**o4 · Outcome** — Changed, but unchecked
+
+> Your new password stops the stranger, but they had already set up a rule forwarding your email to themselves. IT only finds it weeks later.
+>
+> Tell IT, so they can check what happened while someone else was in.
+
+**o5 · Outcome** — Someone else in your inbox
+
+> Your email account is used to send the same fake parking message to everyone in the company. IT has to lock several accounts.
+>
+> If a sign-in page seems odd after you've typed your password, report it at once.
 
 ### Module B wording — `content/essentials.json`
 
@@ -716,6 +1420,25 @@ Default readiness budget: 80% of the total cost of every best fix in the selecte
 
 - ☐ Reviewed (check against the current NCSC Cyber Essentials Plus test specification)
 
+**Sampling rule (ASSUMPTION, to confirm)** — ☐ Reviewed
+
+> The assessor groups the in-scope devices by type and operating system (for example Windows 11 desktops, Windows 11 laptops, Android tablets) and treats cloud services as their own group, then picks at random from every group. How many are picked from a group grows with its size: 1 device → 1, 2–5 → 2, 6–19 → 3, 20–60 → 4, more than 60 → 5. This follows the approach of the NCSC Cyber Essentials Plus test specification (a random sample of each device type and operating system); the exact numbers are our assumption for the simulation. Check them against the current specification and your certification body.
+
+- Table: 1 → 1, 2–5 → 2, 6–19 → 3, 20–60 → 4, 61+ → 5
+- Weaknesses per unit: A weakness found in Module B doesn't always affect every unit: by default, missing updates and switched-off malware protection affect about half of a device type's units (chosen once per company, not by the sample), and admin rights or missing MFA affect them all. A company model can set this per device.
+- Groups: type and operating system from the company model (`plus.devices[].kind` and `os`), else from the device name: laptops → Windows 11 laptops; servers → Windows Server servers; tablets, handhelds and phones → Android; anything else → Windows 11 desktops. Cloud services are one group.
+- Retest (2026 rules as described to us): every unit that failed is checked again, plus a new random sample of different devices from the same groups (the same devices only where a group has no others). A second failure: no CE Plus, and the Cyber Essentials certificate is lost too.
+- Seeded: the sample code (6 characters) replays the same sample and retest. Second failure text: “Cyber Essentials certificate also lost”.
+
+**Results report: Assessment results** — ☐ Reviewed
+
+- Intro: What the practice assessment found, what it didn't see, and what to do next.
+- Disclaimer (top and bottom, and in the exports): A simulation, not a real assessment. Results come from a fictional or self-described company model and a random sample; a real Cyber Essentials Plus assessment is carried out by a licensed certification body.
+- Hidden weaknesses: Not tested today, but still a risk: these devices weren't in the sample, so the assessor didn't see their problems. They could be caught at the retest, or found by an attacker.
+- Action plan: Automatic-fail items first (security updates within 14 days, MFA on cloud services), then high, then medium. Fix each problem on every device, not just the ones that were sampled.
+- Severity: patching (14 days) and MFA on cloud services → Automatic fail; external scan and malware protection → High; account separation → Medium. Default target dates: 14, 30 and 60 days.
+- Danzell sections: CEP-01 → A4 Firewalls, CEP-02 → A6 Security update management, CEP-03 → A8 Malware protection, CEP-04 and CEP-05 → A7 User access control.
+
 **Intro: Cyber Essentials Plus**
 
 > Cyber Essentials is a questionnaire you answer about your own business. Cyber Essentials Plus checks that the answers are true. An independent assessor tests your systems hands-on: they scan what your business shows to the internet, and then look at a sample of your devices and cloud accounts.
@@ -772,7 +1495,7 @@ C1 checklist:
 
 **C2 intro:** The assessor works through five tests. For each, look at what they found and decide: pass or fail? Then check your answers. The assessor walks the factory to each device as you go.
 
-**C2 sample note:** The assessor picked these devices at random from your in-scope list. You didn't choose them, and the retest will pick others.
+**C2 sample note:** The assessor picked these devices at random from each group of your in-scope devices. You didn't choose them. Type a sample code to replay the same sample, or re-roll for a new one.
 
 **CEP-01 · External scan**
 
@@ -807,7 +1530,7 @@ C1 checklist:
 **C3 intro:** Some tests failed. You get a chance to fix them before the assessor comes back. Your IT time is limited, so pick one fix for each failure.
 
 C3 rules:
-- The retest covers the devices that were sampled before, plus a new random sample of different devices. Fixing only the devices the assessor saw won't pass.
+- The retest checks every device that failed, plus a new random sample of different devices from the same groups. Fixing only the devices the assessor saw may not pass: the new sample can land on the ones you didn't fix.
 - A second failure means no Cyber Essentials Plus, and under the 2026 rules you lose your Cyber Essentials certificate too. Check the current rules with your certification body.
 
 Budget label: Days of IT time before the retest
@@ -998,7 +1721,7 @@ Budget label: Days of IT time before the retest
 
 > Danzell is the official Cyber Essentials question set for applications from 27 April 2026, assessed against version 3.3 of the NCSC Requirements for IT Infrastructure. It is published by IASME, the Cyber Essentials delivery partner.
 
-> The simulator does not include the questions. Download the official Excel file from the IASME preview page and upload it here: it is read in your browser and matched to your readiness answers, section by section. Nothing is sent anywhere, and the question text is not saved or exported unless you choose to include it.
+> The simulator does not include the IASME questions. Work through the built-in readiness sheet below: our own checks, section by section, pre-filled from your readiness answers. When you have the official Excel file from the IASME preview page, you can upload it too: it is read in your browser and its questions appear under the matching sections. Nothing is sent anywhere, and the question text is not saved or exported unless you choose to include it.
 
 - Not certification: These are readiness notes to work from. The simulator never submits answers to IASME and does not answer the assessment for you: your organisation completes and declares its own answers.
 
@@ -1016,15 +1739,440 @@ Automatic-fail topics (matched by section and keywords; the booklet numbers only
 - Application updates within 14 days (booklet: A6.5): High-risk or critical updates to applications not installed within 14 days of release is an automatic fail. · section: A6 · keywords: 14 days, fourteen days + one of: application, apps, software
 - MFA on every cloud service account (booklet: A7.15, A7.16, A7.17): Cloud service accounts without MFA (where it is available) are an automatic fail. · section: A7 · keywords: multi-factor, mfa, two-factor, 2fa + one of: cloud, online service
 
+**Built-in Danzell readiness sheet** — our own wording from the NCSC Requirements for IT Infrastructure v3.3, not IASME question text. ☐ Reviewed
+
+> Work through these checks without uploading anything. They follow the sections of the Danzell question set (A1 to A8) and are written in our own words from the NCSC Requirements for IT Infrastructure v3.3. They are not the official questions: download those from IASME when you are ready to apply.
+
+Shown at the top:
+- Automatic fail: A6 Security update management: high-risk or critical updates installed within 14 days of release, for operating systems and router or firewall firmware, and for applications. Missing either is an automatic fail.
+- Automatic fail: A7 User access control: MFA on every account on every cloud service, wherever the service offers it. Missing it is an automatic fail.
+- Must meet: A6 Security update management: all software is licensed and still supported by its maker. Unsupported software must be removed, or kept out of scope on a separate network.
+
+*A1 – Your company*
+
+- `org-details`: Your organisation's registered name, number and address are correct and match what you will put on the application. — evidence: Companies House (or charity) record and your trading address — pre-filled from: not pre-filled (needs checking)
+- `org-signer`: Someone at board level (a director or equivalent) knows they will sign the declaration and has seen these notes. — evidence: Name and role of the board-level person who will sign — pre-filled from: the board-level person
+- `org-contact`: There is a named contact for the assessment who can answer questions about your IT, or who knows who can. — evidence: Contact name, email and phone number — pre-filled from: not pre-filled (needs checking)
+
+*A2 – Scope of assessment*
+
+- `scope-boundary`: You have decided what is in scope: the whole organisation, or a clearly separated part with its own network boundary. — evidence: A short scope statement and a network diagram showing the boundary — pre-filled from: scope decisions
+- `scope-devices`: Every computer, laptop, server, tablet and phone in scope is listed with its make, model and operating system, including staff-owned devices used for work. — evidence: A device list (from your device management tool or a spreadsheet) — pre-filled from: scope decisions
+- `scope-cloud`: Every cloud service the organisation uses is listed (email, file storage, accounts, ordering and so on): cloud services you use are always in scope. — evidence: A list of cloud services, with who manages each one — pre-filled from: scope decisions (Cloud)
+- `scope-home`: Devices used at home or on the move that reach organisation data are included, and are protected by their own firewall rather than the home router. — evidence: Who works from home or on the road, and how their devices are protected — pre-filled from: not pre-filled (needs checking)
+- `scope-ot`: Machines and production equipment are clearly in or out of scope, with the reasons written down. Where the boundary is unclear, take advice. — evidence: Scope decisions for machines and their controllers, with reasons (Module B, B1) — pre-filled from: scope decisions (OT)
+
+*A3 – Insurance*
+
+- `ins-info`: Find out whether your organisation can take up the cyber insurance offered with certification, and who would be the contact. This is information only and is not assessed. — evidence: Eligibility and the contact for any insurance included with certification — pre-filled from: not pre-filled (needs checking)
+
+*A4 – Firewalls*
+
+- `fw-boundary`: Every device in scope is protected by a firewall: a router or firewall at the edge of the office network, and the device's own firewall when it is used on other networks (home, public Wi-Fi). — evidence: Router or firewall make and model; screenshots of device firewalls switched on — pre-filled from: findings (firewalls) matching “firewall|boundary|port”; own company: question “firewall”
+- `fw-password`: The default admin password on every router and firewall has been changed to a strong, unique one. — evidence: When it was changed and who holds it — pre-filled from: findings matching “default (admin )?password”; own company: question “defaults”
+- `fw-remote-admin`: Router and firewall settings can't be changed from the internet, or, where that is needed, it is protected by MFA or limited to known addresses. — evidence: A screenshot of the remote management setting — pre-filled from: findings (firewalls) matching “remote admin”; own company: question “firewall”
+- `fw-inbound`: Each connection allowed in through the firewall has a business reason and was approved, and is removed when it's no longer needed. Supplier remote access is on only when needed, and supervised. — evidence: A list of open inbound rules and remote access, with who approved each — pre-filled from: findings (firewalls) matching “remote access|always on|inbound”; own company: question “remote”
+
+*A5 – Secure configuration*
+
+- `sc-defaults`: Default and easily guessed passwords on every device and service have been changed. — evidence: A record of default passwords changed, device by device — pre-filled from: findings matching “default (admin )?password”; own company: question “defaults”
+- `sc-unused`: Accounts, software and services that aren't needed have been removed or switched off. — evidence: What was removed or switched off, and when — pre-filled from: findings (secureConfiguration) matching “unused|unnecessary|not needed”; own company: question “defaults”
+- `sc-autorun`: Auto-run is off, so files on USB sticks or downloads don't open by themselves. — evidence: The auto-run setting on each type of device — pre-filled from: findings (secureConfiguration) matching “auto|usb”
+- `sc-lock`: Every device needs a PIN, password or fingerprint to unlock, and repeated wrong guesses are blocked or slowed down. — evidence: Device unlock settings (for example from your device management tool) — pre-filled from: findings (secureConfiguration) matching “screen lock|unlock”
+
+*A6 – Security update management*
+
+- `su-supported` **[must meet]**: All software in scope is licensed and still supported by its maker (still getting security updates). Anything unsupported is removed, or kept out of scope on a separate network. — evidence: Software list with versions and the maker's support end dates — pre-filled from: findings (securityUpdates) matching “unsupported|no longer supported|end of (life|support)”; own company: question “supported”
+- `su-os-14` **[automatic fail: Operating system and router/firewall firmware updates within 14 days]**: High-risk or critical updates for operating systems and for router or firewall firmware are installed within 14 days of release. — evidence: Update settings or a patch report showing install dates — pre-filled from: findings (securityUpdates) matching “updates? (paused|outstanding)|high-risk update|patch|firmware|14 days”; own company: question “updates”
+- `su-apps-14` **[automatic fail: Application updates within 14 days]**: High-risk or critical updates for applications (office software, browsers, PDF readers, design and other tools) are installed within 14 days of release. — evidence: Application update settings or a patch report — pre-filled from: findings (securityUpdates) matching “updates? (paused|outstanding)|high-risk update|patch|14 days”; own company: question “updates”
+- `su-auto`: Automatic updates are switched on wherever they can be. — evidence: Screenshots of automatic update settings on each type of device — pre-filled from: findings (securityUpdates) matching “updates? (paused|outstanding)|automatic”; own company: question “updates”
+
+*A7 – User access control*
+
+- `ua-mfa-cloud` **[automatic fail: MFA on every cloud service account]**: MFA is on for every account on every cloud service where the service offers it, including admin accounts. — evidence: Screenshots of the MFA setting for each cloud service, for normal and admin accounts — pre-filled from: findings (userAccessControl) matching “mfa|multi-factor|two-factor”; own company: question “mfa”
+- `ua-admin`: Admin rights are given only to people who need them, through a separate admin account that isn't used for email or web browsing. — evidence: A list of admin accounts, who holds each and why — pre-filled from: findings (userAccessControl) matching “admin”; own company: question “admin”
+- `ua-own-accounts`: Everyone has their own account for everyday work: no shared logins. — evidence: The user account list compared with the staff list — pre-filled from: findings (userAccessControl) matching “shared”
+- `ua-leavers`: New accounts are approved before they're created, and accounts are removed promptly when someone leaves or no longer needs them. — evidence: How accounts are requested, approved and removed, and the last check of old accounts — pre-filled from: findings (userAccessControl) matching “leaver|former|still (active|works)”
+- `ua-passwords`: Where passwords are used, they're long enough (at least 12 characters, or at least 8 with MFA or a block on common passwords) and repeated guessing is limited. — evidence: Your password rules and the lock-out or throttling settings — pre-filled from: not pre-filled (needs checking)
+
+*A8 – Malware protection*
+
+- `mp-on`: Malware protection is on and up to date on every device that supports it, and users can't switch it off (or apps are limited to an approved list). — evidence: Screenshots of malware protection on and up to date on each type of device — pre-filled from: findings (malwareProtection) matching “malware|anti-?virus”; own company: question “malware”
+- `mp-web`: Malware protection, or the web browser, checks files when they're opened and warns about or blocks known harmful websites. — evidence: The relevant protection or browser settings — pre-filled from: findings (malwareProtection) matching “malware|anti-?virus”; own company: question “malware”
+- `mp-apps`: Phones and tablets only install apps from the official app store or an approved list. — evidence: Device management settings or a note of how app installs are controlled — pre-filled from: not pre-filled (needs checking)
+
+
+### Which Cyber Essentials controls apply — `content/ce-applicability.json`
+
+- ☐ Reviewed. Our own wording from the NCSC Cyber Essentials Requirements for IT Infrastructure v3.3. Rules apply by asset category, then the adjustments below in order, then any per-asset override in the company JSON (`asset.ce`). OT and IoT are always "check with an adviser" (enforced by the schema and the code).
+
+- Title: Cyber Essentials controls
+- Note shown in the section: A guide to how the controls usually apply; confirm against the official requirements.
+- Out of scope: **Out of scope, controls not assessed** — Scope must be justified: an out-of-scope device must be kept apart from the internet and from in-scope systems, with the reason written down. Machines: For machines and connected sensors, take advice before deciding.
+- Levels: Applies · Partly applies · Not applicable · Check with an adviser; statuses: Met · Gap · Not checked yet
+- Controls: Firewalls (FW, Danzell A4; resources: ce-requirements, check-your-cyber); Secure configuration (SC, Danzell A5; resources: ce-requirements, cyber-action-toolkit); Security update management (SU, Danzell A6; resources: ce-requirements, early-warning); User access control (UA, Danzell A7; resources: ce-requirements, cyber-action-toolkit); Malware protection (MP, Danzell A8; resources: ce-requirements, small-orgs-guide)
+- Tokens: {This} = "This PC" or "Each PC" for "(x6)"; nouns from the name (laptop → laptop, workstation → workstation, \bPCs?\b → PC, \btills?\b → till, server → server, tablet → tablet, handheld → handheld, phone → phone, router|firewall → router, remote access box|modem → remote access box, remote (support )?connection|remote tool → remote connection, sensor → sensor, control panel|\bHMI\b → control panel, controller|\bPLC\b → controller, portal → portal), else by category (IT → computer, OT → machine, Cloud → service, Network → network device, Mobile → device, IoT → sensor)
+
+- ☑ **Resolved:** cloud shared responsibility checked against the NCSC Cyber Essentials Requirements for IT Infrastructure v3.3, **Table 1** (firewalls: IaaS both, PaaS provider and sometimes the applicant, SaaS provider; secure configuration: both for all three; security update management: IaaS both, PaaS both, SaaS provider; user access control: the applicant for all three; malware protection: IaaS both, PaaS provider and sometimes the applicant, SaaS provider). Levels: the applicant or both → Applies; the provider (sometimes also the applicant) → Partly applies, with the contract reminder.
+- On every cloud service: Your organisation is always responsible for making sure each control is in place. Where the provider does it, make sure that's committed to in your contract.
+- Who does it (NCSC Requirements for IT Infrastructure v3.3, Table 1): Your organisation · Both: your organisation and the provider · The provider · The provider, and sometimes your organisation too
+
+Cloud service types (who is responsible for what):
+- **Software as a service (SaaS)**: The provider runs the software, the servers and the network; you are responsible for who has an account, and you share responsibility for its settings.
+- **Platform as a service (PaaS)**: The provider runs the servers and the platform; you are responsible for accounts and share responsibility for settings and updates of your own application.
+- **Infrastructure as a service (IaaS)**: The provider runs the physical servers and network; you share responsibility for firewalls, settings, updates and malware protection on the virtual machines you set up, and you are responsible for accounts.
+
+**IT** — Desktops, laptops and servers: all five controls apply.
+
+- *Firewalls* — **Applies**: {This} connects to the internet, so a firewall must protect it: the office router, and its own firewall when used on other networks.
+  - Check: The device's own firewall is switched on
+  - Check: It is behind the office router or firewall when on site
+  - Check: Nothing is allowed in through the firewall without an approved reason
+  - Readiness sheet rows: fw-boundary, fw-inbound
+- *Secure configuration* — **Applies**: {This} must be set up securely, so attackers can't use default settings, spare accounts or software nobody needs.
+  - Check: Default passwords changed and unused accounts removed
+  - Check: Software that isn't needed is removed; auto-run is off
+  - Check: It locks with a password, PIN or fingerprint
+  - Readiness sheet rows: sc-defaults, sc-unused, sc-autorun, sc-lock
+- *Security update management* — **Applies**: {This} connects to the internet, so high-risk and critical updates must be installed within 14 days, and its software must still be supported.
+  - Check: Automatic updates are on for the system and the apps
+  - Check: No update marked critical or high-risk is older than 14 days
+  - Check: The operating system and apps still get security updates
+  - Readiness sheet rows: su-supported, su-os-14, su-apps-14, su-auto
+- *User access control* — **Applies**: Each person needs their own account on {this}, with admin rights only for admin tasks, and MFA on the cloud services it reaches.
+  - Check: Everyone signs in with their own named account
+  - Check: Day-to-day work isn't done with an admin account
+  - Check: Cloud services used from it ask for MFA
+  - Readiness sheet rows: ua-own-accounts, ua-admin, ua-mfa-cloud, ua-leavers
+- *Malware protection* — **Applies**: {This} opens email, files and websites, so malware protection must be on, up to date and not easy to switch off.
+  - Check: Malware protection is on and updating itself
+  - Check: Users can't switch it off
+  - Check: It checks files when opened and warns about harmful websites
+  - Readiness sheet rows: mp-on, mp-web
+
+**OT** — Machines and controllers: check scope with an adviser first. No definitive answer here.
+
+- *Firewalls* — **Check with an adviser**: Scope first: whether {this} is in scope depends on how it is connected. If it is in scope, it must sit behind a firewall that only lets in what's needed.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Write down how it is connected and to what
+  - Readiness sheet rows: scope-ot
+- *Secure configuration* — **Check with an adviser**: If {this} is in scope, secure settings are usually one of the main concerns: default passwords on machine controllers are common.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Default passwords on the controller and its software are changed
+  - Check: Ports and services nobody uses are switched off
+  - Readiness sheet rows: scope-ot, sc-defaults
+- *Security update management* — **Check with an adviser**: If {this} is in scope, updates are usually the other main concern: many controllers run software the maker no longer supports.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Ask the machine maker whether its software still gets security updates
+  - Readiness sheet rows: scope-ot, su-supported
+- *User access control* — **Check with an adviser**: Scope first. If {this} is in scope, logins to it and to any engineering software should be named and limited.
+  - Check: Ask an adviser whether it is in scope
+  - Check: List who can change its programs or settings
+  - Readiness sheet rows: scope-ot
+- *Malware protection* — **Check with an adviser**: Scope first. Machine controllers often can't run malware protection; an adviser can say what is expected if {this} is in scope.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Ask the machine maker what protection it supports
+  - Readiness sheet rows: scope-ot
+
+**Cloud** — Cloud services: always in scope. Accounts are yours, settings are shared, and the rest depends on the service type (NCSC v3.3, Table 1).
+
+- *Firewalls* — **Partly applies**: Who looks after the firewall for {this} depends on the service type (IaaS, PaaS or SaaS): ask {provider} which type it is.
+  - Check: Find out whether the service is SaaS, PaaS or IaaS
+  - Check: Note what the provider is responsible for
+  - Readiness sheet rows: fw-boundary
+- *Secure configuration* — **Applies** (who: Both: your organisation and the provider): Secure settings on {this} are shared with {provider} whatever the service type: you are responsible for the settings you control, such as default passwords, sharing options and admin settings.
+  - Check: Default passwords and sample accounts are gone
+  - Check: Sharing and admin settings are reviewed
+  - Check: Features nobody uses are switched off
+  - Readiness sheet rows: sc-defaults, sc-unused
+- *Security update management* — **Partly applies**: Who updates {this} depends on the service type (IaaS, PaaS or SaaS): ask {provider} which type it is and which parts you must keep updated.
+  - Check: Find out what the provider updates and what you update
+  - Check: Keep anything you install on it up to date
+  - Readiness sheet rows: su-apps-14
+- *User access control* — **Applies** (who: Your organisation): Every account on {this} must use MFA, including admin accounts: missing MFA on a cloud service is an automatic fail.
+  - Check: MFA is on for every user and admin account
+  - Check: Accounts of people who have left are removed
+  - Check: Admin accounts are separate and used only for admin tasks
+  - Readiness sheet rows: ua-mfa-cloud, ua-admin, ua-leavers
+- *Malware protection* — **Partly applies**: Who provides malware protection for {this} depends on the service type (IaaS, PaaS or SaaS); the devices you use to reach it need their own.
+  - Check: Find out what the provider protects
+  - Check: The devices used to reach it have malware protection on
+  - Readiness sheet rows: mp-on
+
+**Network** — Routers, firewalls and remote access boxes: firewalls and secure settings matter most.
+
+- *Firewalls* — **Applies**: {This} sits between the internet and the business network, so its firewall rules decide what can get in.
+  - Check: Every rule letting traffic in has an approved business reason
+  - Check: Settings can't be changed from the internet, or only with MFA or from known addresses
+  - Check: Rules no longer needed are removed
+  - Readiness sheet rows: fw-boundary, fw-remote-admin, fw-inbound, fw-password
+- *Secure configuration* — **Applies**: Default admin passwords on {this} are widely published, so they must be changed, and features nobody uses switched off.
+  - Check: The default admin password is changed to a strong, unique one
+  - Check: The admin page isn't reachable from the internet
+  - Check: Unused features (such as remote management or UPnP) are off
+  - Readiness sheet rows: fw-password, sc-defaults, sc-unused
+- *Security update management* — **Applies**: {This} is exposed to the internet, so firmware updates marked critical or high-risk must be installed within 14 days.
+  - Check: Firmware is up to date (within 14 days for critical or high-risk fixes)
+  - Check: The model still gets firmware updates from its maker
+  - Readiness sheet rows: su-os-14, su-supported
+- *User access control* — **Applies**: Admin access to {this} must be limited to the people who manage it, each with their own login where it can.
+  - Check: Only named people (or the IT supplier) have the admin login
+  - Check: Admin logins change when someone leaves
+  - Readiness sheet rows: ua-admin, ua-leavers
+- *Malware protection* — **Not applicable**: Network devices like {this} don't usually run malware protection; keeping the firmware updated and settings locked down protects them instead.
+  - Check: Covered by keeping firmware updated and the admin login secure
+
+**Mobile** — Tablets and phones: device lock, updates, accounts and app sources apply; firewalls partly.
+
+- *Firewalls* — **Partly applies**: {This} relies mostly on the protection built into its operating system, plus the office firewall when on site Wi-Fi.
+  - Check: It isn't set up to accept incoming connections
+  - Check: It uses the office Wi-Fi or mobile data, not open hotspots, for work
+  - Readiness sheet rows: fw-boundary
+- *Secure configuration* — **Applies**: {This} can be lost or picked up by anyone, so it must lock with a PIN, password or fingerprint, and default settings must be changed.
+  - Check: It locks with a PIN of at least six digits, a password or a fingerprint
+  - Check: Repeated wrong guesses lock it or slow it down
+  - Check: Apps and accounts that aren't needed are removed
+  - Readiness sheet rows: sc-lock, sc-unused, sc-defaults
+- *Security update management* — **Applies**: {This} connects to the internet, so its operating system and apps must update within 14 days, and the model must still be supported.
+  - Check: Automatic updates are on
+  - Check: The model still gets security updates from its maker
+  - Readiness sheet rows: su-supported, su-os-14, su-apps-14, su-auto
+- *User access control* — **Applies**: The accounts on {this} reach business data, so each person needs their own login and cloud services must ask for MFA.
+  - Check: Shared devices sign in to business apps with each person's own account
+  - Check: Cloud apps on it ask for MFA
+  - Readiness sheet rows: ua-own-accounts, ua-mfa-cloud
+- *Malware protection* — **Applies**: On {this}, malware protection mostly means installing apps only from the official app store or an approved list.
+  - Check: Apps come only from the official store or an approved list
+  - Check: Unknown sources are blocked in the settings
+  - Readiness sheet rows: mp-apps
+
+**IoT** — Connected sensors and smart devices: check scope with an adviser first. No definitive answer here.
+
+- *Firewalls* — **Check with an adviser**: Scope first: {this} talks to the internet, but whether it is in scope depends on how it is set up. An adviser can tell you.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Write down what it connects to
+  - Readiness sheet rows: scope-ot
+- *Secure configuration* — **Check with an adviser**: If {this} is in scope, secure settings are usually one of the main concerns: sensors often ship with default passwords.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Default passwords on the sensors and their app are changed
+  - Readiness sheet rows: scope-ot, sc-defaults
+- *Security update management* — **Check with an adviser**: If {this} is in scope, updates are usually the other main concern: check the maker still sends firmware updates.
+  - Check: Ask an adviser whether it is in scope
+  - Check: Ask the maker how long the firmware will be updated
+  - Readiness sheet rows: scope-ot, su-supported
+- *User access control* — **Check with an adviser**: Scope first. If {this} is in scope, the account that manages it should be named and protected with MFA where offered.
+  - Check: Ask an adviser whether it is in scope
+  - Check: The management account isn't shared and uses MFA if it can
+  - Readiness sheet rows: scope-ot
+- *Malware protection* — **Check with an adviser**: Scope first. Sensors like {this} can't usually run malware protection; an adviser can say what is expected.
+  - Check: Ask an adviser whether it is in scope
+  - Readiness sheet rows: scope-ot
+
+Adjustments (applied in order when the asset matches):
+
+- `it-offline` (category IT, internet not connected):
+  - *Firewalls*: {This} isn't marked as connected to the internet, but if it shares a network with devices that are, the office firewall must still protect it.
+  - *Security update management*: {This} isn't marked as connected to the internet, but while it is in scope its software must still be supported and updated within 14 days.
+- `remote-supplier` (category IT/Network/Mobile, a supplier with remote access):
+  - *Firewalls*: {supplier} can connect to {this} remotely, so that connection must pass through the firewall, be approved, and be on only when needed.
+    - Extra check: Supplier remote access is on only when needed, and supervised
+  - *User access control*
+    - Extra check: {supplier} uses its own named account with MFA
+- `remote-supplier-cloud` (category Cloud, a supplier with remote access):
+  - *User access control*
+    - Extra check: {supplier}'s admin access uses its own named account with MFA
+- `remote-supplier-machine` (category OT/IoT, a supplier with remote access):
+  - *Firewalls*: Scope first. {supplier} can connect to {this} remotely: if it is in scope, that connection must pass through a firewall and be on only when needed.
+    - Check: Ask an adviser whether it is in scope
+    - Check: Supplier remote access is on only when needed, and supervised
+    - Check: Write down how it is connected and to what
+- `saas` (category Cloud, service type SaaS):
+  - *Firewalls* → **Partly applies** (who: The provider): {This} is {type}: {provider} is responsible for the firewalls. Make sure that's in your contract; your own devices need their own firewalls.
+    - Check: The contract or terms commit the provider to firewall protection
+    - Check: Keep the provider's security information on file
+  - *Security update management* → **Partly applies** (who: The provider): {This} is {type}: {provider} is responsible for updating it. Make sure that's in your contract; the browsers and apps you use to reach it are updated under their own controls.
+    - Check: The contract or terms commit the provider to timely security updates
+    - Check: Keep the browsers and apps you use to reach it up to date
+  - *Malware protection* → **Partly applies** (who: The provider): {This} is {type}: {provider} is responsible for protecting the service from malware. Make sure that's in your contract; your devices need their own protection.
+    - Check: The contract or terms commit the provider to malware protection
+    - Check: The devices used to reach it have malware protection on
+- `paas` (category Cloud, service type PaaS):
+  - *Firewalls* → **Partly applies** (who: The provider, and sometimes your organisation too): {This} is {type}: {provider} is mainly responsible for the firewalls, but you may also have to set which parts of your application are open to the internet.
+    - Check: Ask the provider which firewall settings, if any, are yours
+    - Check: Only the parts that must be public are open to the internet
+    - Check: Admin pages need MFA or are limited to known addresses
+  - *Security update management* → **Applies** (who: Both: your organisation and the provider): {This} is {type}: {provider} updates the platform, and you must update your own application and the add-ons it uses within 14 days.
+    - Check: Your application and its add-ons are updated within 14 days
+    - Check: Whoever built it is contracted to keep it updated
+  - *Malware protection* → **Partly applies** (who: The provider, and sometimes your organisation too): {This} is {type}: {provider} is mainly responsible for malware protection, but you may also need to protect your own application, for example by scanning uploaded files.
+    - Check: Ask the provider what malware protection the platform has
+    - Check: Uploaded files are scanned, if it accepts uploads
+- `iaas` (category Cloud, service type IaaS):
+  - *Firewalls* → **Applies** (who: Both: your organisation and the provider): {This} is {type}: firewalls are shared with {provider}, and you set the firewall rules for your virtual machines, just as for your own network.
+    - Check: Each virtual machine's firewall rules have an approved reason
+    - Check: Admin access isn't open to the whole internet
+  - *Security update management* → **Applies** (who: Both: your organisation and the provider): {This} is {type}: updates are shared with {provider}, and you must update the operating systems and software on your virtual machines within 14 days.
+    - Check: Virtual machines are updated within 14 days
+    - Check: Their operating systems are still supported
+  - *Malware protection* → **Applies** (who: Both: your organisation and the provider): {This} is {type}: malware protection is shared with {provider}, and your virtual machines need it just like your own computers.
+    - Check: Malware protection is on in each virtual machine
+
+
+### Awareness games — `content/games/*.json`
+
+- ☐ Reviewed. Six games of 1–3 minutes. Our own wording; fictional companies and `.example` domains only (company tokens such as {{company.name}} and {{domain}} are filled in per company; {{domain.swap}}, {{domain.hyphen}} and {{domain.extra}} make lookalikes of the company name, always on .example). No real brands or banks. Items marked *beyond* go beyond the workshop handout.
+
+**G1 · Spot the hazards** (~3 min) — Like a health and safety walk: find the security problems hidden in one of your own areas.
+
+> Walk the area and inspect anything that looks out of place. For each thing you inspect, decide: is it a security problem, or is it fine? Some things are fine. Use the picture, or the list of places to inspect.
+
+- Takeaway: Security problems are often in plain sight. If you see one, sort it if it's safe to, and tell someone.
+- Answers: Security problem (This needs sorting or reporting) · Fine (Nothing wrong here)
+
+*Scene: office* — The {{zone:office.name}}, mid-afternoon.
+
+- **Problem** · Monitor by the window: A sticky note on the monitor frame: 'Accounts login – Spring2026!' — A password on a note can be read by anyone walking past, including visitors and cleaners. Use a password manager instead, and change that password. (AW-04a)
+- **Problem** · Empty desk with a computer: The screen is on and signed in to the finance system. Nobody has been at the desk for twenty minutes. — An unlocked, unattended computer lets anyone act as that person. Lock the screen (Windows key + L) whenever you step away. (AW-03)
+- **Problem** · Meeting table: A USB stick labelled 'Salaries 2026' lying on the table. — Found USB sticks can carry malware, and this one may hold personal data. Don't plug it in: hand it to IT or your manager. (AW-04a)
+- **Problem** · By the entrance: Someone you don't recognise, with no visitor badge, walking towards the finance desks on their own. — Visitors should sign in, wear a badge and be escorted. Politely ask if you can help, and take them back to reception. (*beyond the handout*)
+- **Problem** · Cupboard in the corner: The network cabinet door is wide open, with the key still in the lock. — The network kit controls everything connected to it. Keep the cabinet locked and the key somewhere safe. (*beyond the handout*)
+- **Problem** · Desk near the corridor: A courier is standing right behind someone, watching as they type a password. — Shoulder surfing is an easy way to learn a password. It's fine to ask people to step back while you sign in. (AW-03)
+- **Problem** · Printer: A printed list of customer names, addresses and phone numbers left in the printer tray since this morning. — Personal data left in a printer can be picked up by anyone. Collect printing straight away, and shred what you don't need. (AW-03)
+- **Problem** · Side door: The side door to the car park is propped open with a fire extinguisher. — A propped door lets anyone walk in unseen (and moves a fire extinguisher). Close it, and report it if it keeps happening. (*beyond the handout*)
+- **Problem** · Kitchen worktop: A work phone left unlocked next to the kettle, showing the email app. — An unlocked phone gives access to email and possibly MFA codes. Set a PIN and auto-lock, and keep it with you. (AW-04a)
+- Fine · Desk by the printer: The computer shows the lock screen. Its owner is at lunch. — Locked while its owner is away: exactly right. (AW-03)
+- Fine · Reception desk: A visitor wearing a badge, being shown round by the office manager. — Signed in, badged and escorted. Fine. (*beyond the handout*)
+- Fine · Bin by the door: A locked confidential waste bin for paper to be shredded. — Confidential waste going into a locked shredding bin. Good. (AW-03)
+
+*Scene: production* — The {{zone:production.name}}, during the day shift.
+
+- **Problem** · Machine control panel: A note taped to the control panel: 'Engineer login: admin / 1234'. — Anyone could use that login to change the machine's settings or programs. Remove the note, report it, and get the password changed. (AW-04b)
+- **Problem** · Workbench: A USB stick on the bench that nobody owns. Someone says they were going to use it to load a program. — Unknown USB sticks are a common way for malware to reach machines. Only use authorised, checked media for programs. (AW-04a)
+- **Problem** · Fire door: The fire exit is wedged open with a pallet to let air in. — An open fire door is a way in for anyone, and a safety problem. Close it and report it. (*beyond the handout*)
+- **Problem** · Main aisle: A person in a high-vis vest with no badge, taking photos of the machines. — Photos can show machine models, screens and passwords. Ask who they are and who they're with, and tell a supervisor. (*beyond the handout*)
+- **Problem** · Wall cabinet: The network switch cabinet is open. Cables hang out and an unknown device is plugged in. — An unknown device in the network cabinet could be listening or giving someone a way in. Don't unplug it yourself: report it to IT now. (*beyond the handout*)
+- **Problem** · Shop-floor computer: The work order computer is signed in as the supervisor, and the supervisor has gone home. — Everyone should use their own account, and sign out at the end of a shift. Otherwise nobody can tell who did what. (AW-03)
+- **Problem** · Beside the machine: A supplier's laptop plugged into the machine's network port, left running while the engineer is on a break. — Supplier connections should be supervised the whole time. Ask the engineer to unplug when they leave, and tell your supervisor. (AW-04c)
+- **Problem** · Control panel USB port: A personal phone charging from the machine's USB port. — Plugging personal devices into machines can bring in malware. Use a wall charger instead. (AW-04a)
+- **Problem** · Operator station: A visiting driver is standing behind the operator, watching the screen as they enter a code to unlock settings. — Codes for machine settings should be entered privately. Ask people to step back; visitors shouldn't be on the floor unescorted. (AW-04b)
+- Fine · Second machine panel: The panel is showing the operator screen, with settings locked behind a login. — Settings protected by a login. Fine. (AW-04b)
+- Fine · Machine at the far end: A supplier engineer with a visitor badge, working with the maintenance lead beside them. — Badged and supervised: this is how supplier work should look. (AW-04c)
+- Fine · Locked drawer: The approved USB sticks for loading programs, kept in a locked drawer with a sign-out sheet. — Authorised media, controlled and signed out. Good. (AW-04a)
+
+*Scene: stores* — The {{zone:stores.name}}, as the afternoon deliveries go out.
+
+- **Problem** · Delivery van in the yard: A dispatch tablet left on the van's dashboard, doors unlocked, nobody around. — A tablet left in an open van can be stolen in seconds, with access to orders and customer details. Keep it with you, and lock the van. (AW-04a)
+- **Problem** · Packing bench: A handheld scanner with no screen lock, signed in to the stock system. — Handhelds need a PIN and auto-lock, like any device that reaches business systems. (AW-04a)
+- **Problem** · Open bin by the hatch: Old delivery notes with customer names, addresses and phone numbers thrown in an open bin. — Personal data should go in the confidential waste, not an open bin. (AW-03)
+- **Problem** · Roller door: The loading door is fully open, and nobody is in the bay. — An open, unwatched loading door lets anyone walk in. Close it when the bay is empty. (*beyond the handout*)
+- **Problem** · Between the racks: A driver with no badge wandering between the racks, looking at labels. — Drivers should wait in the agreed area. Ask if you can help, and walk them back. (*beyond the handout*)
+- **Problem** · Label printing desk: A USB stick plugged into the label computer. Nobody knows whose it is. — Unknown media in a work computer is a risk. Remove it without opening it, and hand it to IT. (AW-04a)
+- **Problem** · Label computer screen: A note on the screen: 'Courier account – user dispatch, password dispatch1'. — A shared password on a note gives anyone access to the courier account. Remove it and get the password changed. (AW-04a)
+- **Problem** · Cupboard behind the desk: The network cabinet is unlocked, and boxes are stacked against its open door. — Keep network kit locked away. Report it if the cabinet can't be locked. (*beyond the handout*)
+- **Problem** · Goods-in counter: A driver leaning over the counter, watching the clerk type the stock system password. — Turn the screen away or ask people to step back while you sign in. (AW-03)
+- Fine · Charging rack: Handhelds locked in their charging rack, with screens locked. — Locked away and locked. Good. (AW-04a)
+- Fine · Waiting area: A signed-in driver with a visitor badge, waiting at the hatch. — Signed in and waiting where they should. Fine. (*beyond the handout*)
+- Fine · Locked bin by the office: A locked confidential waste bin. — Confidential waste locked away for shredding. Good. (AW-03)
+
+**G2 · Inbox sort** (~3 min) — Ten emails, texts and chat messages: safe, suspicious or report?
+
+> Sort each message. Safe: genuine and expected. Suspicious: something is off, so don't click or reply, and check it through a contact you already trust. Report: clearly an attack, or it asks for money, passwords or codes, so report it straight away. The red flags are shown after you answer.
+
+- Takeaway: Unexpected, urgent, unusual or secret? Stop, check through a contact you already trust, and report it.
+- Answers: Safe (Genuine and expected: deal with it normally) · Suspicious (Don't click or reply; check it through a trusted contact) · Report (An attack, or it asks for money, passwords or codes: report it now)
+
+- email from accounts@{{supplier:materialsSupplier.slug}}-billing.example · “Updated bank details – please action today”: Hello, we have changed banks. Please send this week's payment to the new account below today, or deliveries may be paused. Please keep this between us while our auditors finish. · flags: unexpected “we have changed banks”, urgent “today, or deliveries may be paused”, unusual “-billing.example”, secret “keep this between us” → **Report** — A change of bank details by email is a classic payment fraud. The address isn't the supplier's usual one. Never pay a new account without calling the supplier on a number you already have, and report it to your manager. (AW-02)
+- sms from Unknown number: Hi it's {{person:board.firstName}}. In a meeting, can't talk. Need you to buy six gift cards for a client today and text me the codes. I'll pay you back. Don't mention it to anyone yet. · flags: unusual “buy six gift cards”, urgent “today”, secret “Don't mention it to anyone”, unexpected “Unknown number” → **Report** — A boss asking for gift card codes by text from an unknown number is a scam. Check with them in person or on their usual number, and report it. (AW-02)
+- sms from SWIFTBOX: Swiftbox Parcels (fictional): your parcel could not be delivered. Pay the £1.45 redelivery fee at https://swiftbox-redeliver.example within 12 hours. · flags: unexpected “could not be delivered”, urgent “within 12 hours”, unusual “Pay the £1.45 redelivery fee” → **Suspicious** (also accepted: report) — Small 'redelivery fees' are a common way to collect card details. Don't click. If you are expecting a parcel, check on the courier's own site or app, typed in yourself. Reporting it is fine too. (AW-02)
+- email from IT Service Desk <it-support@{{domain.swap}}> · “Your password expires in 2 hours”: Your mailbox password expires in 2 hours. Keep your current password by signing in here: https://{{domain.swap}}/keep-password · flags: urgent “expires in 2 hours”, unusual “{{domain.swap}}”, unexpected “Keep your current password” → **Report** — Look closely at the address: it is a lookalike of your own domain. Fake sign-in pages steal passwords. Don't click; report it so IT can warn everyone. (AW-02)
+- email from orders@{{supplier:materialsSupplier.slug}}.example · “Order confirmation PO-4471”: Thanks for your order PO-4471, placed by your buyer on Monday. Delivery is booked for Thursday morning as usual. No action needed. → **Safe** — It comes from the supplier's usual address, matches an order you placed, and asks for nothing. That's what a genuine, expected message looks like. (AW-02)
+- chat from Team chat · a colleague on your shift: Can anyone swap my Friday late shift for Monday early? Ask the shift supervisor if it's OK first. → **Safe** — An ordinary request in your own team chat that asks for nothing sensitive and follows the usual process. (AW-02)
+- sms from Sign-in code: Your sign-in code is 482 913. If you didn't request this, someone may be trying to sign in to your account. · flags: unexpected “If you didn't request this” → **Report** — A code you didn't ask for can mean someone has your password. Never share the code, change your password, and report it. (AW-05)
+- chat from IT Support (new contact): Hi, we're fixing your account. You'll get a 6-digit code by text in a moment, please send it to me here so I can finish. Quick as you can please. · flags: unusual “please send it to me here”, urgent “Quick as you can”, unexpected “new contact” → **Report** — Real IT staff never ask for your sign-in codes. Someone asking for one is trying to get into your account. Report it. (AW-02)
+- email from news@{{domain}} · “Staff news: summer barbecue”: The summer barbecue is on the 14th in the yard. Details are on the noticeboard by reception. No reply needed. → **Safe** — Your organisation's own address, expected news, and nothing to click or pay. (AW-02)
+- email from j.carter@carter-projects.example · “Drawings for review”: Please review the attached drawings for our new project before Friday. Open them here: https://files-share.example/view?doc=8817 · flags: unexpected “Drawings for review”, unusual “files-share.example” → **Suspicious** (also accepted: report) — An unexpected file link from someone you don't know could be harmless, or a trap. Don't click; check with the customer through contact details you already have. Reporting it is fine too. (AW-02)
+
+**G3 · Link check** (~2 min) — Genuine or lookalike? Read web addresses and senders before you click.
+
+> Each card shows a web address or a sender, and where you saw it. Decide whether it's genuine or a lookalike. Read it from the right: the real site is the part just before the first single slash. Never click a link to 'test' it.
+
+- Takeaway: Read the address before you click, and never click to test. If in doubt, type the address you know yourself.
+- Answers: Genuine (The real organisation's address) · Lookalike (Made to look real, but isn't)
+
+- The staff portal link on your organisation's intranet page: `https://portal.{{domain}}/timesheets` (tells: {{domain}}) → **Genuine** — The site is your own domain; 'portal.' in front is just a part of it. Genuine. (AW-02)
+- A 'shared document' email: `https://{{domain.swap}}/shared/quote.pdf` (tells: {{domain.swap}}) → **Lookalike** — One letter has been swapped to look like your own name. Easy to miss when you're busy: slow down and read every letter. (AW-02)
+- An email asking you to confirm your details: `https://{{domain.hyphen}}/confirm` (tells: {{domain.hyphen}}) → **Lookalike** — A hyphen has been added or removed. It's a different address, owned by someone else. (AW-02)
+- A text saying your account is locked: `https://{{domain}}.account-check.example/unlock` (tells: account-check.example) → **Lookalike** — Your name appears at the start, but the real site is the part just before the first single slash: account-check.example. Your name is only a decoy at the front. (AW-02)
+- An invoice email: `https://{{domain.extra}}/invoice/2291` (tells: {{domain.extra}}) → **Lookalike** — An extra word like '-payments' or '-secure' makes a new address that anyone could register. Check against the address you already know. (AW-02)
+- Your usual ordering link, saved in your bookmarks: `https://orders.{{supplier:materialsSupplier.slug}}.example/account` (tells: {{supplier:materialsSupplier.slug}}.example) → **Genuine** — Your own bookmark to the supplier's usual address. Using a saved bookmark is safer than clicking links in messages. (AW-02)
+- The sender of an urgent payment request: `{{person:board.name}} <{{person:board.firstName}}.office@quickmail.example>` (tells: quickmail.example) → **Lookalike** — The display name can say anything. The address behind it is a free mailbox, not your organisation's. Check with the person directly. (AW-02)
+- The sender of this week's rota, which you were expecting: `Rota <rota@{{domain}}>` (tells: {{domain}}) → **Genuine** — Your own domain, and a message you were expecting. Genuine. (AW-02)
+- A short link in a text from an unknown number: `https://go.example/x7Yq2` (tells: go.example/x7Yq2) → **Lookalike** — A short link hides where it really goes, and the sender is unknown. Treat it as a lookalike: don't click it to find out. (AW-02)
+- A message from your IT supplier about tonight's planned maintenance, sent from their usual address: `support@{{supplier:itProvider.slug}}.example` (tells: {{supplier:itProvider.slug}}.example) → **Genuine** — Your IT supplier's usual address, about work that was planned. Still, if they ask for passwords or remote access, check by phone first. (AW-04c)
+
+**G4 · Patch rush** (~3 min) — Schedule this week's updates so the high-risk ones are in within 14 days, without stopping production.
+
+> Updates have arrived. Put each one into a maintenance window. Updates marked high or critical must be installed within 14 days of their release (days since release plus the day of the window). Each window only has room for so many. Avoid stopping the line unless there is no other way.
+
+- Takeaway: High-risk and critical updates go in within 14 days of release. Plan the windows ahead, so security and production both win.
+
+- Window: Tonight, after the late shift (day 1) (day 1, room for 2)
+- Window: Saturday maintenance (day 4) (day 4, room for 3)
+- Window: Monthly shutdown (day 21) (day 21, room for 6)
+- Window: Right now (stops production) (day 0, room for 8, stops production)
+- Operating system security update · {{asset:IT.name}} · critical, 12 days since release — Released 12 days ago, so it must be in by day 2: only tonight works without stopping the line. (CE-03-SU)
+- Laptop operating system security update · Office laptops · critical, 13 days since release — Released 13 days ago, so day 1 is the last chance: tonight. (CE-03-SU)
+- Router firmware fix · {{asset:Network.name}} · high, 3 days since release — Released 3 days ago: anything up to day 11. Saturday is the natural choice; the monthly shutdown (day 21) is too late. (CE-03-SU)
+- Web browser security update · All computers · critical, 1 days since release — Released yesterday: in by day 13. Saturday works; browsers often update themselves too. (CE-03-SU)
+- Office software security update · Office computers · high, 10 days since release — Released 10 days ago: it must be in by day 4. Saturday just makes it. (CE-03-SU)
+- PDF reader update · Office computers · medium, 5 days since release — Medium: not covered by the 14-day rule, so the monthly shutdown is fine. Keep the early windows free for the urgent ones. (CE-03-SU)
+- Design software feature update · Design computers · low, 2 days since release — Low: plan it for the monthly shutdown. Turning on automatic updates means fewer to schedule by hand. (CE-03-SU)
+- Label printer firmware · Label printers · medium, 2 days since release — Medium: the monthly shutdown is fine. (CE-03-SU)
+
+**G5 · Remote access desk** (~3 min) — Supplier access requests: approve, query or refuse? Before, during and after the work.
+
+> You're on the desk that handles supplier remote access. For each request, ask four questions: is it the right person? Is it expected? Will it be supervised? Will access be closed afterwards? Then approve, query or refuse.
+
+- Takeaway: Right person, expected, supervised, closed afterwards: if any answer is 'no' or 'not sure', query it before access is given.
+- Answers: Approve (All four checks are fine) · Query (Something needs checking first) · Refuse (It shouldn't happen at all)
+
+- before · {{supplier:machineVendor.name}}, the engineer you booked last week: Remote session at 10:00 today for the planned software update on the machine controller. (Booked in the maintenance diary; Engineer's name matches the booking; The maintenance lead will watch the session; Access will be switched off at the end) → **Approve** — Booked, the right person, supervised and closed afterwards: all four checks pass. (AW-04c)
+- before · A caller who says they're from {{supplier:machineVendor.name}}: Says your machine has reported a fault and needs remote access now to stop it breaking down. (No fault has been seen on site; The caller's name isn't one you know; They want the access code read out over the phone) → **Refuse** — Unexpected, unknown person, urgent pressure, and asking for a code over the phone. Refuse, then call the supplier back on the number you already have to check. (AW-04c)
+- before · {{supplier:itProvider.name}}: A planned update tonight, but a different engineer from usual will connect. (The work is in the plan; You don't recognise the engineer's name; Nobody has been named to supervise) → **Query** — The work is expected, but check the new engineer's identity with the supplier, and arrange for someone to supervise before access is given. (AW-04c)
+- before · {{supplier:machineVendor.name}}: Asks for their remote access to be left on permanently 'to save time'. (No end date; No supervision; Nobody would know when they connect) → **Refuse** — Always-on access with no supervision is a door anyone could use. Access should be switched on only when needed, and closed afterwards. (AW-04c)
+- during · The supplier engineer, in the middle of a supervised session: While connected, asks to 'quickly look at' another machine that wasn't part of the booked job. (The other machine wasn't in the booking; Its owner hasn't been asked) → **Query** — Not part of the agreed work. Pause and check with the machine's owner before letting them reach anything else. (AW-04c)
+- during · The supplier engineer, during the session: Wants to copy a large file off the machine 'for analysis'. (The file is the production programs for a customer's parts; Nobody agreed this in advance) → **Query** — Customer designs and production programs are valuable. Ask what the file is for and get your manager's agreement before anything leaves site. (AW-04b)
+- during · Your maintenance lead, who is supervising a session: Needs to leave for a meeting and asks if the engineer can carry on alone for an hour. (The session is still open; Nobody else is available to watch) → **Refuse** — An unsupervised session is exactly what the checks are there to stop. Pause the session until someone can watch it. (AW-04c)
+- after · The supplier engineer, at the end of the job: Asks you to leave the connection open overnight in case they need to check something tomorrow. (The job is finished; Nothing is booked for tomorrow) → **Refuse** — Close access when the job is done. If they need to come back tomorrow, book it and open it again then. (AW-04c)
+- after · Your IT lead: Wants to check yesterday's remote session log and record what was changed on the machine. (The session is closed; The record goes in the maintenance diary) → **Approve** — Checking what was done and writing it down is good practice. It helps spot anything unexpected and recover if a change goes wrong. (AW-05)
+- after · A supplier: Asks you to keep the shared login they used, so the next engineer can use the same one. (Several engineers would share one login; Nobody could tell who connected) → **Refuse** — Shared logins mean you can't tell who did what. Each engineer should have their own account, removed when no longer needed. (AW-04c)
+
+**G6 · Three random words** (~2 min) — Strong or weak? Then build a passphrase the NCSC way. Nothing you type is stored.
+
+> First, decide whether each password is strong or weak. Then build your own passphrase from three random words. Nothing you type is saved or sent anywhere, and you should never use the example as a real password.
+
+- Takeaway: Three random words make a password that is long, hard to guess and easy to remember. Use a different one for each important account, and a password manager to keep track.
+- Answers: Strong (Long and hard to guess) · Weak (Short, common, or easy to guess)
+
+- `{{company.name}}2026!` → **Weak** — The organisation's name and the year are among the first things anyone would try. The symbol doesn't help much. (*beyond the handout*)
+- `Password123` → **Weak** — One of the most common passwords in the world. (*beyond the handout*)
+- `kettlelanternorbit` → **Strong** — Three unrelated words: long, hard to guess, and easy to remember. (*beyond the handout*)
+- `Biscuit2019` → **Weak** — A pet's name and a year can often be found on social media. (*beyond the handout*)
+- `fishandchips` → **Weak** — The words go together in a common phrase, so they're easy to guess. Pick words that have nothing to do with each other. (*beyond the handout*)
+- `Pebble Violin Tractor` → **Strong** — Three random words. Capitals and spaces are fine; the length and randomness are what matter. (*beyond the handout*)
+- `qwerty12345` → **Weak** — A keyboard pattern: one of the first things tried. (*beyond the handout*)
+- `Tg7#` → **Weak** — Random, but far too short. Length matters most. (*beyond the handout*)
+- Builder: Pick three words that have nothing to do with each other or with you. Type them below, or think of them and just check the tips. What you type stays on this screen only. Obvious words flagged: password, {{company.slug}}, {{company.name}}, qwerty, letmein, welcome, admin, summer, winter, spring, autumn, monday, friday, football, london, yorkshire, red, green, blue. Minimum 12 letters. Tips: Use words that don't go together and aren't about you, your family, pets or work. Make it different for each important account, starting with your email. Save it in a password manager or your browser rather than writing it on a note. Turn on two-step verification wherever it is offered.
+
 ### Official resources — `content/resources.json` (SPEC §19.4)
 
 - ☐ Reviewed (URLs checked by `node scripts/dev/check-resources.mjs`)
 
 **Get started**
 
-- Cyber Action Toolkit (NCSC, checked 2026-11-28) — Free, tailored cyber security actions for small organisations, a few at a time. · <https://cybertoolkit.service.ncsc.gov.uk/> · shown at: report:findings, report:plan, control:secureConfiguration, control:userAccessControl
+- Cyber Action Toolkit (NCSC, checked 2026-11-28) — Free, tailored cyber security actions for small organisations, a few at a time. · <https://cybertoolkit.service.ncsc.gov.uk/> · shown at: report:findings, report:plan, control:secureConfiguration, control:userAccessControl, scenario:A12
 - Cyber Essentials overview (NCSC, checked 2026-11-28) — What Cyber Essentials and Cyber Essentials Plus are, and how certification works. · <https://www.ncsc.gov.uk/cyberessentials/overview> · shown at: report:scope
-- Small Business Guide (now the Small organisations guide) (NCSC, checked 2026-11-28) — Low-cost steps to protect a small organisation: backups, malware, devices, passwords and phishing. · <https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security> · shown at: report:awareness, scenario:A3, scenario:A5, control:malwareProtection
+- Small Business Guide (now the Small organisations guide) (NCSC, checked 2026-11-28) — Low-cost steps to protect a small organisation: backups, malware, devices, passwords and phishing. · <https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security> · shown at: report:awareness, scenario:A3, scenario:A5, control:malwareProtection, scenario:A10, scenario:A11, scenario:A12, scenario:A13, scenario:A14, scenario:A15
 
 **Check yourself**
 
@@ -1033,7 +2181,7 @@ Automatic-fail topics (matched by section and keywords; the booklet numbers only
 
 **Train staff**
 
-- Staying Safe Online: Top Tips for Staff (NCSC, checked 2026-11-28) — Free, short e-learning for all staff on phishing, passwords, devices and reporting. · <https://www.ncsc.gov.uk/blog-post/ncsc-cyber-security-training-for-staff-now-available> · shown at: report:awareness, scenario:A2, scenario:A3
+- Staying Safe Online: Top Tips for Staff (NCSC, checked 2026-11-28) — Free, short e-learning for all staff on phishing, passwords, devices and reporting. · <https://www.ncsc.gov.uk/blog-post/ncsc-cyber-security-training-for-staff-now-available> · shown at: report:awareness, scenario:A2, scenario:A3, scenario:A7, scenario:A8, scenario:A10, scenario:A11, scenario:A15, scenario:A16
 
 **Practise**
 
@@ -1047,8 +2195,10 @@ Automatic-fail topics (matched by section and keywords; the booklet numbers only
 
 **Report it**
 
-- Report a cyber incident to the NCSC (NCSC, checked 2026-11-28) — Report a cyber incident affecting your organisation and get help. · <https://report.ncsc.gov.uk/> · shown at: scenario:A2, scenario:A5, scenario:A6
-- Forward suspicious emails to report@phishing.gov.uk (NCSC, checked 2026-11-28) — Forward a suspicious email as it is; the NCSC can take down scam sites it links to. · <mailto:report@phishing.gov.uk> · shown at: scenario:A1
-- Action Fraud (Action Fraud, checked 2026-11-28) — The UK's national reporting centre for fraud and cyber crime (England, Wales and Northern Ireland). · <https://www.actionfraud.police.uk/> · shown at: scenario:A1
+- Report a cyber incident to the NCSC (NCSC, checked 2026-11-28) — Report a cyber incident affecting your organisation and get help. · <https://report.ncsc.gov.uk/> · shown at: scenario:A2, scenario:A5, scenario:A6, scenario:A13, scenario:A14
+- Forward suspicious emails to report@phishing.gov.uk (NCSC, checked 2026-11-28) — Forward a suspicious email as it is; the NCSC can take down scam sites it links to. · <mailto:report@phishing.gov.uk> · shown at: scenario:A1, scenario:A7, scenario:A9, scenario:A16
+- Action Fraud (Action Fraud, checked 2026-11-28) — The UK's national reporting centre for fraud and cyber crime (England, Wales and Northern Ireland). · <https://www.actionfraud.police.uk/> · shown at: scenario:A1, scenario:A8, scenario:A9
 - Cyber Incident Signposting Service (GOV.UK, checked 2026-11-28) — Answers a few questions and tells you which organisations to report an incident to. · <https://www.gov.uk/report-cyber> · shown at: scenario:A4, scenario:A6
+- Report a personal data breach (UK GDPR) (ICO, checked 2026-12-01) — Personal data breaches that pose a risk to people must be reported to the ICO, where feasible within 72 hours. Includes a self-assessment to help you decide. · <https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/> · shown at: scenario:A13, scenario:A14, scenario:A15
+- 72 hours: how to respond to a personal data breach (ICO, checked 2026-12-01) — A step-by-step guide for small businesses on what to do in the first 72 hours after a personal data breach. · <https://ico.org.uk/for-organisations/sme-web-hub/72-hours-how-to-respond-to-a-personal-data-breach> · shown at: scenario:A13, scenario:A14, scenario:A15
 <!-- scenarios:end -->

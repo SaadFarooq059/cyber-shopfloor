@@ -17,6 +17,8 @@ async function runAssessment(page: Page) {
 }
 
 test('Module C: C1 feedback, C2 judgements, and a sample-only fix loses the certificate at the retest', async ({ page }) => {
+  // The whole module end to end, with the 3D scene re-rendering at every step: allow more than the default 30 s.
+  test.slow();
   const errors = trackErrors(page);
   await freshStart(page);
 
@@ -64,7 +66,9 @@ test('Module C results follow Module B: fixing the MFA finding makes CEP-04 pass
   await page.getByRole('button', { name: /Cloud & Remote Working/ }).click();
   await page.getByRole('radio', { name: /Enforce MFA for every user account/ }).first().check();
   await page.goto('/plus/assessment/');
-  await page.getByRole('button', { name: 'Let the assessor pick the sample' }).click();
+  // A sample code whose sample includes the email service (MFA is checked on the sampled cloud services).
+  await page.getByLabel('Replay a sample code').fill('000001');
+  await page.getByRole('button', { name: 'Use this code' }).click();
   await page.getByRole('group', { name: 'Tests' }).getByRole('button', { name: /CEP-04/ }).click();
   const m365 = page.locator('#main fieldset').filter({ hasText: 'Email & office suite (cloud)' });
   await expect(m365.getByText('Normal account')).toBeVisible();
@@ -75,9 +79,10 @@ test('a Module C step runs in a facilitator playlist from the keyboard', async (
   test.skip(info.project.name !== 'projector-1280', 'projector check');
   await freshStart(page);
   await page.goto('/facilitator/');
+  await page.getByRole('button', { name: /^All 16 scenarios/ }).click();
   // Add C1 first: an empty playlist falls back to every scenario.
   await page.getByRole('checkbox', { name: /^C1/ }).check();
-  for (const id of ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']) await page.getByRole('checkbox', { name: new RegExp(`^${id}`) }).uncheck();
+  for (let i = 1; i <= 16; i++) await page.getByRole('checkbox', { name: new RegExp(`^A${i} `) }).uncheck();
   await expect(page.getByRole('heading', { name: /Playlist \(1\)/ })).toBeVisible();
   await page.getByRole('button', { name: 'Start session' }).click();
   await expect(page.getByRole('toolbar', { name: 'Presenter controls' })).toContainText('Step 1 of 1');

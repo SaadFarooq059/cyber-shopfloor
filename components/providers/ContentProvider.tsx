@@ -4,6 +4,9 @@ import { createContext, useContext, useEffect, useMemo } from 'react';
 import type { ClientContent } from '@/lib/content/load';
 import type { OwnContent } from '@/lib/schema/own';
 import type { DanzellContent } from '@/lib/schema/danzell';
+import type { CeApplicability } from '@/lib/schema/ce';
+import type { Game } from '@/lib/schema/games';
+import type { ReadinessQuestionRef } from '@/lib/ce/status';
 import type { Company } from '@/lib/schema/company';
 import type { Scenario } from '@/lib/schema/scenario';
 import { emptyCompanyProgress } from '@/lib/engine/shapes';
@@ -43,6 +46,24 @@ export function OwnContentProvider({ own, danzell, children }: { own: OwnContent
   const value = useMemo(() => ({ own, danzell }), [own, danzell]);
   return <OwnContentContext.Provider value={value}>{children}</OwnContentContext.Provider>;
 }
+
+export type CeRules = { rules: CeApplicability; questions: ReadinessQuestionRef[] };
+const CeContext = createContext<CeRules | null>(null);
+
+/** "Which Cyber Essentials controls apply?" rules, provided by the routes that use them (WithCeRules). */
+export function CeRulesProvider({ rules, questions, children }: CeRules & { children: React.ReactNode }) {
+  const value = useMemo(() => ({ rules, questions }), [rules, questions]);
+  return <CeContext.Provider value={value}>{children}</CeContext.Provider>;
+}
+/** Null on routes without the rules: the controls section and layer are simply not shown. */
+export const useCeRules = (): CeRules | null => useContext(CeContext);
+
+const GamesContext = createContext<Game[]>([]);
+/** Awareness games, provided by the routes that use them (WithGames). Empty elsewhere. */
+export function GamesProvider({ games, children }: { games: Game[]; children: React.ReactNode }) {
+  return <GamesContext.Provider value={games}>{children}</GamesContext.Provider>;
+}
+export const useGames = (): Game[] => useContext(GamesContext);
 
 function useExtras() {
   const c = useContext(OwnContentContext);

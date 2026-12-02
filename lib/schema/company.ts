@@ -10,6 +10,7 @@ import {
   ZoneType,
   checkUnique,
 } from './common';
+import { AssetCeSchema } from './ce';
 
 const Percent = z.number().min(0).max(100);
 
@@ -62,6 +63,8 @@ export const AssetSchema = z.object({
   scopeHint: ScopeHint,
   scopeRationale: Text,
   findings: z.array(FindingSchema),
+  /** Optional: cloud service type and any Cyber Essentials control answered differently for this asset (content/ce-applicability.json). */
+  ce: AssetCeSchema.optional(),
 });
 
 export const PersonSchema = z.object({
@@ -96,7 +99,9 @@ export const DataAssetSchema = z.object({
 
 const FindingKeyRef = z.string().regex(/^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/, 'finding must look like "assetId/findingId"');
 export const PlusResult = z.enum(['pass', 'fail']);
-const Check = { finding: FindingKeyRef.optional(), defaultResult: PlusResult.optional() };
+/** How many of a device type's units carry the weakness when the check fails (default: about half for patching and malware, all for separation). */
+const Check = { finding: FindingKeyRef.optional(), defaultResult: PlusResult.optional(), affectedUnits: z.number().int().min(1).max(50).optional() };
+export const PLUS_DEVICE_KINDS = ['desktop', 'laptop', 'tablet', 'handheld', 'phone', 'server'] as const;
 
 /** CEP-01: something reachable from the internet, as an external scan sees it. */
 export const PlusServiceSchema = z.object({
@@ -128,6 +133,9 @@ export const PlusDeviceSchema = z.object({
   id: Id,
   assetId: Id,
   units: z.number().int().min(1).max(50),
+  /** For grouping the sample by type and operating system; worked out from the name when missing. */
+  kind: z.enum(PLUS_DEVICE_KINDS).optional(),
+  os: Text.optional(),
   patching: z.object({ ...Check, updates: z.array(PlusUpdateSchema).min(1) }),
   malware: z.object({ ...Check, emailOnFail: MalwareOutcome, browserOnFail: MalwareOutcome }),
   separation: z.object({ ...Check, task: Text, seenPass: Text, seenFail: Text }),

@@ -6,7 +6,7 @@
  * written in the log under the picture and announced to screen readers as it happens.
  */
 import dynamic from 'next/dynamic';
-import { Component, memo, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Component, memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Company } from '@/lib/schema/company';
 import type { AssetStatus } from '@/lib/engine/progress';
 import type { FactoryLayout } from '@/lib/factory/layout';
@@ -15,6 +15,8 @@ import { useFxTimeline } from '@/lib/fx/useFxTimeline';
 import { usePrefersReducedMotion, useResolvedTheme, useWebGL } from '@/lib/client/env';
 import { IsoFactory } from '@/components/factory/IsoFactory';
 import { setFxBusy } from '@/lib/client/fxBusy';
+import { useFullScreenControl } from '@/components/ui/FullScreen';
+import type { Selection } from '@/components/factory/types';
 
 // Memoised: the log under the picture changes often, and the 3D scene must not re-render with it.
 const FxCanvas = memo(dynamic(() => import('./FxCanvas'), { ssr: false }));
@@ -53,6 +55,9 @@ export function FxStage({
   logLines = 3,
   onLatest,
   id,
+  interactiveInFullScreen = false,
+  selectedAsset = null,
+  onSelectAsset,
 }: {
   company: Company;
   layout: FactoryLayout;
@@ -78,7 +83,19 @@ export function FxStage({
   /** Reports the latest effect text (e.g. to repeat it next to the choices on phones). */
   onLatest?: (text: string) => void;
   id?: string;
+  /**
+   * In full screen the picture becomes a 3D view you can use, as on the factory page: drag to turn, wheel or pinch to
+   * zoom, arrow keys, and click a device to select it. (On the page it stays a still picture, so the wheel scrolls
+   * the page.)
+   */
+  interactiveInFullScreen?: boolean;
+  selectedAsset?: string | null;
+  onSelectAsset?: (assetId: string | null) => void;
 }) {
+  const fs = useFullScreenControl();
+  const interactive = interactiveInFullScreen && !!fs?.mode;
+  const selection = useMemo<Selection | null>(() => (interactive && selectedAsset ? { kind: 'asset', id: selectedAsset } : null), [interactive, selectedAsset]);
+  const onSelect = useCallback((s: Selection | null) => onSelectAsset?.(s?.kind === 'asset' ? s.id : null), [onSelectAsset]);
   const webgl = useWebGL();
   const theme = useResolvedTheme() ?? 'light';
   const reducedMotion = usePrefersReducedMotion();
@@ -135,7 +152,7 @@ export function FxStage({
   const live3d = webgl && ready && !failed;
   return (
     <figure className="m-0 scroll-mt-16" id={id}>
-      <div role="img" aria-label={label} className={`overflow-hidden bg-[var(--bg)] ${className}`} data-testid="fx-stage" data-busy={busy ? '1' : '0'}>
+      <div role={interactive ? 'group' : 'img'} aria-label={label} className={`overflow-hidden bg-[var(--bg)] ${className}`} data-testid="fx-stage" data-busy={busy ? '1' : '0'} data-interactive={interactive ? '1' : undefined}>
         {!live3d && (
           <div aria-hidden="true" className="absolute inset-0">
             <IsoFactory company={company} statuses={statuses} theme={theme} className="h-full w-full p-3" />
@@ -147,8 +164,8 @@ export function FxStage({
               company={company}
               layout={layout}
               statuses={statuses}
-              selection={null}
-              onSelect={NOOP}
+              selection={selection}
+              onSelect={interactive ? onSelect : NOOP}
               focusZoneId={focusZoneId}
               focusBox={view.focus}
               cameraToken={0}
@@ -156,7 +173,7 @@ export function FxStage({
               theme={theme}
               highlight={highlight}
               assessorAt={assessorAt}
-              interactive={false}
+              interactive={interactive}
               life={false}
               machineAt={machines}
               isolated={view.isolated}

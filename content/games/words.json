@@ -1,0 +1,82 @@
+{
+  "id": "G6",
+  "kind": "words",
+  "title": "Three random words",
+  "summary": "Strong or weak? Then build a passphrase the NCSC way. Nothing you type is stored.",
+  "minutes": 2,
+  "intro": "First, decide whether each password is strong or weak. Then build your own passphrase from three random words. Nothing you type is saved or sent anywhere, and you should never use the example as a real password.",
+  "takeaway": "Three random words make a password that is long, hard to guess and easy to remember. Use a different one for each important account, and a password manager to keep track.",
+  "options": [
+    { "id": "strong", "label": "Strong", "hint": "Long and hard to guess", "key": "1" },
+    { "id": "weak", "label": "Weak", "hint": "Short, common, or easy to guess", "key": "2" }
+  ],
+  "items": [
+    {
+      "id": "company-year",
+      "ref": "beyond",
+      "candidate": "{{company.name}}2026!",
+      "answer": "weak",
+      "explanation": "The organisation's name and the year are among the first things anyone would try. The symbol doesn't help much."
+    },
+    {
+      "id": "password123",
+      "ref": "beyond",
+      "candidate": "Password123",
+      "answer": "weak",
+      "explanation": "One of the most common passwords in the world."
+    },
+    {
+      "id": "random-three",
+      "ref": "beyond",
+      "candidate": "kettlelanternorbit",
+      "answer": "strong",
+      "explanation": "Three unrelated words: long, hard to guess, and easy to remember."
+    },
+    {
+      "id": "pet-name",
+      "ref": "beyond",
+      "candidate": "Biscuit2019",
+      "answer": "weak",
+      "explanation": "A pet's name and a year can often be found on social media."
+    },
+    {
+      "id": "related-words",
+      "ref": "beyond",
+      "candidate": "fishandchips",
+      "answer": "weak",
+      "explanation": "The words go together in a common phrase, so they're easy to guess. Pick words that have nothing to do with each other."
+    },
+    {
+      "id": "random-three-2",
+      "ref": "beyond",
+      "candidate": "Pebble Violin Tractor",
+      "answer": "strong",
+      "explanation": "Three random words. Capitals and spaces are fine; the length and randomness are what matter."
+    },
+    {
+      "id": "keyboard",
+      "ref": "beyond",
+      "candidate": "qwerty12345",
+      "answer": "weak",
+      "explanation": "A keyboard pattern: one of the first things tried."
+    },
+    {
+      "id": "short-random",
+      "ref": "beyond",
+      "candidate": "Tg7#",
+      "answer": "weak",
+      "explanation": "Random, but far too short. Length matters most."
+    }
+  ],
+  "builder": {
+    "intro": "Pick three words that have nothing to do with each other or with you. Type them below, or think of them and just check the tips. What you type stays on this screen only.",
+    "obvious": ["password", "{{company.slug}}", "{{company.name}}", "qwerty", "letmein", "welcome", "admin", "summer", "winter", "spring", "autumn", "monday", "friday", "football", "london", "yorkshire", "red", "green", "blue"],
+    "minLength": 12,
+    "tips": [
+      "Use words that don't go together and aren't about you, your family, pets or work.",
+      "Make it different for each important account, starting with your email.",
+      "Save it in a password manager or your browser rather than writing it on a note.",
+      "Turn on two-step verification wherever it is offered."
+    ]
+  }
+}

@@ -1,11 +1,29 @@
 {
   "groups": [
-    { "id": "start", "title": "Get started" },
-    { "id": "check", "title": "Check yourself" },
-    { "id": "train", "title": "Train staff" },
-    { "id": "practise", "title": "Practise" },
-    { "id": "certify", "title": "Certification" },
-    { "id": "report", "title": "Report it" }
+    {
+      "id": "start",
+      "title": "Get started"
+    },
+    {
+      "id": "check",
+      "title": "Check yourself"
+    },
+    {
+      "id": "train",
+      "title": "Train staff"
+    },
+    {
+      "id": "practise",
+      "title": "Practise"
+    },
+    {
+      "id": "certify",
+      "title": "Certification"
+    },
+    {
+      "id": "report",
+      "title": "Report it"
+    }
   ],
   "resources": [
     {
@@ -16,7 +34,13 @@
       "url": "https://cybertoolkit.service.ncsc.gov.uk/",
       "summary": "Free, tailored cyber security actions for small organisations, a few at a time.",
       "lastChecked": "2026-11-28",
-      "contexts": ["report:findings", "report:plan", "control:secureConfiguration", "control:userAccessControl"]
+      "contexts": [
+        "report:findings",
+        "report:plan",
+        "control:secureConfiguration",
+        "control:userAccessControl",
+        "scenario:A12"
+      ]
     },
     {
       "id": "ce-overview",
@@ -26,7 +50,9 @@
       "url": "https://www.ncsc.gov.uk/cyberessentials/overview",
       "summary": "What Cyber Essentials and Cyber Essentials Plus are, and how certification works.",
       "lastChecked": "2026-11-28",
-      "contexts": ["report:scope"]
+      "contexts": [
+        "report:scope"
+      ]
     },
     {
       "id": "small-orgs-guide",
@@ -36,7 +62,18 @@
       "url": "https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security",
       "summary": "Low-cost steps to protect a small organisation: backups, malware, devices, passwords and phishing.",
       "lastChecked": "2026-11-28",
-      "contexts": ["report:awareness", "scenario:A3", "scenario:A5", "control:malwareProtection"]
+      "contexts": [
+        "report:awareness",
+        "scenario:A3",
+        "scenario:A5",
+        "control:malwareProtection",
+        "scenario:A10",
+        "scenario:A11",
+        "scenario:A12",
+        "scenario:A13",
+        "scenario:A14",
+        "scenario:A15"
+      ]
     },
     {
       "id": "check-your-cyber",
@@ -46,7 +83,11 @@
       "url": "https://checkcybersecurity.service.ncsc.gov.uk/",
       "summary": "Free online checks of your website, email security and internet-facing services.",
       "lastChecked": "2026-11-28",
-      "contexts": ["report:plan", "control:firewalls", "plus:CEP-01"]
+      "contexts": [
+        "report:plan",
+        "control:firewalls",
+        "plus:CEP-01"
+      ]
     },
     {
       "id": "early-warning",
@@ -56,7 +97,9 @@
       "url": "https://www.ncsc.gov.uk/section/active-cyber-defence/early-warning",
       "summary": "Free alerts if your organisation's networks show signs of attack or vulnerable services.",
       "lastChecked": "2026-11-28",
-      "contexts": ["control:securityUpdates"]
+      "contexts": [
+        "control:securityUpdates"
+      ]
     },
     {
       "id": "staff-training",
@@ -66,7 +109,17 @@
       "url": "https://www.ncsc.gov.uk/blog-post/ncsc-cyber-security-training-for-staff-now-available",
       "summary": "Free, short e-learning for all staff on phishing, passwords, devices and reporting.",
       "lastChecked": "2026-11-28",
-      "contexts": ["report:awareness", "scenario:A2", "scenario:A3"]
+      "contexts": [
+        "report:awareness",
+        "scenario:A2",
+        "scenario:A3",
+        "scenario:A7",
+        "scenario:A8",
+        "scenario:A10",
+        "scenario:A11",
+        "scenario:A15",
+        "scenario:A16"
+      ]
     },
     {
       "id": "exercise-in-a-box",
@@ -76,7 +129,10 @@
       "url": "https://www.ncsc.gov.uk/section/exercise-in-a-box/overview",
       "summary": "Free exercises to practise your response to a cyber attack, in your own time.",
       "lastChecked": "2026-11-28",
-      "contexts": ["scenario:A4", "scenario:A6"]
+      "contexts": [
+        "scenario:A4",
+        "scenario:A6"
+      ]
     },
     {
       "id": "iasme-danzell",
@@ -86,7 +142,9 @@
       "url": "https://iasme.co.uk/cyber-essentials/preview-the-self-assessment-questions-for-cyber-essentials/",
       "summary": "Download the official Cyber Essentials questions (Danzell, from 27 April 2026) as PDF or Excel.",
       "lastChecked": "2026-11-28",
-      "contexts": ["report:danzell"]
+      "contexts": [
+        "report:danzell"
+      ]
     },
     {
       "id": "ce-requirements",
@@ -96,7 +154,20 @@
       "url": "https://www.ncsc.gov.uk/files/cyber-essentials-requirements-for-it-infrastructure-v3-3.pdf",
       "summary": "The technical requirements behind every question: scope and the five controls (PDF).",
       "lastChecked": "2026-11-28",
-      "contexts": ["report:scope", "report:findings", "report:danzell", "control:firewalls", "control:secureConfiguration", "control:securityUpdates", "control:userAccessControl", "control:malwareProtection", "plus:CEP-02", "plus:CEP-03", "plus:CEP-04", "plus:CEP-05"]
+      "contexts": [
+        "report:scope",
+        "report:findings",
+        "report:danzell",
+        "control:firewalls",
+        "control:secureConfiguration",
+        "control:securityUpdates",
+        "control:userAccessControl",
+        "control:malwareProtection",
+        "plus:CEP-02",
+        "plus:CEP-03",
+        "plus:CEP-04",
+        "plus:CEP-05"
+      ]
     },
     {
       "id": "ce-plus-spec",
@@ -106,7 +177,14 @@
       "url": "https://www.ncsc.gov.uk/sites/default/files/2026-05/cyber-essentials-plus-test-specification-v3-2%20english.pdf",
       "summary": "How the Plus assessor tests: external scan, patching, malware, MFA and account separation (PDF, the version listed on the NCSC resources page).",
       "lastChecked": "2026-11-28",
-      "contexts": ["report:plus", "plus:CEP-01", "plus:CEP-02", "plus:CEP-03", "plus:CEP-04", "plus:CEP-05"]
+      "contexts": [
+        "report:plus",
+        "plus:CEP-01",
+        "plus:CEP-02",
+        "plus:CEP-03",
+        "plus:CEP-04",
+        "plus:CEP-05"
+      ]
     },
     {
       "id": "ncsc-report",
@@ -116,7 +194,13 @@
       "url": "https://report.ncsc.gov.uk/",
       "summary": "Report a cyber incident affecting your organisation and get help.",
       "lastChecked": "2026-11-28",
-      "contexts": ["scenario:A2", "scenario:A5", "scenario:A6"]
+      "contexts": [
+        "scenario:A2",
+        "scenario:A5",
+        "scenario:A6",
+        "scenario:A13",
+        "scenario:A14"
+      ]
     },
     {
       "id": "report-phishing",
@@ -126,7 +210,12 @@
       "url": "mailto:report@phishing.gov.uk",
       "summary": "Forward a suspicious email as it is; the NCSC can take down scam sites it links to.",
       "lastChecked": "2026-11-28",
-      "contexts": ["scenario:A1"]
+      "contexts": [
+        "scenario:A1",
+        "scenario:A7",
+        "scenario:A9",
+        "scenario:A16"
+      ]
     },
     {
       "id": "action-fraud",
@@ -136,7 +225,11 @@
       "url": "https://www.actionfraud.police.uk/",
       "summary": "The UK's national reporting centre for fraud and cyber crime (England, Wales and Northern Ireland).",
       "lastChecked": "2026-11-28",
-      "contexts": ["scenario:A1"]
+      "contexts": [
+        "scenario:A1",
+        "scenario:A8",
+        "scenario:A9"
+      ]
     },
     {
       "id": "signposting",
@@ -146,7 +239,38 @@
       "url": "https://www.gov.uk/report-cyber",
       "summary": "Answers a few questions and tells you which organisations to report an incident to.",
       "lastChecked": "2026-11-28",
-      "contexts": ["scenario:A4", "scenario:A6"]
+      "contexts": [
+        "scenario:A4",
+        "scenario:A6"
+      ]
+    },
+    {
+      "id": "ico-breach-report",
+      "group": "report",
+      "title": "Report a personal data breach (UK GDPR)",
+      "publisher": "ICO",
+      "url": "https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/",
+      "summary": "Personal data breaches that pose a risk to people must be reported to the ICO, where feasible within 72 hours. Includes a self-assessment to help you decide.",
+      "lastChecked": "2026-12-01",
+      "contexts": [
+        "scenario:A13",
+        "scenario:A14",
+        "scenario:A15"
+      ]
+    },
+    {
+      "id": "ico-72-hours",
+      "group": "report",
+      "title": "72 hours: how to respond to a personal data breach",
+      "publisher": "ICO",
+      "url": "https://ico.org.uk/for-organisations/sme-web-hub/72-hours-how-to-respond-to-a-personal-data-breach",
+      "summary": "A step-by-step guide for small businesses on what to do in the first 72 hours after a personal data breach.",
+      "lastChecked": "2026-12-01",
+      "contexts": [
+        "scenario:A13",
+        "scenario:A14",
+        "scenario:A15"
+      ]
     }
   ]
 }

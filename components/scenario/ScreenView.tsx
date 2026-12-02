@@ -93,6 +93,21 @@ export function ScreenView({ step, tags, onTag, interactive, revealed }: Props) 
             </div>
           </div>
         );
+      case 'sms':
+        return (
+          <div className="mx-auto max-w-md overflow-hidden rounded-[14px] border-4 border-[#111111] bg-surface" data-channel="sms">
+            <div className="flex items-center gap-3 border-b border-border bg-surface-2 px-4 py-3">
+              <Avatar label={step.from.replace(/^\+/, '')} />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{step.from}</p>
+                <p className="text-xs text-muted">Text message · now</p>
+              </div>
+            </div>
+            <div className="px-4 py-5">
+              <div className="max-w-[92%] rounded-[12px] rounded-tl-none border border-border bg-surface-2 p-3">{body(step)}</div>
+            </div>
+          </div>
+        );
       case 'chat':
         return (
           <div className="overflow-hidden rounded-[3px] border border-border-strong bg-surface" data-channel="chat">

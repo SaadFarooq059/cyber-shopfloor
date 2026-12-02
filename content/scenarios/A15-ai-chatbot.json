@@ -1,0 +1,146 @@
+{
+  "id": "A15",
+  "module": "awareness",
+  "title": "The AI wrote the quote",
+  "summary": "A colleague pastes a customer's drawings and the price list into a free public AI chatbot.",
+  "track": "newtech",
+  "beyondHandout": "Using public AI tools with company information goes beyond the workshop handout. Mapped to AW-03 (everyone has a part to play); check the company has a policy on approved AI tools.",
+  "roles": [
+    "allStaff",
+    "engineer",
+    "manager"
+  ],
+  "zoneType": "office",
+  "estimatedMinutes": 3,
+  "requires": {
+    "zoneTypes": [
+      "office"
+    ]
+  },
+  "learningAidRefs": [
+    "AW-03"
+  ],
+  "affects": [
+    {
+      "zoneType": "office",
+      "categories": [
+        "IT"
+      ]
+    }
+  ],
+  "startStepId": "s1",
+  "steps": [
+    {
+      "id": "s1",
+      "type": "message",
+      "channel": "chat",
+      "from": "A colleague in {{zone:office.name}}",
+      "body": "This AI chatbot is brilliant! I pasted in the customer's drawings and our price list and it wrote the whole quote in seconds. You should use it for the tender you're doing. It's free and you don't need to ask IT.",
+      "redFlags": [
+        {
+          "id": "f1",
+          "quote": "I pasted in the customer's drawings and our price list",
+          "category": "unusual",
+          "explanation": "Customer drawings and prices are confidential. Pasting them into a public website sends them outside the company."
+        },
+        {
+          "id": "f2",
+          "quote": "It's free",
+          "category": "unusual",
+          "explanation": "Free public tools may keep what you type and use it to train themselves. Approved tools have agreed terms."
+        },
+        {
+          "id": "f3",
+          "quote": "you don't need to ask IT",
+          "category": "secret",
+          "explanation": "Skipping the people responsible for company information is a warning sign, however handy the tool."
+        }
+      ],
+      "next": "d1",
+      "fx": [
+        {
+          "type": "flow",
+          "packet": "file",
+          "from": "asset:office:IT",
+          "to": "internet",
+          "label": "Customer drawings and the price list go to a public AI website."
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "type": "decision",
+      "prompt": "You've got a tender to write. What do you do?",
+      "choices": [
+        {
+          "id": "c1",
+          "label": "Don't put customer or pricing information into a public AI tool. Ask your manager or IT which tools are approved, and mention what your colleague did",
+          "next": "o1",
+          "verdict": "best",
+          "effects": {},
+          "feedback": "AI can help, but company and customer information stays in tools the business has approved.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            {
+              "type": "block",
+              "packet": "file",
+              "from": "asset:office:IT",
+              "to": "internet",
+              "label": "The tender stays inside the company's own systems."
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "label": "Use it, but take out the customer's name first",
+          "next": "o2",
+          "verdict": "acceptable",
+          "effects": {
+            "information": 10
+          },
+          "feedback": "Better, but drawings and prices still identify the job and still leave the business.",
+          "learningAidRef": "AW-03"
+        },
+        {
+          "id": "c3",
+          "label": "Paste the whole tender in: it'll save hours",
+          "next": "o3",
+          "verdict": "risky",
+          "effects": {
+            "information": 20,
+            "reputation": 10
+          },
+          "feedback": "Hours saved, but the customer's confidential information has left the company.",
+          "learningAidRef": "AW-03",
+          "fx": [
+            {
+              "type": "flow",
+              "packet": "file",
+              "from": "asset:office:IT",
+              "to": "internet",
+              "label": "The whole tender goes to a public AI website."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "type": "outcome",
+      "title": "Help, within the rules",
+      "body": "IT points you to an approved AI tool that keeps company information private, and reminds the office what can and can't go into public ones. Your colleague's quote is checked with the customer.\n\nNew tools, same rule: company information stays in approved places."
+    },
+    {
+      "id": "o2",
+      "type": "outcome",
+      "title": "Still recognisable",
+      "body": "The customer later spots parts of their own design in a competitor's brochure. They can't prove where it came from, but they ask hard questions.\n\nRemoving a name doesn't make a drawing anonymous."
+    },
+    {
+      "id": "o3",
+      "type": "outcome",
+      "title": "Out of the company's hands",
+      "body": "The tender is written in minutes, but the customer's contract says their drawings must not be shared. When they find out, they put future work on hold.\n\nCheck which AI tools are approved before putting work into them."
+    }
+  ]
+}

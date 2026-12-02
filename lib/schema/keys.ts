@@ -21,3 +21,12 @@ export const SUPPLIER_KINDS = [
 ] as const;
 export const SUPPLIER_ACCESS = ['remoteSupport', 'onSite', 'cloudService', 'none'] as const;
 export const DATA_TYPES = ['design', 'productionProgram', 'customer', 'financial', 'employee', 'credential'] as const;
+
+/** Awareness tracks (the Awareness page groups scenarios by these). */
+export const TRACKS = ['messages', 'people', 'devices', 'newtech'] as const;
+
+/** "Which Cyber Essentials controls apply?" (content/ce-applicability.json). */
+export const CE_LEVELS = ['applies', 'partly', 'notApplicable', 'check'] as const;
+export const CLOUD_SERVICE_TYPES = ['SaaS', 'PaaS', 'IaaS'] as const;
+/** Categories that never get a definitive answer: scope must be checked with an adviser first. */
+export const ADVISER_CATEGORIES = ['OT', 'IoT'] as const;

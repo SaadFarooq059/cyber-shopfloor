@@ -1,0 +1,105 @@
+{
+  "id": "G3",
+  "kind": "links",
+  "title": "Link check",
+  "summary": "Genuine or lookalike? Read web addresses and senders before you click.",
+  "minutes": 2,
+  "intro": "Each card shows a web address or a sender, and where you saw it. Decide whether it's genuine or a lookalike. Read it from the right: the real site is the part just before the first single slash. Never click a link to 'test' it.",
+  "takeaway": "Read the address before you click, and never click to test. If in doubt, type the address you know yourself.",
+  "options": [
+    { "id": "genuine", "label": "Genuine", "hint": "The real organisation's address", "key": "1" },
+    { "id": "lookalike", "label": "Lookalike", "hint": "Made to look real, but isn't", "key": "2" }
+  ],
+  "items": [
+    {
+      "id": "own-domain",
+      "ref": "AW-02",
+      "context": "The staff portal link on your organisation's intranet page",
+      "shown": "https://portal.{{domain}}/timesheets",
+      "highlight": "{{domain}}",
+      "answer": "genuine",
+      "explanation": "The site is your own domain; 'portal.' in front is just a part of it. Genuine."
+    },
+    {
+      "id": "swap",
+      "ref": "AW-02",
+      "context": "A 'shared document' email",
+      "shown": "https://{{domain.swap}}/shared/quote.pdf",
+      "highlight": "{{domain.swap}}",
+      "answer": "lookalike",
+      "explanation": "One letter has been swapped to look like your own name. Easy to miss when you're busy: slow down and read every letter."
+    },
+    {
+      "id": "hyphen",
+      "ref": "AW-02",
+      "context": "An email asking you to confirm your details",
+      "shown": "https://{{domain.hyphen}}/confirm",
+      "highlight": "{{domain.hyphen}}",
+      "answer": "lookalike",
+      "explanation": "A hyphen has been added or removed. It's a different address, owned by someone else."
+    },
+    {
+      "id": "subdomain-trick",
+      "ref": "AW-02",
+      "context": "A text saying your account is locked",
+      "shown": "https://{{domain}}.account-check.example/unlock",
+      "highlight": "account-check.example",
+      "answer": "lookalike",
+      "explanation": "Your name appears at the start, but the real site is the part just before the first single slash: account-check.example. Your name is only a decoy at the front."
+    },
+    {
+      "id": "extra-word",
+      "ref": "AW-02",
+      "context": "An invoice email",
+      "shown": "https://{{domain.extra}}/invoice/2291",
+      "highlight": "{{domain.extra}}",
+      "answer": "lookalike",
+      "explanation": "An extra word like '-payments' or '-secure' makes a new address that anyone could register. Check against the address you already know."
+    },
+    {
+      "id": "supplier-genuine",
+      "ref": "AW-02",
+      "context": "Your usual ordering link, saved in your bookmarks",
+      "shown": "https://orders.{{supplier:materialsSupplier.slug}}.example/account",
+      "highlight": "{{supplier:materialsSupplier.slug}}.example",
+      "answer": "genuine",
+      "explanation": "Your own bookmark to the supplier's usual address. Using a saved bookmark is safer than clicking links in messages."
+    },
+    {
+      "id": "boss-sender",
+      "ref": "AW-02",
+      "context": "The sender of an urgent payment request",
+      "shown": "{{person:board.name}} <{{person:board.firstName}}.office@quickmail.example>",
+      "highlight": "quickmail.example",
+      "answer": "lookalike",
+      "explanation": "The display name can say anything. The address behind it is a free mailbox, not your organisation's. Check with the person directly."
+    },
+    {
+      "id": "colleague-sender",
+      "ref": "AW-02",
+      "context": "The sender of this week's rota, which you were expecting",
+      "shown": "Rota <rota@{{domain}}>",
+      "highlight": "{{domain}}",
+      "answer": "genuine",
+      "explanation": "Your own domain, and a message you were expecting. Genuine."
+    },
+    {
+      "id": "short-link",
+      "ref": "AW-02",
+      "context": "A short link in a text from an unknown number",
+      "shown": "https://go.example/x7Yq2",
+      "highlight": "go.example/x7Yq2",
+      "answer": "lookalike",
+      "explanation": "A short link hides where it really goes, and the sender is unknown. Treat it as a lookalike: don't click it to find out."
+    },
+    {
+      "id": "it-supplier",
+      "ref": "AW-04c",
+      "context": "A message from your IT supplier about tonight's planned maintenance, sent from their usual address",
+      "shown": "support@{{supplier:itProvider.slug}}.example",
+      "highlight": "{{supplier:itProvider.slug}}.example",
+      "answer": "genuine",
+      "explanation": "Your IT supplier's usual address, about work that was planned. Still, if they ask for passwords or remote access, check by phone first."
+    }
+  ]
+}

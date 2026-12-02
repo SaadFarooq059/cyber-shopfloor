@@ -6,6 +6,7 @@
  * editable and saved on this device.
  */
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 import { isOwnCompany, useCompany, useCompanyProgress, useCompanyReady, useContent, useDanzellContent, useOwnContent } from '@/components/providers/ContentProvider';
 import { Disclaimer } from '@/components/ui/Disclaimer';
@@ -16,6 +17,10 @@ import { buildReport, DANZELL_STATUS, FINDING_STATUS, type Report, type FindingS
 import { download, fileSafe } from '@/lib/own/exportJson';
 import type { DanzellStatus } from '@/lib/engine/progress';
 import { ResourceLinks } from '@/components/resources/ResourceLinks';
+import { assetStatuses } from '@/lib/engine/progress';
+
+// Factory snapshot for the report: the isometric still (SVG, prints cleanly, no 3D needed). Loaded with the report.
+const IsoFactory = dynamic(() => import('@/components/factory/IsoFactory').then((m) => m.IsoFactory), { ssr: false });
 
 const FIND_TONE: Record<FindingStatus, 'ok' | 'warn' | 'bad'> = { fixed: 'ok', partly: 'warn', ineffective: 'bad', open: 'bad' };
 const SECTION_TONE: Record<DanzellStatus, 'ok' | 'warn' | 'bad' | 'norm'> = { ready: 'ok', check: 'warn', gap: 'bad', notAssessed: 'norm' };
@@ -34,6 +39,7 @@ export function ReportPage() {
     // The date only changes the "generated" stamp; rebuild when the data does.
     [company, progress, scenarios, essentials, plus, danzell, own],
   );
+  const statuses = useMemo(() => assetStatuses(company, scenarios, progress), [company, scenarios, progress]);
   const date = new Date(report.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const storage = mine ? own.privacyNote : 'Fictional company model. Your progress is stored on this device only.';
   const notes = { disclaimer: mine ? site.disclaimer.ownCompanyText : site.disclaimer.text, storage, notCertification: own.notCertification };
@@ -57,7 +63,17 @@ export function ReportPage() {
         </p>
       ) : (
         <>
-          <Summary r={report} />
+          <Summary
+            r={report}
+            still={
+              <figure className="report-block mt-4 border border-border bg-[#f5f6f7] p-2" data-testid="report-factory">
+                <IsoFactory company={company} statuses={statuses} theme="light" className="mx-auto block h-72 w-full max-w-3xl" />
+                <figcaption className="mt-1 text-sm text-[#4d4d4d]">
+                  Factory snapshot: {company.name}, with each device’s status from your scenario results (▲ compromised, ◆ at risk, ✓ protected).
+                </figcaption>
+              </figure>
+            }
+          />
           <Scope r={report} />
           <Findings r={report} />
           <Danzell r={report} />
@@ -161,7 +177,7 @@ function Table({ caption, head, rows }: { caption: string; head: string[]; rows:
   );
 }
 
-function Summary({ r }: { r: Report }) {
+function Summary({ r, still }: { r: Report; still?: React.ReactNode }) {
   const c = r.company;
   const items: [string, string | number][] = [
     ['What you make', c.description],
@@ -183,6 +199,7 @@ function Summary({ r }: { r: Report }) {
           </div>
         ))}
       </dl>
+      {still}
     </Section>
   );
 }
@@ -262,7 +279,39 @@ function Danzell({ r }: { r: Report }) {
           s.evidence,
         ])}
       />
+      <DanzellSheet r={r} />
     </Section>
+  );
+}
+
+/** The built-in readiness sheet: counts, then the must-meet and automatic-fail checks and every gap, with owners. */
+function DanzellSheet({ r }: { r: Report }) {
+  const n = (st: string) => r.danzellSheet.filter((c) => c.status === st).length;
+  const shown = r.danzellSheet.filter((c) => c.flag || c.status === 'gap');
+  return (
+    <>
+      <h3 className="h3 mt-6">Danzell readiness sheet</h3>
+      <p className="mt-1 text-muted" data-testid="report-danzell-sheet">
+        {r.danzellSheet.length} checks: {n('ready')} ready, {n('gap')} {n('gap') === 1 ? 'gap' : 'gaps'}, {n('check')} needing checking. The must-meet and automatic-fail
+        checks, and every gap:
+      </p>
+      <Table
+        caption="Danzell readiness sheet: must-meet and automatic-fail checks, and gaps"
+        head={['Section', 'Check', 'Status', 'Owner', 'Target date']}
+        rows={shown.map((c) => [
+          c.section,
+          <span key="c">
+            {c.flag && <span className="badge badge-warn mr-1 h-auto whitespace-normal">{c.flag}</span>}
+            {c.check}
+          </span>,
+          <Pill key="p" tone={SECTION_TONE[c.status]}>
+            {DANZELL_STATUS[c.status]}
+          </Pill>,
+          c.owner || '—',
+          c.date || '—',
+        ])}
+      />
+    </>
   );
 }
 
@@ -292,6 +341,37 @@ function Plus({ r }: { r: Report }) {
               </ul>,
             ])}
           />
+          <h3 className="h3 mt-6">Practice assessment results</h3>
+          {!r.plus.results ? (
+            <p className="mt-1 text-muted">
+              Not run yet. Play{' '}
+              <Link className="link no-print" href="/plus/assessment/">
+                Module C, assessment day
+              </Link>
+              <span className="print-only inline">Module C, assessment day,</span> to add the sample-based results.
+            </p>
+          ) : (
+            <div className="mt-2" data-testid="report-plus-results">
+              <p className="flex flex-wrap items-center gap-2">
+                <Pill tone={r.plus.results.verdict === 'pass' ? 'ok' : 'bad'}>{r.plus.results.verdict === 'pass' ? 'Likely pass' : 'Likely fail'}</Pill>
+                <span>{r.plus.results.reason}</span>
+                <span className="mono text-xs uppercase text-muted">
+                  {r.plus.results.stage === 'retest' ? 'after the retest' : 'assessment day'} · sample code {r.plus.results.code}
+                </span>
+              </p>
+              <Table
+                caption="Weaknesses found in the practice assessment"
+                head={['Device', 'Control', 'What’s wrong', 'Severity', 'Owner', 'Target date']}
+                rows={r.plus.results.weaknesses.map((w) => [w.device, w.section, w.problem, w.severity === 'autoFail' ? 'Automatic fail' : w.severity === 'high' ? 'High' : 'Medium', w.owner || '—', w.date])}
+              />
+              <p className="mt-2 text-sm">
+                Not tested, still a risk: {r.plus.results.hidden.length ? r.plus.results.hidden.map((h) => h.device).join(' · ') : 'none'}.{' '}
+                <Link className="link no-print" href="/plus/report/">
+                  Full results report
+                </Link>
+              </p>
+            </div>
+          )}
         </>
       )}
     </Section>

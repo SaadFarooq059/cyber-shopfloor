@@ -8,10 +8,10 @@ import { parseSelector } from '@/lib/fx/select';
  * `label` (optional, tokens allowed) replaces the generated screen-reader text for the cue's first event.
  */
 export const Target = z.string().refine((s) => parseSelector(s) !== null, {
-  message: 'not a valid fx target: use asset:<zone|any>:<category|any>[:all|:n], supplier:<kind>, person:<role>, people:<zone>, zone:<zone>, router, internet or carpark',
+  message: 'not a valid fx target: use asset:<zone|any>:<category|any>[:all|:n], supplier:<kind>, person:<role>, people:<zone>, zone:<zone>, router, internet, carpark or gate',
 });
 
-export const PACKETS = ['email', 'chat', 'data', 'money', 'file', 'alert', 'login', 'usb'] as const;
+export const PACKETS = ['email', 'chat', 'data', 'money', 'file', 'alert', 'login', 'usb', 'sms', 'call', 'photo', 'qr'] as const;
 export const MACHINE_STATES = ['running', 'erratic', 'stopping', 'stopped'] as const;
 const Packet = z.enum(PACKETS);
 
@@ -42,6 +42,8 @@ export const FxCueSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('glint'), target: Target, ...base }).strict(),
   /** A supplier's remote connection: connecting, supervised (steady), left open, or closed. */
   z.object({ type: z.literal('remoteLine'), from: Target, to: Target, state: z.enum(['open', 'supervised', 'closed']), ...base }).strict(),
+  /** A person walks from one place to another (e.g. a visitor following staff in through the gate). */
+  z.object({ type: z.literal('walk'), from: Target, to: Target, who: z.enum(['visitor', 'staff', 'thief']), ...base }).strict(),
 ]);
 
 export type FxCue = z.infer<typeof FxCueSchema>;

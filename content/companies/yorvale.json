@@ -418,7 +418,10 @@
             }
           ]
         }
-      ]
+      ],
+      "ce": {
+        "serviceType": "SaaS"
+      }
     },
     {
       "id": "a-erp",
@@ -453,7 +456,10 @@
             }
           ]
         }
-      ]
+      ],
+      "ce": {
+        "serviceType": "SaaS"
+      }
     },
     {
       "id": "a-hire-portal",
@@ -467,7 +473,10 @@
       ],
       "scopeHint": "likelyInScope",
       "scopeRationale": "Internet-facing services the business uses are normally considered; check what the supplier is responsible for.",
-      "findings": []
+      "findings": [],
+      "ce": {
+        "serviceType": "PaaS"
+      }
     },
     {
       "id": "a-remote-tool",

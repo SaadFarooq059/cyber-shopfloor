@@ -3,7 +3,7 @@
     "title": "Danzell question set readiness",
     "paragraphs": [
       "Danzell is the official Cyber Essentials question set for applications from 27 April 2026, assessed against version 3.3 of the NCSC Requirements for IT Infrastructure. It is published by IASME, the Cyber Essentials delivery partner.",
-      "The simulator does not include the questions. Download the official Excel file from the IASME preview page and upload it here: it is read in your browser and matched to your readiness answers, section by section. Nothing is sent anywhere, and the question text is not saved or exported unless you choose to include it."
+      "The simulator does not include the IASME questions. Work through the built-in readiness sheet below: our own checks, section by section, pre-filled from your readiness answers. When you have the official Excel file from the IASME preview page, you can upload it too: it is read in your browser and its questions appear under the matching sections. Nothing is sent anywhere, and the question text is not saved or exported unless you choose to include it."
     ],
     "previewUrl": "https://iasme.co.uk/cyber-essentials/preview-the-self-assessment-questions-for-cyber-essentials/",
     "requirementsUrl": "https://www.ncsc.gov.uk/files/cyber-essentials-requirements-for-it-infrastructure-v3-3.pdf"
@@ -272,6 +272,344 @@
         "A7.17"
       ],
       "why": "Cloud service accounts without MFA (where it is available) are an automatic fail."
+    }
+  ],
+  "sheet": {
+    "title": "Danzell readiness sheet",
+    "intro": "Work through these checks without uploading anything. They follow the sections of the Danzell question set (A1 to A8) and are written in our own words from the NCSC Requirements for IT Infrastructure v3.3. They are not the official questions: download those from IASME when you are ready to apply.",
+    "flags": [
+      {
+        "kind": "autoFail",
+        "section": "securityUpdates",
+        "text": "A6 Security update management: high-risk or critical updates installed within 14 days of release, for operating systems and router or firewall firmware, and for applications. Missing either is an automatic fail."
+      },
+      {
+        "kind": "autoFail",
+        "section": "userAccessControl",
+        "text": "A7 User access control: MFA on every account on every cloud service, wherever the service offers it. Missing it is an automatic fail."
+      },
+      {
+        "kind": "mustMeet",
+        "section": "securityUpdates",
+        "text": "A6 Security update management: all software is licensed and still supported by its maker. Unsupported software must be removed, or kept out of scope on a separate network."
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "org-details",
+      "section": "organisation",
+      "text": "Your organisation's registered name, number and address are correct and match what you will put on the application.",
+      "evidence": "Companies House (or charity) record and your trading address",
+      "prefill": {
+        "kind": "manual"
+      }
+    },
+    {
+      "id": "org-signer",
+      "section": "organisation",
+      "text": "Someone at board level (a director or equivalent) knows they will sign the declaration and has seen these notes.",
+      "evidence": "Name and role of the board-level person who will sign",
+      "prefill": {
+        "kind": "board"
+      }
+    },
+    {
+      "id": "org-contact",
+      "section": "organisation",
+      "text": "There is a named contact for the assessment who can answer questions about your IT, or who knows who can.",
+      "evidence": "Contact name, email and phone number",
+      "prefill": {
+        "kind": "manual"
+      }
+    },
+    {
+      "id": "scope-boundary",
+      "section": "scope",
+      "text": "You have decided what is in scope: the whole organisation, or a clearly separated part with its own network boundary.",
+      "evidence": "A short scope statement and a network diagram showing the boundary",
+      "prefill": {
+        "kind": "scope"
+      }
+    },
+    {
+      "id": "scope-devices",
+      "section": "scope",
+      "text": "Every computer, laptop, server, tablet and phone in scope is listed with its make, model and operating system, including staff-owned devices used for work.",
+      "evidence": "A device list (from your device management tool or a spreadsheet)",
+      "prefill": {
+        "kind": "scope"
+      }
+    },
+    {
+      "id": "scope-cloud",
+      "section": "scope",
+      "text": "Every cloud service the organisation uses is listed (email, file storage, accounts, ordering and so on): cloud services you use are always in scope.",
+      "evidence": "A list of cloud services, with who manages each one",
+      "prefill": {
+        "kind": "scope",
+        "category": "Cloud"
+      }
+    },
+    {
+      "id": "scope-home",
+      "section": "scope",
+      "text": "Devices used at home or on the move that reach organisation data are included, and are protected by their own firewall rather than the home router.",
+      "evidence": "Who works from home or on the road, and how their devices are protected",
+      "prefill": {
+        "kind": "manual"
+      }
+    },
+    {
+      "id": "scope-ot",
+      "section": "scope",
+      "text": "Machines and production equipment are clearly in or out of scope, with the reasons written down. Where the boundary is unclear, take advice.",
+      "evidence": "Scope decisions for machines and their controllers, with reasons (Module B, B1)",
+      "prefill": {
+        "kind": "scope",
+        "category": "OT"
+      }
+    },
+    {
+      "id": "ins-info",
+      "section": "insurance",
+      "text": "Find out whether your organisation can take up the cyber insurance offered with certification, and who would be the contact. This is information only and is not assessed.",
+      "evidence": "Eligibility and the contact for any insurance included with certification",
+      "prefill": {
+        "kind": "manual"
+      }
+    },
+    {
+      "id": "fw-boundary",
+      "section": "firewalls",
+      "text": "Every device in scope is protected by a firewall: a router or firewall at the edge of the office network, and the device's own firewall when it is used on other networks (home, public Wi-Fi).",
+      "evidence": "Router or firewall make and model; screenshots of device firewalls switched on",
+      "prefill": {
+        "kind": "findings",
+        "control": "firewalls",
+        "match": "firewall|boundary|port",
+        "question": "firewall"
+      }
+    },
+    {
+      "id": "fw-password",
+      "section": "firewalls",
+      "text": "The default admin password on every router and firewall has been changed to a strong, unique one.",
+      "evidence": "When it was changed and who holds it",
+      "prefill": {
+        "kind": "findings",
+        "match": "default (admin )?password",
+        "question": "defaults"
+      }
+    },
+    {
+      "id": "fw-remote-admin",
+      "section": "firewalls",
+      "text": "Router and firewall settings can't be changed from the internet, or, where that is needed, it is protected by MFA or limited to known addresses.",
+      "evidence": "A screenshot of the remote management setting",
+      "prefill": {
+        "kind": "findings",
+        "control": "firewalls",
+        "match": "remote admin",
+        "question": "firewall"
+      }
+    },
+    {
+      "id": "fw-inbound",
+      "section": "firewalls",
+      "text": "Each connection allowed in through the firewall has a business reason and was approved, and is removed when it's no longer needed. Supplier remote access is on only when needed, and supervised.",
+      "evidence": "A list of open inbound rules and remote access, with who approved each",
+      "prefill": {
+        "kind": "findings",
+        "control": "firewalls",
+        "match": "remote access|always on|inbound",
+        "question": "remote"
+      }
+    },
+    {
+      "id": "sc-defaults",
+      "section": "secureConfiguration",
+      "text": "Default and easily guessed passwords on every device and service have been changed.",
+      "evidence": "A record of default passwords changed, device by device",
+      "prefill": {
+        "kind": "findings",
+        "match": "default (admin )?password",
+        "question": "defaults"
+      }
+    },
+    {
+      "id": "sc-unused",
+      "section": "secureConfiguration",
+      "text": "Accounts, software and services that aren't needed have been removed or switched off.",
+      "evidence": "What was removed or switched off, and when",
+      "prefill": {
+        "kind": "findings",
+        "control": "secureConfiguration",
+        "match": "unused|unnecessary|not needed",
+        "question": "defaults"
+      }
+    },
+    {
+      "id": "sc-autorun",
+      "section": "secureConfiguration",
+      "text": "Auto-run is off, so files on USB sticks or downloads don't open by themselves.",
+      "evidence": "The auto-run setting on each type of device",
+      "prefill": {
+        "kind": "findings",
+        "control": "secureConfiguration",
+        "match": "auto|usb"
+      }
+    },
+    {
+      "id": "sc-lock",
+      "section": "secureConfiguration",
+      "text": "Every device needs a PIN, password or fingerprint to unlock, and repeated wrong guesses are blocked or slowed down.",
+      "evidence": "Device unlock settings (for example from your device management tool)",
+      "prefill": {
+        "kind": "findings",
+        "control": "secureConfiguration",
+        "match": "screen lock|unlock"
+      }
+    },
+    {
+      "id": "su-supported",
+      "section": "securityUpdates",
+      "mustMeet": true,
+      "text": "All software in scope is licensed and still supported by its maker (still getting security updates). Anything unsupported is removed, or kept out of scope on a separate network.",
+      "evidence": "Software list with versions and the maker's support end dates",
+      "prefill": {
+        "kind": "findings",
+        "control": "securityUpdates",
+        "match": "unsupported|no longer supported|end of (life|support)",
+        "question": "supported"
+      }
+    },
+    {
+      "id": "su-os-14",
+      "section": "securityUpdates",
+      "autoFail": "osFirmware14",
+      "text": "High-risk or critical updates for operating systems and for router or firewall firmware are installed within 14 days of release.",
+      "evidence": "Update settings or a patch report showing install dates",
+      "prefill": {
+        "kind": "findings",
+        "control": "securityUpdates",
+        "match": "updates? (paused|outstanding)|high-risk update|patch|firmware|14 days",
+        "question": "updates"
+      }
+    },
+    {
+      "id": "su-apps-14",
+      "section": "securityUpdates",
+      "autoFail": "apps14",
+      "text": "High-risk or critical updates for applications (office software, browsers, PDF readers, design and other tools) are installed within 14 days of release.",
+      "evidence": "Application update settings or a patch report",
+      "prefill": {
+        "kind": "findings",
+        "control": "securityUpdates",
+        "match": "updates? (paused|outstanding)|high-risk update|patch|14 days",
+        "question": "updates"
+      }
+    },
+    {
+      "id": "su-auto",
+      "section": "securityUpdates",
+      "text": "Automatic updates are switched on wherever they can be.",
+      "evidence": "Screenshots of automatic update settings on each type of device",
+      "prefill": {
+        "kind": "findings",
+        "control": "securityUpdates",
+        "match": "updates? (paused|outstanding)|automatic",
+        "question": "updates"
+      }
+    },
+    {
+      "id": "ua-mfa-cloud",
+      "section": "userAccessControl",
+      "autoFail": "mfaCloud",
+      "text": "MFA is on for every account on every cloud service where the service offers it, including admin accounts.",
+      "evidence": "Screenshots of the MFA setting for each cloud service, for normal and admin accounts",
+      "prefill": {
+        "kind": "findings",
+        "control": "userAccessControl",
+        "match": "mfa|multi-factor|two-factor",
+        "question": "mfa"
+      }
+    },
+    {
+      "id": "ua-admin",
+      "section": "userAccessControl",
+      "text": "Admin rights are given only to people who need them, through a separate admin account that isn't used for email or web browsing.",
+      "evidence": "A list of admin accounts, who holds each and why",
+      "prefill": {
+        "kind": "findings",
+        "control": "userAccessControl",
+        "match": "admin",
+        "question": "admin"
+      }
+    },
+    {
+      "id": "ua-own-accounts",
+      "section": "userAccessControl",
+      "text": "Everyone has their own account for everyday work: no shared logins.",
+      "evidence": "The user account list compared with the staff list",
+      "prefill": {
+        "kind": "findings",
+        "control": "userAccessControl",
+        "match": "shared"
+      }
+    },
+    {
+      "id": "ua-leavers",
+      "section": "userAccessControl",
+      "text": "New accounts are approved before they're created, and accounts are removed promptly when someone leaves or no longer needs them.",
+      "evidence": "How accounts are requested, approved and removed, and the last check of old accounts",
+      "prefill": {
+        "kind": "findings",
+        "control": "userAccessControl",
+        "match": "leaver|former|still (active|works)"
+      }
+    },
+    {
+      "id": "ua-passwords",
+      "section": "userAccessControl",
+      "text": "Where passwords are used, they're long enough (at least 12 characters, or at least 8 with MFA or a block on common passwords) and repeated guessing is limited.",
+      "evidence": "Your password rules and the lock-out or throttling settings",
+      "prefill": {
+        "kind": "manual"
+      }
+    },
+    {
+      "id": "mp-on",
+      "section": "malwareProtection",
+      "text": "Malware protection is on and up to date on every device that supports it, and users can't switch it off (or apps are limited to an approved list).",
+      "evidence": "Screenshots of malware protection on and up to date on each type of device",
+      "prefill": {
+        "kind": "findings",
+        "control": "malwareProtection",
+        "match": "malware|anti-?virus",
+        "question": "malware"
+      }
+    },
+    {
+      "id": "mp-web",
+      "section": "malwareProtection",
+      "text": "Malware protection, or the web browser, checks files when they're opened and warns about or blocks known harmful websites.",
+      "evidence": "The relevant protection or browser settings",
+      "prefill": {
+        "kind": "findings",
+        "control": "malwareProtection",
+        "match": "malware|anti-?virus",
+        "question": "malware"
+      }
+    },
+    {
+      "id": "mp-apps",
+      "section": "malwareProtection",
+      "text": "Phones and tablets only install apps from the official app store or an approved list.",
+      "evidence": "Device management settings or a note of how app installs are controlled",
+      "prefill": {
+        "kind": "manual"
+      }
     }
   ]
 }

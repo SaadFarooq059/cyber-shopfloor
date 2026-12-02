@@ -29,6 +29,8 @@ function fxLine(c: FxCue): string {
         return `something glints at ${c.target}`;
       case 'remoteLine':
         return `remote line ${c.from} → ${c.to}: ${c.state}`;
+      case 'walk':
+        return `a ${c.who} walks from ${c.from} to ${c.to}`;
     }
   })();
   return `*${c.type}*: ${what}${c.parallel ? ' (with the previous effect)' : ''}${c.label ? ` — says: “${c.label}”` : ''}`;
@@ -82,11 +84,22 @@ export function buildContentReview(content: Content): string {
     'Effects (“fx”) are what the 3D factory shows at that step or choice. Targets are selectors such as `asset:office:IT` (the first IT device in the office) or `supplier:machineVendor`, filled in from the selected company model; `:all` means every match. Each effect is also announced to screen readers: the custom text is shown after “says”, otherwise a sentence is generated from the names (e.g. “Infection spread to CNC panel saw controller.”).',
     '',
   ];
+  const beyond = content.scenarios.filter((sc) => sc.beyondHandout);
+  if (beyond.length) {
+    out.push(
+      '### Beyond the handout — please review',
+      '',
+      'These scenarios go beyond the workshop learning aids. Each still names the nearest aid; the note says what is new.',
+      '',
+      ...beyond.map((sc) => `- ☐ **${sc.id} ${sc.title}** (nearest: ${sc.learningAidRefs.join(', ')}): ${sc.beyondHandout}`),
+      '',
+    );
+  }
   for (const sc of content.scenarios) {
     out.push(
       `### ${sc.id} — ${sc.title}`,
       '',
-      `- ☐ Reviewed · Roles: ${sc.roles.join(', ')} · Zone: ${sc.zoneType} · ${sc.estimatedMinutes} min · Refs: ${sc.learningAidRefs.join(', ')}`,
+      `- ☐ Reviewed · Track: ${sc.track} · Roles: ${sc.roles.join(', ')} · Zone: ${sc.zoneType} · ${sc.estimatedMinutes} min · Refs: ${sc.learningAidRefs.join(', ')}${sc.beyondHandout ? ' · **Beyond the handout**' : ''}`,
       `- Summary: ${sc.summary}`,
       '',
     );
@@ -119,6 +132,29 @@ export function buildContentReview(content: Content): string {
 
   const pl = content.plus;
   out.push('', '### Module C wording — `content/plus.json`', '', '- ☐ Reviewed (check against the current NCSC Cyber Essentials Plus test specification)', '');
+  out.push(
+    '**Sampling rule (ASSUMPTION, to confirm)** — ☐ Reviewed',
+    '',
+    `> ${pl.sampling.assumption}`,
+    '',
+    `- Table: ${pl.sampling.table.map((r, i, t) => `${i ? t[i - 1]!.upTo + 1 : 1}${r.upTo >= 100000 ? '+' : r.upTo === (i ? t[i - 1]!.upTo + 1 : 1) ? '' : `–${r.upTo}`} → ${r.sample}`).join(', ')}`,
+    `- Weaknesses per unit: ${pl.sampling.weaknessNote}`,
+    '- Groups: type and operating system from the company model (`plus.devices[].kind` and `os`), else from the device name: laptops → Windows 11 laptops; servers → Windows Server servers; tablets, handhelds and phones → Android; anything else → Windows 11 desktops. Cloud services are one group.',
+    '- Retest (2026 rules as described to us): every unit that failed is checked again, plus a new random sample of different devices from the same groups (the same devices only where a group has no others). A second failure: no CE Plus, and the Cyber Essentials certificate is lost too.',
+    `- Seeded: the sample code (6 characters) replays the same sample and retest. Second failure text: “${pl.retest.certificateLost}”.`,
+    '',
+  );
+  out.push(
+    `**Results report: ${pl.report.title}** — ☐ Reviewed`,
+    '',
+    `- Intro: ${pl.report.intro}`,
+    `- Disclaimer (top and bottom, and in the exports): ${pl.report.disclaimer}`,
+    `- Hidden weaknesses: ${pl.report.hiddenIntro}`,
+    `- Action plan: ${pl.report.planIntro}`,
+    `- Severity: patching (14 days) and MFA on cloud services → ${pl.report.severity.autoFail}; external scan and malware protection → ${pl.report.severity.high}; account separation → ${pl.report.severity.medium}. Default target dates: ${pl.report.targetDays.autoFail}, ${pl.report.targetDays.high} and ${pl.report.targetDays.medium} days.`,
+    '- Danzell sections: CEP-01 → A4 Firewalls, CEP-02 → A6 Security update management, CEP-03 → A8 Malware protection, CEP-04 and CEP-05 → A7 User access control.',
+    '',
+  );
   out.push(`**Intro: ${pl.intro.title}**`, '', ...pl.intro.paragraphs.map((p) => `> ${p}\n`), 'Key points:', ...pl.intro.keyPoints.map((k) => `- ${k}`), '');
   out.push(`**C1 intro:** ${pl.prepare.intro}`, '', 'C1 checklist:', ...Object.entries(pl.prepare.checklist).map(([k, v]) => `- ${k}: ${v}`), '');
   for (const q of pl.prepare.questions) {
@@ -170,6 +206,113 @@ export function buildContentReview(content: Content): string {
     ),
     '',
   );
+  out.push(
+    `**Built-in ${d.sheet.title}** — our own wording from the NCSC Requirements for IT Infrastructure v3.3, not IASME question text. ☐ Reviewed`,
+    '',
+    `> ${d.sheet.intro}`,
+    '',
+    'Shown at the top:',
+    ...d.sheet.flags.map((f) => `- ${f.kind === 'autoFail' ? 'Automatic fail' : 'Must meet'}: ${f.text}`),
+    '',
+  );
+  for (const sec of d.sections) {
+    out.push(`*${sec.prefixes[0]} – ${sec.title}*`, '');
+    for (const c of d.checks.filter((k) => k.section === sec.id)) {
+      const flag = c.autoFail ? ` **[automatic fail: ${d.autoFailTopics.find((t) => t.id === c.autoFail)?.label}]**` : c.mustMeet ? ' **[must meet]**' : '';
+      const how = c.prefill.kind === 'findings' ? `findings${c.prefill.control ? ` (${c.prefill.control})` : ''} matching “${c.prefill.match}”${c.prefill.question ? `; own company: question “${c.prefill.question}”` : ''}` : c.prefill.kind === 'scope' ? `scope decisions${c.prefill.category ? ` (${c.prefill.category})` : ''}` : c.prefill.kind === 'board' ? 'the board-level person' : 'not pre-filled (needs checking)';
+      out.push(`- \`${c.id}\`${flag}: ${c.text} — evidence: ${c.evidence} — pre-filled from: ${how}`);
+    }
+    out.push('');
+  }
+
+  const ce = content.ce;
+  out.push(
+    '',
+    '### Which Cyber Essentials controls apply — `content/ce-applicability.json`',
+    '',
+    '- ☐ Reviewed. Our own wording from the NCSC Cyber Essentials Requirements for IT Infrastructure v3.3. Rules apply by asset category, then the adjustments below in order, then any per-asset override in the company JSON (`asset.ce`). OT and IoT are always "check with an adviser" (enforced by the schema and the code).',
+    '',
+    `- Title: ${ce.title}`,
+    `- Note shown in the section: ${ce.note}`,
+    `- Out of scope: **${ce.outOfScope.title}** — ${ce.outOfScope.text} Machines: ${ce.outOfScope.machines}`,
+    `- Levels: ${Object.values(ce.levels).join(' · ')}; statuses: ${Object.values(ce.statuses).join(' · ')}`,
+    `- Controls: ${ce.controls.map((c) => `${c.label} (${c.short}, Danzell ${c.danzell}; resources: ${c.resources.join(', ')})`).join('; ')}`,
+    `- Tokens: {This} = "This PC" or "Each PC" for "(x6)"; nouns from the name (${ce.nouns.map((n) => `${n.match} → ${n.noun}`).join(', ')}), else by category (${Object.entries(ce.categoryNouns).map(([k, v]) => `${k} → ${v}`).join(', ')})`,
+    '',
+    '- ☑ **Resolved:** cloud shared responsibility checked against the NCSC Cyber Essentials Requirements for IT Infrastructure v3.3, **Table 1** (firewalls: IaaS both, PaaS provider and sometimes the applicant, SaaS provider; secure configuration: both for all three; security update management: IaaS both, PaaS both, SaaS provider; user access control: the applicant for all three; malware protection: IaaS both, PaaS provider and sometimes the applicant, SaaS provider). Levels: the applicant or both → Applies; the provider (sometimes also the applicant) → Partly applies, with the contract reminder.',
+    `- On every cloud service: ${ce.cloudNote}`,
+    `- ${ce.responsibility.title}: ${(['applicant', 'both', 'provider', 'providerSometimes'] as const).map((k) => ce.responsibility[k]).join(' · ')}`,
+    '',
+    'Cloud service types (who is responsible for what):',
+    ...Object.values(ce.serviceTypes).map((t) => `- **${t.label}**: ${t.who}`),
+    '',
+  );
+  const label = (k: string) => ce.controls.find((c) => c.id === k)?.label ?? k;
+  for (const [cat, rule] of Object.entries(ce.categories)) {
+    out.push(`**${cat}** — ${rule.summary}`, '');
+    for (const [k, r] of Object.entries(rule.controls)) {
+      out.push(`- *${label(k)}* — **${ce.levels[r.level]}**${r.who ? ` (who: ${ce.responsibility[r.who]})` : ''}: ${r.why}`, ...r.checks.map((x) => `  - Check: ${x}`), ...(r.sheet.length ? [`  - Readiness sheet rows: ${r.sheet.join(', ')}`] : []));
+    }
+    out.push('');
+  }
+  out.push('Adjustments (applied in order when the asset matches):', '');
+  for (const a of ce.adjustments) {
+    const w = a.when;
+    const cond = [w.categories && `category ${w.categories.join('/')}`, w.internetConnected !== undefined && `internet ${w.internetConnected ? 'connected' : 'not connected'}`, w.remoteSupplier !== undefined && `${w.remoteSupplier ? 'a' : 'no'} supplier with remote access`, w.serviceType && `service type ${w.serviceType.join('/')}`].filter(Boolean).join(', ');
+    out.push(`- \`${a.id}\` (${cond || 'always'}):`);
+    for (const [k, v] of Object.entries(a.controls)) {
+      if (!v) continue;
+      out.push(`  - *${label(k)}*${v.level ? ` → **${ce.levels[v.level]}**` : ''}${v.who ? ` (who: ${ce.responsibility[v.who]})` : ''}${v.why ? `: ${v.why}` : ''}`, ...(v.checks ?? []).map((x) => `    - Check: ${x}`), ...(v.addChecks ?? []).map((x) => `    - Extra check: ${x}`));
+    }
+  }
+  out.push('');
+
+  out.push(
+    '',
+    '### Awareness games — `content/games/*.json`',
+    '',
+    '- ☐ Reviewed. Six games of 1–3 minutes. Our own wording; fictional companies and `.example` domains only (company tokens such as {{company.name}} and {{domain}} are filled in per company; {{domain.swap}}, {{domain.hyphen}} and {{domain.extra}} make lookalikes of the company name, always on .example). No real brands or banks. Items marked *beyond* go beyond the workshop handout.',
+    '',
+  );
+  const refOf = (r: string) => (r === 'beyond' ? '*beyond the handout*' : r);
+  for (const g of content.games) {
+    out.push(`**${g.id} · ${g.title}** (~${g.minutes} min) — ${g.summary}`, '', `> ${g.intro}`, '', `- Takeaway: ${g.takeaway}`);
+    if ('options' in g) out.push(`- Answers: ${g.options.map((o) => `${o.label} (${o.hint})`).join(' · ')}`);
+    out.push('');
+    if (g.kind === 'spot') {
+      for (const sc of g.scenes) {
+        out.push(`*Scene: ${sc.zoneType}* — ${sc.intro}`, '');
+        for (const x of sc.spots) out.push(`- ${x.hazard ? '**Problem**' : 'Fine'} · ${x.label}: ${x.seen} — ${x.explanation} (${refOf(x.ref)})`);
+        out.push('');
+      }
+    } else if (g.kind === 'patch') {
+      out.push(...g.windows.map((w) => `- Window: ${w.label} (day ${w.day}, room for ${w.capacity}${w.stopsProduction ? ', stops production' : ''})`));
+      out.push(...g.items.map((u) => `- ${u.title} · ${u.device} · ${u.severity}, ${u.daysSince} days since release — ${u.explanation} (${refOf(u.ref)})`), '');
+    } else {
+      for (const it of g.items) {
+        const shown =
+          g.kind === 'inbox'
+            ? (() => {
+                const m = it as Extract<typeof g, { kind: 'inbox' }>['items'][number];
+                return `${m.channel} from ${m.from}${m.subject ? ` · “${m.subject}”` : ''}: ${m.body}${m.flags.length ? ` · flags: ${m.flags.map((f) => `${f.type} “${f.quote}”`).join(', ')}` : ''}`;
+              })()
+            : g.kind === 'links'
+              ? (() => {
+                  const m = it as Extract<typeof g, { kind: 'links' }>['items'][number];
+                  return `${m.context}: \`${m.shown}\` (tells: ${m.highlight})`;
+                })()
+              : g.kind === 'remote'
+                ? (() => {
+                    const m = it as Extract<typeof g, { kind: 'remote' }>['items'][number];
+                    return `${m.phase} · ${m.who}: ${m.request} (${m.facts.join('; ')})`;
+                  })()
+                : `\`${(it as { candidate: string }).candidate}\``;
+        out.push(`- ${shown} → **${g.options.find((o) => o.id === it.answer)?.label}**${it.accept?.length ? ` (also accepted: ${it.accept.join(', ')})` : ''} — ${it.explanation} (${refOf(it.ref)})`);
+      }
+      if (g.kind === 'words') out.push(`- Builder: ${g.builder.intro} Obvious words flagged: ${g.builder.obvious.join(', ')}. Minimum ${g.builder.minLength} letters. Tips: ${g.builder.tips.join(' ')}`);
+      out.push('');
+    }
+  }
 
   const r = content.resources;
   out.push('### Official resources — `content/resources.json` (SPEC §19.4)', '', '- ☐ Reviewed (URLs checked by `node scripts/dev/check-resources.mjs`)', '');

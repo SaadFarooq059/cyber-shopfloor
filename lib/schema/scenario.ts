@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AssetCategory, Id, ImpactKey, RoleKey, SupplierKind, Text, ZoneType, checkUnique } from './common';
 import { FxList } from './fx';
+import { TRACKS } from './keys';
 
 export const FlagCategory = z.enum(['unexpected', 'urgent', 'unusual', 'secret']);
 export type FlagCategory = z.infer<typeof FlagCategory>;
@@ -34,7 +35,7 @@ const MessageStep = z
   .object({
     id: Id,
     type: z.literal('message'),
-    channel: z.enum(['email', 'phone', 'chat', 'inPerson', 'letter']),
+    channel: z.enum(['email', 'phone', 'sms', 'chat', 'inPerson', 'letter']),
     from: Text,
     subject: Text.optional(),
     body: Text,
@@ -116,12 +117,21 @@ export function nextIds(step: Step): (string | null)[] {
   }
 }
 
+export const Track = z.enum(TRACKS);
+export type Track = z.infer<typeof Track>;
+
 export const ScenarioSchema = z
   .object({
     id: Id,
     module: z.literal('awareness'),
     title: Text,
     summary: Text,
+    track: Track,
+    /**
+     * Set when the scenario goes beyond the workshop handouts: what it adds. Its learningAidRefs still name the nearest
+     * aid; this note is listed in CONTENT_REVIEW.md for subject-matter review.
+     */
+    beyondHandout: Text.optional(),
     roles: z.array(RoleKey).min(1),
     zoneType: ZoneType,
     /** Each Awareness scenario must run in under 5 minutes in facilitator mode (SPEC §2). */

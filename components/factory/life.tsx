@@ -33,35 +33,41 @@ function useDisposable<T extends { dispose(): void } | null>(value: T): T {
   return value;
 }
 
-/** Keeps frames coming while mounted and watches the frame rate. */
-export function LifeClock({ onSlow }: { onSlow: () => void }) {
+/** Keeps frames coming while mounted and watches the frame rate: `onSlow` after 5 seconds under 30 fps. */
+export function LifeClock({ onSlow }: { onSlow?: () => void }) {
   const invalidate = useThree((s) => s.invalidate);
   const win = useRef({ frames: 0, time: 0, slow: 0 });
   useEffect(() => invalidate(), [invalidate]);
   useFrame((_, dt) => {
     invalidate();
     const w = win.current;
-    // Ignore long gaps (tab switched, page busy loading): they aren't the scene's fault.
-    if (dt > 0.5) return;
+    // Ignore long gaps (tab switched, page busy loading): they aren't the scene's fault, and restart the count.
+    if (dt > 0.5) {
+      w.slow = 0;
+      return;
+    }
     w.frames++;
     w.time += dt;
-    if (w.time >= 2) {
+    if (w.time >= 1) {
       const fps = w.frames / w.time;
       w.slow = fps < 30 ? w.slow + 1 : 0;
       w.frames = 0;
       w.time = 0;
-      if (w.slow >= 2) onSlow();
+      if (w.slow >= 5 && onSlow) {
+        w.slow = 0;
+        onSlow();
+      }
     }
   });
   return null;
 }
 
-/** Gently floats its children (the cloud zone). */
+/** Very slowly floats its children (the cloud): a 12-second rise and fall of a few centimetres. Several Floats stay in step. */
 export function Float({ active, children }: { active: boolean; children: ReactNode }) {
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
     if (!g.current) return;
-    g.current.position.y = active ? Math.sin((now() * Math.PI * 2) / 7) * 0.14 : 0;
+    g.current.position.y = active ? Math.sin((now() * Math.PI * 2) / 12) * 0.12 : 0;
   });
   return <group ref={g}>{children}</group>;
 }
@@ -72,11 +78,14 @@ export const Machines = memo(function Machines({
   material,
   life,
   machineAt,
+  arranged,
 }: {
   layout: FactoryLayout;
   material: THREE.Material;
   life: boolean;
   machineAt?: MachineAt;
+  /** Where each machine's model actually stands and its scale (first unit); the carriage rides on top of it. */
+  arranged?: Map<string, { units: { x: number; z: number }[]; scale: number }>;
 }) {
   const items = useMemo(() => layout.assets.filter((a) => a.category === 'OT'), [layout]);
   const geometry = useDisposable(useMemo(() => modelGeometry(CARRIAGE_PARTS), []));
@@ -87,9 +96,14 @@ export const Machines = memo(function Machines({
   const place = (i: number, x: number, y: number) => {
     const a = items[i];
     if (!a || !ref.current) return;
-    dummy.position.set(a.position[0] - 0.1 + x, a.position[1] + y, a.position[2]);
+    const ar = arranged?.get(a.assetId);
+    const u = ar?.units[0];
+    const k = ar?.scale ?? 1;
+    dummy.position.set((u?.x ?? a.position[0]) + (-0.1 + x) * k, a.position[1] + y * k, u?.z ?? a.position[2]);
     dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(k);
     dummy.updateMatrix();
+    dummy.scale.setScalar(1);
     ref.current.setMatrixAt(i, dummy.matrix);
   };
   useLayoutEffect(() => {

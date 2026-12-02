@@ -3,6 +3,7 @@
   "module": "awareness",
   "title": "Remote support call from \"the machine vendor\"",
   "summary": "A caller says they're from the machine vendor and need remote access right now for an urgent fix.",
+  "track": "people",
   "roles": ["engineer"],
   "zoneType": "production",
   "estimatedMinutes": 5,
